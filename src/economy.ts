@@ -1,3 +1,4 @@
+import {openWorks,paidWorks,royalTask,supplyStone,type WorksAccount} from './amboise/works.ts'
 import type { Plot } from './layout'
 import {
   advances, baseValue, cropsBySeason, districts, emptyStores, fishBySeason,
@@ -47,6 +48,7 @@ export interface Project {
 /** Every mutable variable, including pending events and the RNG, lives here.
  * The layout and the historical setting are supplied by the owning town. */
 export interface EconomyState {
+  works?:WorksAccount
   version: 1
   rng: number
   population: number
@@ -102,13 +104,15 @@ export class Economy {
   readonly region: string
   private readonly plots: Plot[]
   private readonly district: District
+  private readonly constructionAccount:boolean
   private readonly yieldPerMinute: number
   private s: EconomyState
 
   constructor(
     seed: number, era: number, region: string, population: number, plots: Plot[],
-    regional?: { food: number; prosperity: number },
+    regional?: { food: number; prosperity: number; id?:string },
   ) {
+    this.constructionAccount=regional?.id==='amboise'
     this.era = clamp(Math.floor(era), 0, 7)
     this.region = region
     this.plots = plots
@@ -126,6 +130,7 @@ export class Economy {
       soil: 1, wear: .03, routeDelay: 0, foodBand: 0, events: [], accumulator: 0,
     }
     const s = this.s
+    if(this.constructionAccount)s.works=openWorks()
     for (const good of goods) {
       const scale = .76 + this.random() * .52
       s.stock[good] = this.reserve(good) * scale
@@ -166,6 +171,7 @@ export class Economy {
     s.housing = (homes.length - unfinished) * s.beds
   }
 
+  get works(){return this.s.works}
   get stock(): Record<string, number> { return this.s.stock }
   get prices(): Record<string, number> { return this.s.prices }
   /** Smoothed change in inventory per day. Includes commerce and spoilage. */
@@ -205,6 +211,7 @@ export class Economy {
     if (state.version !== 1 || state.progress.length !== this.plots.length)
       throw new Error('Economy snapshot does not match this town')
     const restored = structuredClone(state)
+    if(this.constructionAccount)restored.works??=openWorks()
     // Animation and resident contexts keep a reference to this live array.
     // Preserve it when rewinding to a different construction stage.
     const progress = this.s.progress
@@ -244,6 +251,8 @@ export class Economy {
   /** A relative signal for occupation choice. One is a normally supplied job. */
   jobDemand(job: string): number {
     const s = this.s
+    if (s.works && job==='Builder' && s.works.funds>0) return 1.12
+    if (s.works && job==='Miner') return s.works.rough>10?1.26:.87
     if (job === 'Builder') return s.projects.length ? 1.18 + min(.7, .15 * (s.projects.length - 1)) : .38 + s.wear
     if (job === 'Engineer') return s.projects.length ? 1.22 : .94
     if (job === 'Scholar' || job === 'Teacher') return this.nextTech ? 1.04 : .78
@@ -325,7 +334,7 @@ export class Economy {
   }
 
   /** Returns money actually paid. Input shortages reduce output and pay. */
-  work(job: string, seconds: number, skill = 50): number {
+  work(job: string, seconds: number, skill = 50, site?:string): number {
     if (!(seconds > 0) || !Number.isFinite(seconds) || job === 'Child' || job === 'Elder') return 0
     const s = this.s, stock = s.stock, district = this.district
     const advanced = s.tech.length
@@ -342,6 +351,7 @@ export class Economy {
     const productive = skilled * efficacy * (1 - s.stress * .28) * (1 - s.wear * .12)
     const weather = s.weather
     const outside = weather === 'Storm' ? .55 : weather === 'Snow' ? .77 : weather === 'Rain' ? .88 : 1
+    if(s.works&&royalTask(job,site))return paidWorks(s,job,site,seconds,productive*outside,pay)
     const harvest = productive * this.yieldPerMinute * (advanced >= 2 ? 1.11 : 1)
     let completed = 1
     let knowledge = .028
@@ -413,6 +423,7 @@ export class Economy {
   }
 
   private learn(effort: number) {
+    if(this.constructionAccount)return
     const s = this.s
     if (!this.nextTech) return
     const cost = max(1, s.population) * (14 + 6 * (s.tech.length - 1))
@@ -531,7 +542,7 @@ export class Economy {
       if (this.random() * total < weight) route = link
     }
     const partners = this.district.partners
-    const partner = route?.name ?? partners[Math.floor(this.random() * partners.length)]
+    const partner = this.constructionAccount?'Town exchange':route?.name ?? partners[Math.floor(this.random() * partners.length)]
     const distance = min(1, (route?.distance ?? 0) / 2400)
     const volume = (route?.volume ?? 50) / 100
     const tradeSkill = clamp(s.traders / (n * 3)) + (s.tech.length >= 4 ? .35 : 0)
@@ -561,6 +572,7 @@ export class Economy {
       }
     }
     const previous = s.tradeLog[0]
+    if(s.works && route?.good==='stone')supplyStone(s,route,cargo,freight)
     if (sell) {
       const quantity = min(s.stock[sell] - this.reserve(sell), cargo / baseValue[sell])
       this.ship(sell, quantity, sale, partner, 'export')
@@ -574,7 +586,7 @@ export class Economy {
     if (shipment && previous !== shipment) {
       const action = shipment.direction === 'import' ? ' delivered ' : ' purchased '
       const amount = shipment.quantity < 5 ? shipment.quantity.toFixed(1) : Math.round(shipment.quantity)
-      s.events.push(partner + action + amount + ' ' + shipment.good)
+      s.events.push(shipment.partner + action + amount + ' ' + shipment.good)
     }
     s.nextShipment = 140 + 74 * this.random() + distance * 49
     s.traders = 0

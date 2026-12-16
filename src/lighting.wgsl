@@ -6,6 +6,7 @@ struct Frame {
   air:vec4f, // cloud, fog, wind, precipitation
   other:vec4f, // shadow world span, snow fraction, scale, selected effect
   selected:vec4f,
+  season:vec4f,
 }
 @group(0) @binding(0) var<uniform> g: Frame;
 @group(1) @binding(0) var shadowTex: texture_depth_2d;
@@ -68,6 +69,7 @@ fn noise2(p:vec2f)->f32{
   return mix(mix(hash21(c),hash21(c+vec2f(1,0)),t.x),mix(hash21(c+vec2f(0,1)),hash21(c+1.),t.x),t.y);
 }
 fn sunVisibility(p:vec3f,n:vec3f)->f32{
+  if(g.other.w>0.&&g.other.z>=4900.){return 1.;}
   let texel=g.other.x/f32(textureDimensions(shadowTex).x);
   let bias=max(0.002,texel)*mix(1.45,0.32,saturate(dot(n,g.sun)));
   let q=(g.shadow*vec4f(p+n*bias,1)).xyz;
@@ -81,11 +83,19 @@ fn sunVisibility(p:vec3f,n:vec3f)->f32{
   v+=textureSampleCompareLevel(shadowTex,shadowSampler,uv-step,depth);
   v+=textureSampleCompareLevel(shadowTex,shadowSampler,uv+step*vec2f(1,-1),depth);
   v+=textureSampleCompareLevel(shadowTex,shadowSampler,uv+step*vec2f(-1,1),depth);
-  return mix(v/6.,1.,smoothstep(.80,.995,inside));
+  return mix(v/6.,1.,max(smoothstep(.80,.995,inside),g.other.w*smoothstep(2200.,4900.,g.other.z)));
 }
 fn ripple(xz:vec2f,t:f32) -> f32{
   return sin(xz.x*4.8+sin(xz.y*2.8+t)+t*2.1)*.022+
     sin(xz.x*1.2+xz.y*8.+t*2.4)*.02+noise2(xz*vec2f(1.4,7.)+vec2f(.07,t*1.8))*.2;
+}
+fn atmosphericHaze(dist:f32,d:f32)->f32{
+  let retreat=smoothstep(95.,1500.,d);
+  let mist=(.00125+g.air.y*.012+g.air.w*.002)*mix(1.,.41,retreat);
+  let closeFog=1.-exp(-pow(max(0.,dist-mix(14.,d*.72,.86))*mist,1.38));
+  if(g.other.w==0.){return min(.99,closeFog);}
+  let aerial=1.-exp(-max(0.,dist-d*.945)*.000032);
+  return min(.98,mix(closeFog,aerial,smoothstep(110.,900.,d))*(1.-smoothstep(3000.,44000.,d)));
 }
 @fragment fn light(v:Vary) -> @location(0) vec4f {
   let p=v.world;
@@ -104,6 +114,21 @@ fn ripple(xz:vec2f,t:f32) -> f32{
   let skyTint=skyHorizon(-view,lightRay,g.day,cloud,g.air.y,g.air.z);
   var gloss=0.;
   var foam=0.;
+  if (m==14) {
+    // Square-cut tuffeau courses follow the face, including round towers.
+    let outward=normalize(n.xz+vec2f(.000001,.000002));
+    let x=dot(p.xz,vec2f(-outward.y,outward.x));
+    let board=select(vec2f(x,p.y),p.xz,abs(n.y)>.74);
+    let row=board.y*2.62;
+    let cells=vec2f(board.x*1.41+.5*(floor(row)%2.),row);
+    let delta=abs(fract(cells)-.5);
+    let ashlar=(hash21(floor(cells))-.5)*.135;
+    let age=noise2(board*.325)*.108+noise2(board*1.96)*.066-.089;
+    let joint=smoothstep(.42,.504,max(delta.x,delta.y));
+    let strength=1.-smoothstep(.091,.43,pixelSize);
+    base*=1.+age*(1.-smoothstep(.36,2.,pixelSize))+(ashlar-.19*joint)*strength;
+    base*=(1.-.062*max(0.,noise2(board*13.4)-.25)*detail);
+  }
   if (m==10) { base=roofColor(p,n,base,pixelSize,g.other.y); }
   if (m==3) {
     let flow=uv+vec2f(.2*sin(uv.y*.5+t),.58*t);
@@ -138,6 +163,13 @@ fn ripple(xz:vec2f,t:f32) -> f32{
     let grit=noise2(wallUV*23.)-.5;
     base*=1.+(stone*.078+grit*.095)*detail;
   }
+  if(m==6&&g.other.w>0.){
+    let rust=smoothstep(0.,.56,g.season.x);
+    let winter=smoothstep(.49,.95,g.season.x);
+    let warm=mix(base,base*vec3f(1.39,.745,.57),rust);
+    base=mix(warm,vec3f(.392,.317,.231)*(.72+.63*base.g),winter*.82);
+    base=mix(base,vec3f(.87,.897,.905),g.other.y*saturate(n.y)*.83);
+  }
   let sunlight=sunVisibility(p,n);
   let incidence=dot(n,lightRay);
   let wrap=select(.06,.3,m==6);
@@ -160,12 +192,10 @@ fn ripple(xz:vec2f,t:f32) -> f32{
     let ring=1.-smoothstep(.023,.078+pixelSize*.42,abs(rr-.77));
     c=mix(c,vec3f(1.,.86,.42),ring);
   }
-  let mist=.00125+g.air.y*.012+wet*.002;
-  let haze=1.-exp(-pow(max(0.,dist-mix(14.,g.other.z*.72,.86))*mist,1.38));
-  c=mix(c,skyTint,min(.99,haze));
+  c=mix(c,skyTint,atmosphericHaze(dist,g.other.z));
   // Fade only obstructions between the eye and the tracked person. Keep
   // the rest of that building in view as the camera moves along a street.
-  if(m==0 || m==6 || m==8 || m==10){
+  if(m==0 || m==6 || m==8 || m==10 || m==14){
     var opacity=smoothstep(.38,1.12,dist);
     if(g.selected.w>.5 && g.other.z<38.){
       let focus=g.selected.xyz+vec3f(0.,1.12,0.);
@@ -178,6 +208,10 @@ fn ripple(xz:vec2f,t:f32) -> f32{
       opacity=min(opacity,1.-cut*(1.-smoothstep(21.,38.,g.other.z)));
     }
     if(opacity<1.&&hash21(floor(v.clip.xy))>opacity){discard;}
+  }
+  if(g.other.w>0.&&g.other.z>6800.){
+    // Resolve subpixel objects into the surveyed land cover gradually.
+    if(hash21(floor(v.clip.xy))<smoothstep(6800.,15600.,g.other.z)){discard;}
   }
   return vec4f(c,1.);
 }

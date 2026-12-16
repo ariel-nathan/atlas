@@ -49,6 +49,7 @@ struct Camera {
   up: vec3f, aspect: f32,
   sun: vec3f, year: f32,
 }
+override polarScale:f32=1.;
 override linearTarget: bool = false;
 @group(0) @binding(0) var<uniform> camera: Camera;
 @group(0) @binding(1) var filtering: sampler;
@@ -214,12 +215,16 @@ fn shade(n: vec3f, view: vec3f, uv: vec2f, dx: vec2f, dy: vec2f, sun: vec3f) -> 
   let ray = normalize(fwd + (pixel.xy.x * camera.aspect * right + pixel.xy.y * up) * camera.halfHeight);
   let sun = normalize(camera.sun);
   let rayWidth = length(dpdy(ray));
-  let t = max(-dot(camera.eye, ray), 0.0);
-  let closest = camera.eye + ray * t;
+  // Transform the ray, not the camera projection, for the WGS84 ellipsoid.
+  let axis = vec3f(1.,polarScale,1.);
+  let scaledRay = normalize(ray*axis);
+  let origin = camera.eye*axis;
+  let t = max(-dot(origin, scaledRay), 0.0);
+  let closest = origin + scaledRay * t;
   let b = length(closest);
   let edge = max(fwidth(b) * 0.59, 0.000001);
   let coverage = 1.0 - smoothstep(1.0-edge, 1.0+edge, b);
-  let n = normalize(closest - ray * sqrt(max(0.0, 1.0 - b*b)));
+  let n = normalize((closest - scaledRay * sqrt(max(0.0, 1.0 - b*b)))*axis);
   let uv = lonLat(n);
   let dx = gradient(dpdx(uv));
   let dy = gradient(dpdy(uv));
@@ -317,14 +322,16 @@ function packMap(device: GPUDevice, sampler: GPUSampler,
   }
 }
 
-export async function createGlobe(device: GPUDevice, format: GPUTextureFormat) {
+export async function createGlobe(device: GPUDevice, format: GPUTextureFormat, samples=1) {
   const drawShader = device.createShaderModule({label: 'Earth', code: planetShader})
   const uploadShader = device.createShaderModule({label: 'Orbital maps', code: mipmapShader})
   function pipeline(label: string, entryPoint: string, target: GPUTextureFormat) {
     const module = entryPoint === 'orbit' ? drawShader : uploadShader
-    const constants = entryPoint === 'orbit' ? {linearTarget: Number(format.endsWith('-srgb'))} : undefined
+    const constants = entryPoint === 'orbit' ? {linearTarget: Number(format.endsWith('-srgb')),polarScale:samples>1?1/(1-1/298.257223563):1} : undefined
     return device.createRenderPipelineAsync({
       label, layout: 'auto',
+      multisample:{count:entryPoint==='orbit'?samples:1},
+      depthStencil:entryPoint==='orbit'&&samples>1?{format:'depth32float',depthWriteEnabled:false,depthCompare:'always'}:undefined,
       vertex: {module, entryPoint: 'fullscreen'},
       fragment: {module, entryPoint, targets: [{format: target}], constants},
     })

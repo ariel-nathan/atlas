@@ -1,4 +1,5 @@
 import type {Layout, Point} from './layout.ts'
+import {startDay} from './amboise/history.ts'
 import {residentName} from './residents/names.ts'
 import {Streets, type Walker} from './residents/travel.ts'
 import {Crowd} from './residents/crowd.ts'
@@ -18,7 +19,7 @@ export interface Person {
 
 export interface Context {
   hour:number; day:number; year:number; season:number; weather:string
-  work:(job:string, seconds:number, skill:number)=>number
+  work:(job:string, seconds:number, skill:number,site?:string)=>number
   buyFood:(amount:number, budget:number)=>{quantity:number; cost:number}
   treat?:(budget:number)=>{quantity:number; cost:number}
   tradition?:string
@@ -119,9 +120,10 @@ export class Village {
   private built:number[]
   constructor(layout:Layout,seed:number,era:number,region:string,year:number,population:number,terrainSeed=seed) {
     this.layout=layout
+    if(layout.historical)this.day=startDay
     this.streets=new Streets(layout,era)
     this.crowd=new Crowd(layout,era)
-    const trees=woodlandStops(layout,terrainSeed,era,region)
+    const trees=layout.historical?.timber??woodlandStops(layout,terrainSeed,era,region)
     this.woodland=trees.length?trees:this.streets.outskirts
     this.rng=seed^0x4d83b70b
     this.year=floor(year)
@@ -178,9 +180,9 @@ export class Village {
     const id=this.sequence++, key=this.int(8192)
     const birthday = newborn ? this.day%365 : this.int(365)
     const born=shiftYear(this.year,-age-(birthday>this.day%365?1:0))
-    let name=residentName(this.region,this.era,sex,lineage,key)
+    let name=residentName(this.layout.historical?'touraine':this.region,this.era,sex,lineage,key)
     for(let k=1;this.names.has(name)&&k<=40;k++)
-      name=residentName(this.region,this.era,sex,lineage,key+k)
+      name=residentName(this.layout.historical?'touraine':this.region,this.era,sex,lineage,key+k)
     if(this.names.has(name)) name+=' '+id
     this.names.add(name)
     const job:Job=age<16 ? 'Child' : age>=66 ? 'Elder' : this.trade()
@@ -220,16 +222,25 @@ export class Village {
     if(job==='Elder') this.remember(p,'Retired from daily work',shiftYear(born,66))
     return p
   }
+  private ambition(job:Job){
+    if(this.layout.historical){
+      if(job==='Miner')return 'Dress stone for a royal building'
+      if(job==='Engineer')return 'Keep the mill wheel turning through winter'
+    }
+    return ambitions[job]
+  }
   private article(job:string) {
+    if(this.layout.historical&&job==='Miner')return 'a stone worker'
+    if(this.layout.historical&&job==='Engineer')return 'a millwright'
     return (/^[aeiou]/i.test(job)?'an ':'a ')+job.toLowerCase()
   }
   private choseAmbition(p:Resident) {
-    if(p.job==='Child' || p.job==='Elder') return ambitions[p.job]
+    if(p.job==='Child' || p.job==='Elder') return this.ambition(p.job)
     if(p.traits[0]==='Generous') return 'Share provisions with a hungry neighbor'
     if(p.traits[0]==='Sociable') return 'Build a circle of close friends'
     if(p.traits[0]==='Careful') return 'Save three days of food'
     if(p.traits[0]==='Curious') return 'Master a new skill'
-    return ambitions[p.job]
+    return this.ambition(p.job)
   }
   private foundHouseholds(count:number) {
     let household=0
@@ -299,7 +310,7 @@ export class Village {
     } else if(p.job==='Child') {
       this.childPlan(p,14.5)
     } else {
-      this.working(p,1)
+      this.working(p,this.layout.historical?2:1)
     }
     // Begin at different phases of a real trip rather than dispatching the
     // whole population from their doorsteps on the first frame.
@@ -353,6 +364,16 @@ export class Village {
       duty=duties.Fisher[0]
     } else if(p.job==='Gatherer'||p.job==='Woodcutter') {
       to=this.woodland[i%this.woodland.length]
+    } else if(this.layout.historical&&p.job==='Builder'&&i%4!==0) {
+      const roles=['lodge','yard','stone','port','virtues','garden','hall']
+      const k=(Math.floor(i/2)+p.id)%7
+      p.workplace=Number(Object.keys(this.layout.historical.sights).find(key=>this.layout.historical!.sights[+key]===roles[k])??p.workplace)
+      to=s.door(p.workplace,i)
+      duty=['Dressing tuffeau blocks','Stacking timber for the roof','Sorting building stone','Unloading a barge','Fitting oak rafters','Dressing stone for the garden gallery','Cutting slate for the royal works'][k]
+      place=['the masons’ lodge','the builders’ yard','the stone racks','the river landing','the Sept Vertus','the king’s garden','the great hall'][k]
+    } else if(this.layout.historical&&p.job==='Miner') {
+      duty='Sorting quarried stone'
+      place='the stone racks'
     } else if(p.job==='Builder') {
       const unfinished=progress?.findIndex(v=>v<1)??-1
       if(unfinished>=0) {
@@ -560,7 +581,7 @@ export class Village {
       p.nextMeal=0
       if(p.traits[0]==='Careful' && p.food>=3 && p.ambition==='Save three days of food') {
         this.remember(p,'Stored three days of food')
-        p.ambition=ambitions[p.job]
+        p.ambition=this.ambition(p.job)
       }
     }
   }
@@ -582,13 +603,13 @@ export class Village {
       p.food-=.28;other.food+=.28
       this.remember(p,'Shared food with '+other.name)
       this.remember(other,'Received food from '+p.name)
-      p.ambition=ambitions[p.job]
+      p.ambition=this.ambition(p.job)
     }
     if((p.age<16)===(other.age<16) && this.rand()<.19*p.sociability && this.friend(p,other)) {
       this.remember(p,'Befriended '+other.name)
       this.remember(other,'Befriended '+p.name)
       this.news(c,p.name+' and '+other.name+' became friends',p.id)
-      if(p.traits[0]==='Sociable' && p.friends.length>=5) p.ambition=ambitions[p.job]
+      if(p.traits[0]==='Sociable' && p.friends.length>=5) p.ambition=this.ambition(p.job)
     }
     if(p.job==='Elder' && other.age<24) {
       other.skill=min(100,other.skill+.6)
@@ -632,7 +653,7 @@ export class Village {
     }
   }
   private labor(p:Resident,c:Context,seconds:number) {
-    const wage=c.work(p.job,seconds,p.skill)
+    const wage=c.work(p.job,seconds,p.skill,this.layout.historical?.sights[p.workplace])
     p.income+=wage
     p.wealth=max(0,p.wealth+wage)
     p.worked+=seconds
@@ -644,7 +665,7 @@ export class Village {
       this.remember(p,recognition)
       p.happiness=min(100,p.happiness+6)
       if(level>=4) {
-        this.news(c,p.name+' became a master '+p.job.toLowerCase(),p.id)
+        this.news(c,p.name+' became a master '+(this.layout.historical&&p.job==='Miner'?'stone worker':p.job.toLowerCase()),p.id)
         p.ambition='Teach an apprentice'
       }
     }
@@ -665,7 +686,9 @@ export class Village {
     while(remain>1e-7) {
       if(p.leg<p.route.length) {
         const pace=p.gait*(c.weather==='Rain'?1.09:c.weather==='Snow'?.79:1)*(p.health<44?.71:1)
-        const left=this.streets.walk(p,remain,pace)
+        // Daily routines use minutes. Gait and street lengths use SI units.
+        const strideTime=this.layout.historical?60:1
+        const left=this.streets.walk(p,remain*strideTime,pace)/strideTime
         this.needs(p,remain-left,true)
         if(p.task==='sleep') p.remaining=max(12,p.remaining-(remain-left))
         remain=left
@@ -936,13 +959,13 @@ export class Village {
       this.calendar(c,elapsed)
     }
     let deaths=0
-    this.crowd.steer(this.people,dt)
+    this.crowd.steer(this.people,this.layout.historical?dt*60:dt)
     for(const p of this.people) {
       this.live(p,dt,c)
       if(p.health<=0) {this.die(p,c,p.hunger>=90?' during a food shortage':'');deaths++}
     }
     if(deaths) this.people=this.people.filter(p=>p.died===null)
-    this.crowd.solve(this.people,dt)
+    this.crowd.solve(this.people,this.layout.historical?dt*60:dt)
   }
   /** An annual turn retains the same individuals, kinship graph and ledgers. */
   advanceYear(c:Context) {
@@ -1206,6 +1229,7 @@ export class Village {
     return data
   }
   restore(state:VillageState) {
+    this.crowd.invalidate()
     const data=copyPopulation(state)
     this.people=data.people; this.dead=data.dead; this.emigrants=data.emigrants
     this.day=data.day;this.year=data.year;this.time=data.time

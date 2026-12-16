@@ -1,3 +1,4 @@
+import type {WorksAccount} from './amboise/works.ts'
 import type { Layout, Point } from './layout.ts'
 import type { Instance, V3 } from './mesh.ts'
 
@@ -775,7 +776,7 @@ export function createTransport(layout:Layout,seed:number,era:number,region:stri
   return {
     /** The returned array and objects are valid until the next update.
      * Trade changes the visible goods, not the phase of moving vehicles. */
-    update(seconds:number,trade:number,cameraPosition:V3,viewProjection?:Float32Array,waterLevel=0):Instance[] {
+    update(seconds:number,trade:number,cameraPosition:V3,viewProjection?:Float32Array,waterLevel=0,_works?:WorksAccount):Instance[] {
       m.begin(cameraPosition,viewProjection)
       if (hypot(...cameraPosition)>795) return m.parts
       const volume=clamp(trade)
@@ -786,6 +787,130 @@ export function createTransport(layout:Layout,seed:number,era:number,region:stri
       if (yard) chickens(m,layout,yard,seconds)
       birds(m,seconds,phase*tau)
       ducks(m,layout,seconds,waterLevel)
+      return m.parts
+    }
+  }
+}
+
+
+
+/** Reconstructed river activity and actual cart routes on the surveyed streets.
+ * The returning lanes are separate, including over the two Loire bridges. */
+export function createLoireTransport(l:Layout){
+  const m=new Models()
+  function circuit(points:Point[]){
+    const lane=(route:Point[])=>route.map(([x,z],i)=>{
+      const a=route[max(0,i-1)],b=route[min(route.length-1,i+1)]
+      const angle=atan2(b[0]-a[0],b[1]-a[1])
+      return [x+.78*cos(angle),z-.78*sin(angle)] as Point
+    })
+    return roadTrack(l,[...lane(points),...lane([...points].reverse())])!
+  }
+  const circuits=[
+    circuit(l.route([-186,-594],[204,-4])),
+    circuit(l.route([-273,145],[251,-183])),
+    circuit(l.route([147,-177],[51,-73])),
+    circuit(l.route([-332,171],[48,236]))
+  ]
+  const water=(x:number,z:number)=>.44+.00079*(.84*x-.52*z)
+  const river:Point[]=[[-851,25],[-682,-40],[-487,-112],[-326,-157],[-209,-161],[-86,-198],[26,-237],[133,-273],[320,-366],[521,-458],[704,-572],[911,-701]]
+  const craft=(s:number,laneOffset:number,time:number,trade:number,number:number)=>{
+    const x=river[0][0]+((s%1762)+1762)%1762
+    let i=1
+    while(i<river.length-1&&x>river[i][0])i++
+    const a=river[i-1],b=river[i]
+    const t=(x-a[0])/(b[0]-a[0])
+    const z=mix(a[1],b[1],t)+laneOffset
+    const theta=atan2(b[0]-a[0],b[1]-a[1])
+    const width=number%3===1?.77:1.14
+    // Fold the mast well before passing under the bridge.
+    if(!m.pose(x,water(x,z)+.043+.018*sin(time*1.23),z,theta+(number%2?PI:0),0,width,1940))return
+    const small=number%3===1
+    if(small)boat(m,4,'europe',0x734333,true,time,trade,true)
+    else{
+      barge(time,trade)
+      if(abs(x-26)>22){
+        const opening=clamp((abs(x-26)-22)/50)
+        m.part('cylinder',0,1.13+3.21*opening,.69,.16,6.72*opening,.16,dark)
+        m.part('box',0,1.2+5.81*opening,.68,5.52,.114,.111,plank)
+        for(let j=0;j<6;j++)m.part('box',0,1.1+(5.54-j*.67)*opening,.72+sin(j*.55)*.48,
+          5.04+.068*j,.714*opening,.07,0xd4bd90,.17*cos(j*.54))
+      }
+    }
+  }
+  function barge(time:number,trade:number){
+    m.part('box',0,.19,0,2.89,.51,11.47,dark)
+    for(const side of sides){
+      m.part('box',0,.57,side*6.32,2.84,.23,1.55,plank,-side*.49)
+      m.part('box',side*1.39,.57,0,.21,1,11.57,wood)
+      m.part('box',side*1.39,1.075,0,.24,.081,11.55,plank)
+      for(let i=0;i<6;i++)m.part('box',side*1.27,.69,i*1.87-4.7,.095,.85,.16,plank)
+    }
+    for(let i=0;i<7;i++)m.part('box',0,.65,-3.81+i*1.21,2.07,.39+.53*trade,1.13,0xc8b697)
+    m.part('box',0,.72,-6.9,.14,.13,6.34,plank,.075+.083*sin(time*.52),0,-.13)
+  }
+  return {
+    update(time:number,trade:number,eye:V3,vp?:Float32Array,level=0,works?:WorksAccount){
+      m.begin(eye,vp)
+      if(hypot(...eye)>3900)return m.parts
+      for(let i=0;i<circuits.length;i++)traffic(m,circuits[i],i%2===0,time,trade,4,'europe',.079+i*.28)
+      for(let i=0;i<10;i++)craft(27+i*178+time*(i%2?-1.26:1.11),i%2?-.69:.86,time,trade,i)
+      for(let j=0;j<5;j++){
+        const x=84+j*9.41,z=-169.8-j*5.08
+        if(m.pose(x,water(x,z)+.053+.028*sin(time*1.25+j),z,2.045+.046*sin(time*.37+j),0,j%2?.74:1.03,1480)){
+          if(j===0||j===4)barge(time,trade)
+          else boat(m,4,'europe',0x6b5036,true,time,trade,false)
+        }
+      }
+      if(works){
+        // The ledger also drives a small amount of inferred timber raising
+        // on the unfinished south range. The roof never becomes a later one.
+        const roof=l.plots[15]
+        if(m.pose(roof.x,roof.y+11.9,roof.z,roof.yaw,0,1,2100)){
+          const trusses=min(6,floor(works.timber/1650))
+          for(let i=0;i<trusses;i++){
+            const x=-roof.w*.5+(14+i)*2.38
+            const run=roof.d*.54,rise=8.52
+            for(const sign of sides){
+              m.part('box',x,rise*.5,sign*run*.5,.216,.216,hypot(rise,run),0xad865a,sign*atan2(rise,run))
+            }
+            m.part('box',x,rise*.5,0,.19,rise,.19,0x72513a)
+            m.part('box',x,rise*.47,0,.161,.161,roof.d*.56,0xad865a)
+            m.part('box',x-1.19,rise,0,2.38,.22,.22,0x72513a)
+          }
+        }
+        // Rough and prepared loads appear on separate sides of the landing.
+        // A stack is a visual sample of stock, one block per two model units.
+        for(const side of sides){
+          const qty=side===-1?works.rough:works.dressed
+          if(m.pose(116,1.51,-163,.49,0,1,1750)){
+            for(let i=0;i<Math.min(82,Math.floor(qty*.5));i++){
+              const row=floor(i/21)
+              const x=side<0?-17:13
+              const fit=side<0?1+.061*sin(71*i):1
+              m.part('box',x+i%7*.773+row*.07,.205+row*.422,-16.85+floor(i/7)%3*.75,
+                .748*fit,.403,.71,(i%3===2)?0xd4c49d:side<0?0xb7a389:0xe0d6bb,0,0,(fit-1)*.72,14)
+            }
+          }
+        }
+      }
+      // The hospital mill is powered by the Amasse.
+      if(m.pose(-10.64,5.12,-3.62,.21,0,1,775)){
+        const radius=1.64
+        m.part('cylinder',0,0,0,.29,2.61,.29,dark,PI/2)
+        for(let j=0;j<16;j++){
+          const theta=time*.53+j*PI/8
+          const x=cos(theta)*radius,y=sin(theta)*radius
+          m.part('box',x,y,0,.35,.11,1.2,wood,0,theta)
+          for(const side of sides){
+            m.part('box',x*.92,y*.92,side*.54,.14,.66,.14,dark,0,theta)
+            if(j%2===0)m.part('box',x*.48,y*.48,side*.54,radius,.123,.124,plank,0,theta)
+          }
+        }
+      }
+      chickens(m,l,[-237,242],time)
+      chickens(m,l,[139,250],time)
+      birds(m,time,.16)
       return m.parts
     }
   }

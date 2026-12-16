@@ -1,3 +1,4 @@
+import {startDay,startMinute,type HistoricalScene} from './amboise/history.ts'
 import {Climate,type Conditions,type Weather} from './climate.ts'
 import {Economy,type EconomyState} from './economy.ts'
 import {HistoryModel,MIN_YEAR,MAX_YEAR,tradingPartners,type Site,type WorldState} from './history.ts'
@@ -73,15 +74,16 @@ export class Settlement {
   get people(){return this.village.people}
   get progress(){return this.market.progress}
   get trade(){return clamp(this.market.tradeLog.length*.035+this.site.prosperity/155,.14,1)}
-  constructor(model:HistoryModel,world:WorldState,site:Site,saved?:Snapshot){
+  constructor(model:HistoryModel,world:WorldState,site:Site,saved?:Snapshot,scene?:HistoricalScene){
     this.site=site;this.model=model;this.world=world
     this.startYear=saved?.startYear??world.year
     const {era,seed,region,residents}=site
     this.generation=saved?.generation??(seed^Math.imul(this.startYear,19733))>>>0
-    this.layout=createLayout(seed,era,region,saved?.count??countFor(site))
-    this.weather=new Climate(seed,region,site.lat,site.lon)
+    if(scene){this.day=startDay;this.minutes=startMinute}
+    this.layout=scene?.plan??createLayout(seed,era,region,saved?.count??countFor(site))
+    this.weather=new Climate(seed+(scene?1:0),region,site.lat,site.lon)
     this.market=new Economy(seed,era,region,residents,this.layout.plots,site)
-    this.market.setPartners(tradingPartners(world,site.id))
+    this.market.setPartners(scene?.partners??tradingPartners(world,site.id))
     // A distant historical seek samples a new cohort. Annual advances retain IDs.
     const residentSeed=world.year===1250&&site.id==='valmont'?seed:this.generation
     this.village=new Village(this.layout,residentSeed,era,region,world.year,saved?0:residents,seed)
@@ -183,7 +185,7 @@ export class Settlement {
   }
   step(dt:number){
     if(!(dt>0))return
-    this.seconds+=dt;this.minutes+=dt;this.weatherLeft=Math.max(0,this.weatherLeft-dt)
+    this.seconds+=dt*(this.layout.historical?60:1);this.minutes+=dt;this.weatherLeft=Math.max(0,this.weatherLeft-dt)
     if(this.weatherLeft<=0)this.extraWeather=null
     if(this.minutes>=1440-1e-8){
       this.minutes=Math.max(0,this.minutes-1440);this.day++
@@ -262,10 +264,10 @@ export class Timeline {
   readonly model:HistoryModel
   current:Settlement
   private archive=new Map<string,Snapshot>()
-  constructor(seed=DEFAULT_SEED,id='valmont',year=1250,save?:Snapshot){
+  constructor(seed=DEFAULT_SEED,id='valmont',year=1250,save?:Snapshot,scene?:HistoricalScene){
     this.model=new HistoryModel(seed)
-    const world=this.model.at(roundedYear(year))
-    this.current=new Settlement(this.model,world,getSite(world,id),save)
+    const world=scene?.world??this.model.at(roundedYear(year))
+    this.current=new Settlement(this.model,world,getSite(world,id),save,scene)
     this.watch()
   }
   private watch(){

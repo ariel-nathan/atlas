@@ -30,14 +30,35 @@ export class Crowd {
   private oldZ=new Float32Array(0)
   private oldSpeed=new Float32Array(0)
   private points:number[]=[]
+  private bookings=new Map<number,Set<Resident>>()
+  private prepared=false
+  private address(x:number,z:number) {return floor(x/5.5)+floor(z/5.5)*stride}
+  private reserve(p:Resident,x:number,z:number) {
+    const k=this.address(x,z)
+    let bin=this.bookings.get(k)
+    if(!bin)this.bookings.set(k,bin=new Set())
+    bin.add(p)
+  }
+  // Avoid scanning every household for each reservation. The index is lazy,
+  // and newly assigned destinations are searchable in the same time step.
+  private indexBookings(people:Resident[]) {
+    this.bookings.clear()
+    for(const q of people) {
+      if(q.task==='sleep'||q.task==='shelter')continue
+      const end=q.leg<q.route.length?q.route[q.route.length-1]:undefined
+      this.reserve(q,end?end[0]:q.x,end?end[1]:q.z)
+    }
+    this.prepared=true
+  }
   constructor(layout:Layout,era:number) {
     this.layout=layout
     for(const p of layout.plots) {
+      if(layout.historical?.through.includes(p.id)) continue
       const step=p.kind==='hall'||p.kind==='temple'?.45:0
       const c=cos(p.yaw),s=sin(p.yaw)
       this.index({x:p.x+s*step/2,z:p.z+c*step/2,c,s,u:p.w/2,v:(p.d+step)/2,r:0,id:p.id})
     }
-    for(const f of plazaFixtures(layout,era)) {
+    for(const f of layout.historical?[]:plazaFixtures(layout,era)) {
       const row={x:f.x,z:f.z,c:cos(f.yaw),s:sin(f.yaw),u:1.16,v:.71,r:f.well?1.08:0,id:-1}
       this.index(row)
       this.fixtures.push(row)
@@ -54,7 +75,9 @@ export class Crowd {
       }
   }
   private free(x:number,z:number,r:number) {
-    if(x< -34 && this.layout.walkHeight(x,z)<.62) return false
+    if(this.layout.historical){
+      if(!this.layout.historical.dry(x,z))return false
+    }else if(x< -34 && this.layout.walkHeight(x,z)<.62) return false
     const bin=this.walls.get(key(x,z))
     if(!bin) return true
     for(const o of bin) {
@@ -79,11 +102,17 @@ export class Crowd {
     const nearby=this.points
     nearby.length=0
     const [x,z]=goal
-    for(const q of people) {
-      if(q===p || q.task==='sleep'||q.task==='shelter') continue
-      const end=q.leg<q.route.length?q.route[q.route.length-1]:undefined
-      const a=end?end[0]:q.x,b=end?end[1]:q.z
-      if(abs(x-a)<5.5 && abs(z-b)<5.5) nearby.push(a,b)
+    if(!this.prepared)this.indexBookings(people)
+    const k=this.address(x,z)
+    for(const offset of adjacent) {
+      const bin=this.bookings.get(k+offset)
+      if(!bin)continue
+      for(const q of bin) {
+        if(q===p || q.task==='sleep'||q.task==='shelter') continue
+        const end=q.leg<q.route.length?q.route[q.route.length-1]:undefined
+        const a=end?end[0]:q.x,b=end?end[1]:q.z
+        if(abs(x-a)<5.5 && abs(z-b)<5.5) nearby.push(a,b)
+      }
     }
     let result=goal, score=-1
     const safeGap=p.age<13?.94:1.08
@@ -95,10 +124,11 @@ export class Crowd {
       if(!this.free(u,v,body)) continue
       let gap=2
       for(let j=0;j<nearby.length;j+=2) gap=min(gap,(u-nearby[j])**2+(v-nearby[j+1])**2)
-      if(gap>=safeGap*safeGap) return i===0?goal:[u,v]
+      if(gap>=safeGap*safeGap){result=i===0?goal:[u,v];break}
       const merit=gap-r*.04
       if(merit>score) {score=merit;result=i===0?goal:[u,v]}
     }
+    this.reserve(p,result[0],result[1])
     return result
   }
   /** Reroute shortcut segments that cut through a stall or the village well. */
@@ -166,6 +196,7 @@ export class Crowd {
   }
   /** Predict closest approach for people within one walking stride. */
   steer(people:Resident[],dt:number) {
+    this.prepared=false
     if(dt>.48) {
       for(const p of people) {p.steer=0;p.brake=1}
       return
@@ -296,7 +327,10 @@ export class Crowd {
     if(next>8) { path.splice(0,next-3);p.leg=3 }
     p.steer=0;p.brake=1
   }
+  invalidate(){this.prepared=false}
   solve(people:Resident[],dt:number) {
+    // A subsequent out-of-band migration or restore must use the new cohort.
+    this.invalidate()
     this.hash(people)
     const {radii,bins,next}=this
     const adjust=min(1,dt*11)
@@ -329,7 +363,10 @@ export class Crowd {
       if(!radii[i]) continue
       const p=people[i]
       this.wallsAt(p)
-      if(p.x< -34 && this.layout.walkHeight(p.x,p.z)<.33) {
+      if(this.layout.historical){
+        const safe=this.layout.historical.bank(p.x,p.z)
+        if(safe){p.x=safe[0];p.z=safe[1]}
+      }else if(p.x< -34 && this.layout.walkHeight(p.x,p.z)<.33) {
         const bridge=this.layout.bridges.find(b=>abs(b[0][1]-p.z)<3.4)
         if(bridge) p.z=bridge[0][1]+clamp(p.z-bridge[0][1],-2,2)
         else {

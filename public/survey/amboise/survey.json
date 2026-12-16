@@ -1,0 +1,43 @@
+{
+  "source": "IGN Géoplateforme",
+  "retrieved": "2026-12-16",
+  "wms": {
+    "e0.bil": "bbba7bb8fcd2ce9b881b32e6ada0a12df1f2312670e086979420e6215fc0239d",
+    "e1.bil": "7fb3c2a010600f0a1c74fb7c7732d632c37f02a005d26461a7f8c08eaf7ba7b6",
+    "e2.bil": "7c6c8ae1d687d37945123842e7bc42b5abbc17a2e981bd8acf2951ed0f114f20",
+    "e3.bil": "d5a60f8d1c6c025ca466d59c401f475e0f8e1ef81a24929feb0fd2d2652d8d32",
+    "e4.bil": "082e9e86b1c030266f6dbef41df9941e420b8055bf2405e9a91c4663e539d499",
+    "e5.bil": "97056bd2d97427ca20b606777835c421f75585e84e60897808d8d5253506c7a7",
+    "e6.bil": "929fcd07f387a1d462d9c6a65f84c04685126238eb9fbd4250dc508fd6eb13b5",
+    "e7.bil": "4df57bf9d308182e6168a6decc04642dc126ad78c3f264600b2fed39d9c0c03e",
+    "e8.bil": "97fc5b61512c1171b7f2125a7fe3288582c93ccb54674d4f43177f557b494244",
+    "e9.bil": "4a53c394bfebdfcba9fd75d41920c7412ce858196f6ad920becae9388f560902",
+    "hydro128.png": "bb979920969608bab52e252b690f70bbdbcdb9b9e499ddc7fd025dd9a0c012b4",
+    "hydro512.png": "41f2d00d268a87223ee9cc42876cbebf214aa5859ba10265819f31cd1c660ab0",
+    "woods128.png": "9418bb0f3ad2049ea013f86ba02adba919455ad5c45e1ad5cf1050dd4b7355a1",
+    "woods2.png": "884e90958cfe3e2d02e04386f7b6f27f8aabcfa41a9343f345c3c97ada1ea631",
+    "woods32.png": "d85915c1cd21fd296b16022ed8e0dad85c972b32474dcbf57aa0d9f4a748b816",
+    "woods512.png": "ee836f5f6dc8554417bdc5876249b53be5031bddde8df290c44c04629802ec82",
+    "woods8.png": "e0f6387db15781df225157e2df9a27f823aba9203bad2bbf7a4e5c33506e0c10"
+  },
+  "wfs": {
+    "batiment.json": "2781c4ef7391c00de2cf9d038b92f3dc01373cc67143b2aca741f66307a6be04",
+    "construction_lineaire.json": "8af17e4a77f7af2d4a214c464970f60c42aed15aa3b3d2efb77a56461c4a6191",
+    "construction_surfacique.json": "d94fc22eaa65b3c64a14cdeb48b53f823ea39a5dd022cb60384a5a40c4b13e3a",
+    "surface_hydrographique.json": "e6bb2e7d55e449b0a4c9cc2ff60fd7acdc37c06bb910f3f628d29a1f8f14a7ad",
+    "toponymie.json": "f5ca947ffb8fb988531dc132108a3eca02e011f6678281fc2bf663c626cb6da2",
+    "troncon_de_route.json": "6d349c7757e776c0c7c3bf03fb9228e6d081de45224ea600a813c98e48ee3653",
+    "troncon_hydrographique.json": "f7e4bbbbdb68de75d0a4cb72f900dd6058142ebec763c0d1b1b8acb9f433663e",
+    "river16400.json": "91041e789a305ba463105a1b24d18d4c984130a63dbdc8b437adf54aea877eff",
+    "streams4100.json": "8c6b7cd768335b1eef862f8e11465f52722dee5cee97ca57068974b34cf41b21"
+  },
+  "derived": {
+    "cover0.png": "6635e845036448b8531a16152208bc74abd08991b6e8be2f32691ad5c04c02cc",
+    "cover1.png": "7e870ce2b3f633af489991f588b7f4a78882f3e48d102d6373e5560f8a9f9a34",
+    "cover2.png": "759c73af330b14cbc3a30a1137f6bbbb8b7dbd1dd35e5ed97858197567eeed2b",
+    "cover3.png": "514e0b1dfcd61fdd38520b0cc87a02365a62da5047717b49f784ee89502d3bff",
+    "cover4.png": "adf483badee5b46700136598ead929eeb841179f128e496ac7dba46081ed6099",
+    "ellipsoid.bin": "3bf8a7ad6f4c6802958cd0dabdd197112bb26801543bd71d06e6200d91a41199",
+    "height.bin": "c3b4921723933d9f44a9b91ca82f0644e5b48b703f4eaf11b85408eefcaaebdb"
+  }
+}

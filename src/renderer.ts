@@ -1,3 +1,6 @@
+import {grow} from './amboise/vegetation'
+import {civilWorks} from './amboise/structures'
+import type {AmboiseLayout} from './amboise/layout'
 import {createGlobe} from './globe'
 import {createRoutes} from './routes'
 import {createSky} from './sky'
@@ -5,7 +8,7 @@ import {createEffects,waterLevel} from './effects'
 import {createPeople,type PersonView} from './people'
 import {Batch,createSurface,type SceneBuffers} from './surface'
 import {createBuildings} from './buildings'
-import {createTransport} from './transport'
+import {createTransport,createLoireTransport} from './transport'
 import {add,clamp,look,mm,mul,norm,ortho,project} from './math'
 import type {Engine} from './device'
 import type {View, Pick} from './camera'
@@ -17,7 +20,7 @@ import type {Request} from './terrain.worker'
 import composite from './composite.wgsl?raw'
 
 export type Inhabitant=Omit<PersonView,'selected'>
-export type Environment={site:Site;world?:WorldState;layout:Layout;climate:Conditions;progress:number[];people:Inhabitant[];seconds:number;year:number;trade:number}
+export type Environment={site:Site;dayOfYear?:number;market?:{works?:import('./amboise/works').WorksAccount};world?:WorldState;layout:Layout;climate:Conditions;progress:number[];people:Inhabitant[];seconds:number;year:number;trade:number}
 interface Settlement extends SceneBuffers {
   key:string
   pick:ReturnType<typeof createBuildings>['pick']
@@ -29,8 +32,8 @@ interface Settlement extends SceneBuffers {
   dispose:()=>void
 }
 const SAMPLES=4
-export const geometryKey=(env:Environment)=>[env.site.id,env.site.seed,env.site.era,env.climate.season,env.layout.plots.length].join('-')
-export async function createRenderer(engine:Engine){
+export const geometryKey=(env:Environment)=>[env.site.id,env.site.seed,env.site.era,env.layout.historical?0:env.climate.season,env.layout.plots.length].join('-')
+export async function createRenderer(engine:Engine,plan?:AmboiseLayout){
   const {device,format,context,canvas}=engine
   const ground=new Worker(new URL('./terrain.worker.ts',import.meta.url),{type:'module'})
   const routes=createRoutes(device,format)
@@ -39,8 +42,8 @@ export async function createRenderer(engine:Engine){
   const effects=createEffects(device,format,SAMPLES)
   const finishing=device.createShaderModule({label:'Composite and contact shadows',code:composite})
   const [surface,globe,post]=await Promise.all([
-    createSurface(device,format,SAMPLES,engine.adapter.info?.isFallbackAdapter?1024:3072),
-    createGlobe(device,format),
+    createSurface(device,format,SAMPLES,engine.adapter.info?.isFallbackAdapter?1024:3072,plan),
+    createGlobe(device,format,plan?SAMPLES:1),
     device.createRenderPipelineAsync({layout:'auto',label:'Tone and atmosphere',
       vertex:{module:finishing,entryPoint:'screen'},fragment:{module:finishing,entryPoint:'finish',targets:[{format}]}})
   ])
@@ -72,19 +75,21 @@ export async function createRenderer(engine:Engine){
       return hit
     }
     const id=++serial
-    const data=await new Promise<MeshData[]>((accept,reject)=>{
+    const data:MeshData[]=plan?[civilWorks(plan),grow(plan)]:await new Promise<MeshData[]>((accept,reject)=>{
       pending.set(id,{accept,reject})
       const request:Request={id,seed,count:layout.plots.length,era,region,season:climate.season}
       ground.postMessage(request)
     })
     if(requestKey!==key)throw new DOMException('Superseded terrain request','AbortError')
     if(cache.has(key))return cache.get(key)!
+    const relief=plan?.survey.meshes().map((d,i)=>new Batch(device,d,'IGN terrain '+(2**i)+' m'))
     const land=data.map((d,i)=>new Batch(device,d,['Valley','Fields','Woodland'][i]))
-    const {mesh,update,chimneys,ranges,lights,pick}=createBuildings(layout.plots,era,region,seed)
-    lights.unshift(...((data[1] as MeshData & {lights?:typeof lights}).lights??[]))
+    const {mesh,update,chimneys,ranges,lights,pick}=createBuildings(layout.plots,era,region,seed,plan?.historical.sights)
+    if(!plan)lights.unshift(...((data[1] as MeshData & {lights?:typeof lights}).lights??[]))
     const town=new Batch(device,mesh,'Town')
-    const transport=createTransport(layout,seed,era,region)
-    const scene={key,layout,land,town,ranges,update,chimneys,lights,pick,transport,dispose(){
+    const transport=plan?createLoireTransport(layout):createTransport(layout,seed,era,region)
+    const scene={key,layout,relief,land,town,ranges,update,chimneys,lights,pick,transport,dispose(){
+      for(const b of relief??[])b.destroy()
       for(const b of land)b.destroy()
       town.destroy()
     }}
@@ -117,13 +122,27 @@ export async function createRenderer(engine:Engine){
     ]})
   }
   const visible:PersonView[]=[]
-  const pixels:{x:number;y:number;d:number;id:number}[]=[]
-  function render(env:Environment,view:View,selected?:Pick&{id:number},showAll=false){
+  type PickPixel={x:number;y:number;d:number;id:number}
+  const pixels:PickPixel[]=[],pixelPool:PickPixel[]=[]
+  function activate(scene:Settlement,initial?:Environment){
+    if(scene!==current)people.dispose()
+    current=scene
+    if(plan&&initial){
+      // Keep outfit selection and dynamic buffer growth out of the
+      // descent. Plan these once from the opening population, before orbit.
+      const {people:locals,site,seconds}=initial
+      const parts=people.update(locals,seconds,site.era,site.region,[0,1400,0])
+      surface.reserve(parts)
+      for(let i=pixelPool.length;i<locals.length;i++)pixelPool.push({x:0,y:0,d:0,id:0})
+    }
+  }
+  function render(env:Environment,view:View,selected?:Pick&{id:number},showAll=false,light?:Conditions,offscreen=false){
     if(w!==canvas.width||h!==canvas.height)resize()
     const cmd=device.createCommandEncoder({label:'Atlas frame'})
     const {eye,target,vp,aspect,fov,distance}=view
-    const {climate:at,year,site,seconds,progress}=env
-    const blend=current?view.mix:1
+    const {year,site,seconds,progress}=env,at=light??env.climate
+    const geo=view.geographic
+    const blend=geo?0:current?view.mix:1
     const background=(output:GPUTextureView)=>cmd.beginRenderPass({colorAttachments:[{view:output,loadOp:'clear',storeOp:'store',clearValue:[0,0,0,1]}]})
     if(blend>0){
       const pass=background(orbitView)
@@ -137,42 +156,52 @@ export async function createRenderer(engine:Engine){
       const scene=current
       const sun=at.sun
       const lightDir:V3=sun[1]>.12?sun:norm([sun[0],.12,sun[2]])
-      const span=clamp(distance*2.07,44,460)
-      const sunView=look(add(target,mul(lightDir,384)),target,Math.abs(lightDir[1])>.995?[0,0,1]:[0,1,0])
+      const span=clamp(distance*(geo?1.87:2.07),44,geo?1100:460)
+      const sunView=look(add(target,mul(lightDir,geo?985:384)),target,Math.abs(lightDir[1])>.995?[0,0,1]:[0,1,0])
       // Anchor to whole texels so shallow roof shadows remain still while panning.
       const texel=span/3072
       sunView[12]=Math.round(sunView[12]/texel)*texel
       sunView[13]=Math.round(sunView[13]/texel)*texel
-      const shadow=mm(ortho(span/2,.5,900),sunView)
+      const shadow=mm(ortho(span/2,.5,geo?2000:900),sunView)
       frame.set(vp);frame.set(shadow,16)
       frame.set(eye,32);frame[35]=seconds%65536
       frame.set(sun,36);frame[39]=at.daylight
-      frame.set([at.cloud,at.fog,at.wind,at.precipitation,span,at.weather==='Snow'?at.precipitation:0,distance,0],40)
+      frame.set([at.cloud,at.fog,at.wind,at.precipitation,span,at.weather==='Snow'?at.precipitation:0,distance,geo?1:0],40)
+      frame[52]=geo?clamp(((env.dayOfYear??273)-273)/91):0
       if(selected)frame.set([selected.x,selected.y,selected.z,1],48)
       else frame[51]=0
-      for(const p of env.people){
-        const q=project(vp,p.x,p.y+.93,p.z)
-        const border=clamp(3*innerHeight/q.depth,35,innerHeight)
-        if(q.depth<.1||q.x<-border||q.x>innerWidth+border||q.y<-border||q.y>innerHeight+border)continue
-        const person=p as PersonView
-        visible.push(person)
-        pixels.push({x:q.x,y:q.y,d:q.depth,id:p.id})
+      const screenW=innerWidth,screenH=innerHeight
+      const localView=distance<5100
+      if(localView)for(const p of env.people){
+        const q=project(vp,p.x,p.y+.93,p.z,screenW,screenH)
+        const border=clamp(3*screenH/q.depth,35,screenH)
+        if(q.depth<.1||q.x<-border||q.x>screenW+border||q.y<-border||q.y>screenH+border)continue
+        visible.push(p)
+        const pixel=pixelPool[pixels.length]??(pixelPool[pixels.length]={x:0,y:0,d:0,id:0})
+        pixel.x=q.x;pixel.y=q.y;pixel.d=q.depth;pixel.id=p.id
+        pixels.push(pixel)
       }
-      const population=people.update(visible,seconds,site.era,site.region,eye,selected?.id)
-      const traffic=scene.transport.update(seconds,env.trade,eye,vp,waterLevel(at.disaster,seconds))
+      const population=localView?people.update(visible,seconds,site.era,site.region,eye,selected?.id):[]
+      const traffic=scene.transport.update(seconds,env.trade,eye,vp,waterLevel(at.disaster,seconds),env.market?.works)
       const buildings=scene.update(seconds,progress)
       surface.update(frame,[population,traffic,buildings])
-      effects.prepare(cmd,vp,eye,seconds,at.weather,at.wind,at.daylight,scene.layout,site.era,scene.chimneys,progress,at,scene.lights)
-      surface.shadows(cmd,scene,progress)
+      const nearEffects=!geo||distance<1270
+      if(nearEffects)effects.prepare(cmd,vp,eye,seconds,at.weather,at.wind,at.daylight,scene.layout,site.era,scene.chimneys,progress,at,scene.lights)
+      if(!geo||distance<5000)surface.shadows(cmd,scene,progress)
       const pass=cmd.beginRenderPass({label:'Valley and residents',colorAttachments:[
         {view:colorView,resolveTarget:terrainView,loadOp:'clear',storeOp:'discard',clearValue:[.56,.75,.93,1]}
       ],depthStencilAttachment:{view:depthView,depthLoadOp:'clear',depthStoreOp:'store',depthClearValue:1}})
-      sky.draw(pass,eye,target,fov,aspect,seconds,sun,at.daylight,at.cloud,at.fog,at.wind)
-      surface.draw(pass,scene,progress)
-      effects.draw(pass)
+      if(geo&&distance>13500){
+        globe.draw(pass,seconds,view.planetEye,geo.globeTarget,geo.up,fov,aspect,view.sun,year)
+      }else sky.draw(pass,eye,target,fov,aspect,seconds,sun,at.daylight,at.cloud,at.fog,at.wind)
+      if(!geo||distance<684000)surface.draw(pass,scene,progress)
+      if(nearEffects)effects.draw(pass)
       pass.end()
     }
-    exposureData.set([blend,seconds%256,at.daylight,aspect,clamp(distance*.004,.065,1.5),2600,distance,h])
+    // Preflight uses these same terrain, light and weather passes. Never
+    // present its texture, even if the browser composites between calls.
+    if(offscreen){device.queue.submit([cmd.finish()]);return}
+    exposureData.set([blend,seconds%256,at.daylight,aspect,geo?.near??clamp(distance*.004,.065,1.5),geo?.far??2600,distance,h])
     device.queue.writeBuffer(exposure,0,exposureData)
     const output=background(context.getCurrentTexture().createView())
     output.setPipeline(post);output.setBindGroup(0,screen);output.draw(3);output.end()
@@ -190,7 +219,7 @@ export async function createRenderer(engine:Engine){
     return id
   }
   return {render,build,pixels,personAt,
-    activate(scene:Settlement){if(scene!==current)people.dispose();current=scene},
+    activate,
     pickBuilding(eye:V3,ray:V3,progress:number[]){
       return current?.pick(eye,ray,progress)??{index:-1,depth:Infinity}
     },

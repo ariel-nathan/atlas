@@ -255,16 +255,18 @@ function dormer(m: Masonry, s: Style, r: Rng, half: number, top: number, rise: n
 export function buildDwelling(m: Masonry, p: Plot, s: Style, r: Rng, smoke: Smoke) {
   const school = p.kind === 'school', shop = p.kind === 'workshop', barn = p.kind === 'farm'
   const thatch = s.form === 'thatch', east = s.form === 'eave', modern = s.era >= 7
-  const w = p.w - (east ? 1.66 : 1.1), d = p.d - (east ? 1.69 : 1.23)
+  const loire = s.region === 'touraine'
+  const w = p.w - (loire ? .32 : east ? 1.66 : 1.1), d = p.d - (loire ? .53 : east ? 1.69 : 1.23)
   const height = modern ? 3.04 : s.era < 3 ? 2.34 : school ? 3.15 : r.range(2.60,2.88)
   let floors = s.era < 3 || barn ? 1 : school ? 2 : r.next() < .45 ? 2 : 1
   if (modern && s.form === 'flat' && !school) floors = r.pick([2,3,3,4,5,6])
+  if (loire && !barn) floors = r.next() < (Math.hypot(p.x,p.z)<214 ? .87 : .45) ? (r.next()<.11 ? 3 : 2) : 1
   const detail = new Rng(r.state ^ 0x72a94b53)
   const facade = modern && s.form === 'flat' && !school ? detail.pick(['glass','balconies','brick','plaster']) : 'plaster'
   const glass = facade === 'glass' ? detail.pick([0x799caa,0x8fa9a8,0x718d9b]) : 0
   const brick = facade === 'brick' ? detail.pick([0xb38068,0xb98f75,0xb47359]) : 0
   const base = .22, top = base + height * floors, over = s.framed && floors > 1 ? .14 : 0
-  m.box(0,-.45,0,w + .42,.52,d + .42,tone(s.stone,.63))
+  m.box(0,loire ? -2.1 : -.45,0,w + .3,loire ? 2.18 : .52,d + .3,tone(s.stone,.69))
   m.box(0,.06,0,w + .25,.29,d + .25,s.stone,tone(s.stone,.77))
   for (let f = 0; f < floors; ++f) {
     const y = base + f * height
@@ -327,11 +329,11 @@ export function buildDwelling(m: Masonry, p: Plot, s: Style, r: Rng, smoke: Smok
   m.box(0,top - .26,0,sw + .14,.159,sd + .14,s.form === 'flat' ? s.stone : s.wood)
   if (s.form === 'flat') parapet(m,s,sw,sd,top,r)
   else {
-    const rise = Math.min(4.5,sw * (thatch ? .47 : s.form === 'hip' || east || modern ? .25 : r.range(.34,.44)))
+    const rise = loire ? Math.min(sw*.61,4.68) : Math.min(4.5,sw * (thatch ? .47 : s.form === 'hip' || east || modern ? .25 : r.range(.34,.44)))
     const hip = s.form === 'hip' || east || (thatch && s.region !== 'europe') ? sd * .31 : 0
-    const sideways = sw > sd * 1.06 && (!s.framed || detail.next() < .62)
+    const sideways = loire ? (sd<10.2 && detail.next()<.49) : sw > sd * 1.06 && (!s.framed || detail.next() < .62)
     if (sideways) m.at(0,0,0,Math.PI / 2,() => roof(m,s,r,sd,sw,top,rise,hip,east ? .68 : .38))
-    else roof(m,s,r,sw,sd,top,rise,hip,east ? .68 : .38)
+    else roof(m,s,r,sw,sd,top,rise,hip,loire ? .18 : east ? .68 : .38)
     if (s.form === 'gable' && !school && s.era >= 4 && rise > 2.47 && detail.next() < .37) {
       dormer(m,s,detail,(sideways ? sd : sw) / 2,top,rise,sideways)
     }
