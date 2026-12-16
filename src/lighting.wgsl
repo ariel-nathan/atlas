@@ -1,0 +1,184 @@
+struct Frame {
+  vp:mat4x4f,
+  shadow:mat4x4f,
+  eye:vec3f, time:f32,
+  sun:vec3f, day:f32,
+  air:vec4f, // cloud, fog, wind, precipitation
+  other:vec4f, // shadow world span, snow fraction, scale, selected effect
+  selected:vec4f,
+}
+@group(0) @binding(0) var<uniform> g: Frame;
+@group(1) @binding(0) var shadowTex: texture_depth_2d;
+@group(1) @binding(1) var shadowSampler: sampler_comparison;
+struct Vertex {
+  @location(0) position:vec3f, @location(1) normal:vec3f,
+  @location(2) color:vec3f, @location(3) material:f32,
+}
+struct Instance {
+  @location(4) row0:vec4f, @location(5) row1:vec4f, @location(6) row2:vec4f,
+  @location(7) tint:vec4f,
+}
+struct Vary {
+  @builtin(position) clip:vec4f,
+  @location(0) world:vec3f,
+  @location(1) normal:vec3f,
+  @location(2) color:vec3f,
+  @location(3) @interpolate(flat) material:f32,
+}
+
+fn windAt(world:vec3f, mat:f32) -> vec3f {
+  var p=world;
+  if (mat>5.5 && mat<6.5){
+    let t=g.time*1.8+dot(world,vec3f(0.52,0.76,0.34));
+    let motion=(sin(t)+0.6*sin(t*2.27))*(1.-smoothstep(6.0,6.4,mat));
+    p.x+=motion*(0.014+g.air.z*0.075);
+    p.z+=0.01*sin(t*1.48);
+  }
+  return p;
+}
+fn transform(i:Instance, p:vec3f) -> vec3f {
+  let v=vec4f(p,1);
+  return vec3f(dot(v,i.row0),dot(v,i.row1),dot(v,i.row2));
+}
+@vertex fn sunDepth(v:Vertex)->@builtin(position) vec4f {
+  return g.shadow * vec4f(windAt(v.position,v.material),1);
+}
+@vertex fn castInstance(v:Vertex,i:Instance)->@builtin(position) vec4f {
+  return g.shadow * vec4f(transform(i,v.position),1);
+}
+@vertex fn terrain(v:Vertex)->Vary{
+  let p=windAt(v.position,v.material);
+  return Vary(g.vp*vec4f(p,1),p,v.normal,v.color,v.material);
+}
+@vertex fn instance(v:Vertex,i:Instance)->Vary{
+  let p=transform(i,v.position);
+  let axes=transpose(mat3x3f(i.row0.xyz,i.row1.xyz,i.row2.xyz));
+  let n=axes*(v.normal/max(vec3f(dot(axes[0],axes[0]),dot(axes[1],axes[1]),dot(axes[2],axes[2])),vec3f(1e-9)));
+  return Vary(g.vp*vec4f(p,1),p,normalize(n),i.tint.xyz,i.tint.w);
+}
+fn hash21(p:vec2f)->f32{
+  var q=fract(p.xyx*vec3f(.1031,.1030,.0973));
+  q+=dot(q,q.yzx+33.33);
+  return fract((q.x+q.y)*q.z);
+}
+fn noise2(p:vec2f)->f32{
+  let c=floor(p);
+  let f=fract(p);
+  let t=f*f*(3.-2.*f);
+  return mix(mix(hash21(c),hash21(c+vec2f(1,0)),t.x),mix(hash21(c+vec2f(0,1)),hash21(c+1.),t.x),t.y);
+}
+fn sunVisibility(p:vec3f,n:vec3f)->f32{
+  let texel=g.other.x/f32(textureDimensions(shadowTex).x);
+  let bias=max(0.002,texel)*mix(1.45,0.32,saturate(dot(n,g.sun)));
+  let q=(g.shadow*vec4f(p+n*bias,1)).xyz;
+  let uv=q.xy*vec2f(.5,-.5)+.5;
+  let inside=max(abs(q.x),abs(q.y));
+  if(inside>=1.0 || q.z<0. || q.z>1.){return 1.;}
+  let depth=q.z-.000016;
+  let step=vec2f(.76)/vec2f(textureDimensions(shadowTex));
+  var v=textureSampleCompareLevel(shadowTex,shadowSampler,uv,depth)*2.;
+  v+=textureSampleCompareLevel(shadowTex,shadowSampler,uv+step,depth);
+  v+=textureSampleCompareLevel(shadowTex,shadowSampler,uv-step,depth);
+  v+=textureSampleCompareLevel(shadowTex,shadowSampler,uv+step*vec2f(1,-1),depth);
+  v+=textureSampleCompareLevel(shadowTex,shadowSampler,uv+step*vec2f(-1,1),depth);
+  return mix(v/6.,1.,smoothstep(.80,.995,inside));
+}
+fn ripple(xz:vec2f,t:f32) -> f32{
+  return sin(xz.x*4.8+sin(xz.y*2.8+t)+t*2.1)*.022+
+    sin(xz.x*1.2+xz.y*8.+t*2.4)*.02+noise2(xz*vec2f(1.4,7.)+vec2f(.07,t*1.8))*.2;
+}
+@fragment fn light(v:Vary) -> @location(0) vec4f {
+  let p=v.world;
+  let dist=length(p-g.eye);
+  let view=(g.eye-p)/max(.0001,dist);
+  let m=i32(round(v.material));
+  var n=normalize(v.normal);
+  var base=v.color;
+  let uv=p.xz;
+  let t=g.time;
+  let cloud=g.air.x;
+  let wet=g.air.w;
+  let detail=1.-smoothstep(34.,160.,dist);
+  let pixelSize=length(fwidth(p));
+  let lightRay=normalize(g.sun);
+  let skyTint=skyHorizon(-view,lightRay,g.day,cloud,g.air.y,g.air.z);
+  var gloss=0.;
+  var foam=0.;
+  if (m==10) { base=roofColor(p,n,base,pixelSize,g.other.y); }
+  if (m==3) {
+    let flow=uv+vec2f(.2*sin(uv.y*.5+t),.58*t);
+    let a=ripple(flow,t);
+    let d=.055;
+    let slope=vec2f(a-ripple(flow+vec2f(d,0),t),a-ripple(flow+vec2f(0,d),t));
+    n=normalize(vec3f(slope.x*1.9,1.,slope.y*1.45));
+    let r=reflect(-view,n);
+    let sheen=pow(1.-saturate(dot(n,view)),3.);
+    let sparkle=pow(saturate(dot(r,lightRay)),180.);
+    base=mix(base,skyTint,.16+.58*sheen);
+    gloss=sparkle*1.7+pow(saturate(r.y),12.)*.05;
+    foam=smoothstep(.173,.228,a)*(.36+.24*sheen);
+  } else if (m==1 || m==2 || m==4 || m==5 || m==7) {
+    let broad=noise2(uv*.28)+.55*noise2(uv*1.9);
+    let granules=noise2(uv*11.8)+.38*noise2(uv*29.);
+    let gravel=select(.15,.27,m==1);
+    base*=1.+(broad-.74)*gravel+(granules-.68)*.22*detail;
+    if (m==7) {
+      let cobble=uv*vec2f(2.6,3.8);
+      let grid=vec2f(cobble.x+floor(cobble.y)*.5,cobble.y)+.08*(granules-.5);
+      let cell=abs(fract(grid)-.5);
+      let edge=max(cell.x,cell.y);
+      let joints=smoothstep(.426,.50,edge);
+      base*=1.+((hash21(floor(grid))-.5)*.17-joints*.24)*(1.-smoothstep(.035,.19,pixelSize));
+    }
+    base=mix(base,vec3f(.91,.95,1.),g.other.y*.74);
+    gloss=wet*.22*pow(saturate(dot(reflect(-view,n),lightRay)),20.);
+  } else if (m==0 && dist<120.){
+    let wallUV=vec2f(p.x+p.z,p.y);
+    let stone=noise2(wallUV*4.)-.5;
+    let grit=noise2(wallUV*23.)-.5;
+    base*=1.+(stone*.078+grit*.095)*detail;
+  }
+  let sunlight=sunVisibility(p,n);
+  let incidence=dot(n,lightRay);
+  let wrap=select(.06,.3,m==6);
+  let lambert=max(0.,(incidence+wrap)/(1.+wrap));
+  let warm=1.-smoothstep(.08,.57,lightRay.y);
+  let lightColor=mix(vec3f(1.13,1.02,.83),vec3f(1.40,.74,.40),warm);
+  let indirect=mix(vec3f(.30,.24,.215),vec3f(.44,.535,.685),.5+.5*n.y);
+  let moon=mix(vec3f(.052,.072,.139),vec3f(.118,.175,.283),.5+.5*n.y);
+  let direct=lightColor*lambert*sunlight*1.03*(1.-.78*cloud);
+  let ambient=indirect*(.92+.28*cloud);
+  var illumination=mix(moon,ambient+direct,g.day);
+  if(m==6) {
+    illumination+=vec3f(.15,.18,.08)*g.day*max(0.,-incidence);
+  }
+  var c=base*sqrt(max(illumination,vec3f(0.)));
+  c+=g.day*sunlight*(gloss*lightColor+foam*vec3f(.75,.84,.82));
+  if(m==8){ c=mix(vec3f(1.25,.745,.28),c,g.day*.90); }
+  if(g.selected.w>0. && distance(p.xz,g.selected.xz)<1.05 && abs(p.y-g.selected.y)<.22){
+    let rr=distance(p.xz,g.selected.xz);
+    let ring=1.-smoothstep(.023,.078+pixelSize*.42,abs(rr-.77));
+    c=mix(c,vec3f(1.,.86,.42),ring);
+  }
+  let mist=.00125+g.air.y*.012+wet*.002;
+  let haze=1.-exp(-pow(max(0.,dist-mix(14.,g.other.z*.72,.86))*mist,1.38));
+  c=mix(c,skyTint,min(.99,haze));
+  // Fade only obstructions between the eye and the tracked person. Keep
+  // the rest of that building in view as the camera moves along a street.
+  if(m==0 || m==6 || m==8 || m==10){
+    var opacity=smoothstep(.38,1.12,dist);
+    if(g.selected.w>.5 && g.other.z<38.){
+      let focus=g.selected.xyz+vec3f(0.,1.12,0.);
+      let path=focus-g.eye;
+      let progress=dot(p-g.eye,path)/max(.01,dot(path,path));
+      let axis=p-(g.eye+path*progress);
+      let radius=length(axis*vec3f(1.,.66,1.));
+      let nearEnd=1.-smoothstep(.92,1.,progress);
+      let cut=(1.-smoothstep(.45,1.85,radius))*nearEnd;
+      opacity=min(opacity,1.-cut*(1.-smoothstep(21.,38.,g.other.z)));
+    }
+    if(opacity<1.&&hash21(floor(v.clip.xy))>opacity){discard;}
+  }
+  return vec4f(c,1.);
+}
+
