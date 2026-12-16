@@ -25,10 +25,12 @@
         "Retain raw WebGPU and WGSL with no runtime packages."
       ]
     },
-    "status": "in-review",
+    "status": "verified",
     "claimedAt": "2026-12-16T10:14:38.108Z",
     "head": "cbdb23fd20f58e496caa4ad77109a5fba7dddfbd",
     "reviewer": "main-thread",
-    "reviewedAt": "2026-12-16T11:20:58.214Z"
+    "reviewedAt": "2026-12-16T11:20:58.214Z",
+    "receipt": "5c0e28f72fc5625aba9c3e49dd636bb84e4081997ed619c03680257753c65acf",
+    "verifiedAt": "2026-12-16T11:22:56.263Z"
   }
 ]
