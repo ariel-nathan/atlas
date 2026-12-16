@@ -1,0 +1,31 @@
+[
+  {
+    "issue": {
+      "id": "ATLAS-0001",
+      "owner": "main-thread",
+      "branch": "history/amboise-1495",
+      "brief": "docs/research/amboise-1495.md",
+      "place": "Amboise, Touraine",
+      "period": "First quarter of the 1495–96 royal works account",
+      "from": "1495-10-01",
+      "until": "1496-01-01",
+      "bounds": [
+        [
+          0.971,
+          47.404,
+          0.997,
+          47.422
+        ]
+      ],
+      "focus": "Connect the WGS 84 globe to a metre-scale reconstruction of the Loire crossings, royal works and inhabited lower town during the first account roll.",
+      "criteria": [
+        "Separate documented claims, inferred geometry and simulated lives.",
+        "Supply the historical brief, source locators, open-data attributions and all code in one reviewable branch.",
+        "Test ground distances, orbit and street travel, material coverage, same-person replay and time controls.",
+        "Retain raw WebGPU and WGSL with no runtime packages."
+      ]
+    },
+    "status": "claimed",
+    "claimedAt": "2026-12-16T10:14:38.108Z"
+  }
+]
