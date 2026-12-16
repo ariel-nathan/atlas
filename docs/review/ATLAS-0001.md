@@ -32,3 +32,7 @@ Read [docs/research/amboise-1495.md](../research/amboise-1495.md) at this revisi
 ## Main-thread review
 
 The main thread authored this pilot and will perform a separate pass on the exact revision. This is a self-review. The decision and evidence belong to the `atlas-claims` branch, separate from the source revision. Further commits invalidate the prior decision. Choosing another site or rolling out the research queue remains a later step.
+
+## Revision after the first review
+
+Manual inspection of `6dee12d1d2dd3292c3efd4da1207dfa8e026574c` found that the clickable marker intercepted wheel and drag gestures. The revised camera accepts gestures beginning on a marker and retains a stationary click for visiting the town. The browser suite tests all three interactions. A separate manual-route check reached the [rooftops](ATLAS-0001/rooftops.png), then a [moving resident](ATLAS-0001/close.png) about 2.75 m from the camera. Rotation from the marker and recentering also succeeded. These changes do not change the historical footprint, evidence or simulated state.

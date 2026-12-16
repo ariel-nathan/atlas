@@ -12,42 +12,43 @@
     "plots": 493
   },
   "up": {
-    "frames": 412,
-    "spanMs": 3083,
+    "frames": 409,
+    "spanMs": 3084,
     "medianMs": 7.6,
-    "p95Ms": 8.2,
-    "maxMs": 8.8,
+    "p95Ms": 8.1,
+    "maxMs": 8.7,
     "gapsOver25ms": 0,
-    "firstMetres": 283,
-    "lastMetres": 14950347
+    "firstMetres": 284,
+    "lastMetres": 14951437
   },
   "down": {
     "frames": 411,
-    "spanMs": 3109,
+    "spanMs": 3108,
     "medianMs": 7.6,
     "p95Ms": 8.2,
     "maxMs": 8.7,
     "gapsOver25ms": 0,
-    "firstMetres": 14995214,
+    "firstMetres": 14994947,
     "lastMetres": 276
   },
   "jumps": [
     [
       334,
-      25
+      23
     ],
     [
       275,
-      34
+      36
     ],
     [
       364,
-      41
+      37
     ],
     [
       273,
-      13
+      11
     ]
   ],
+  "draggedLatitude": 54.15612350950797,
   "errors": []
 }

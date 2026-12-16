@@ -381,6 +381,7 @@ export class HUD {
         el.className='pin';el.dataset.do='land:'+s.id
         el.setAttribute('aria-label','Visit '+s.name)
         el.innerHTML=`<i></i><span>${s.name}</span>`
+        g.camera.bindMarker(el)
         layer.append(el)
         return {el,s,dot:el.querySelector('i')!}
       })

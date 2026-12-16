@@ -80,6 +80,7 @@ export class Camera {
   private lift=0
   private liftSpeed=0
   private surface?:Layout
+  readonly bindMarker:(button:HTMLButtonElement)=>void
   constructor(public canvas:HTMLCanvasElement,public onPick:(x:number,y:number,twice:boolean)=>void,public onMove:()=>void,public onZoomIn:()=>void){
     const pointers=new Map<number,[number,number]>()
     let startX=0,startY=0,moved=false,last=0
@@ -89,13 +90,18 @@ export class Camera {
       return Math.hypot(a[0]-b[0],a[1]-b[1])
     }
     canvas.oncontextmenu=e=>e.preventDefault()
-    canvas.onpointerdown=e=>{
+    // Keep the gesture on the canvas even when it starts over a place
+    // label. A stationary tap still activates the accessible button.
+    let pressedMarker:HTMLButtonElement|undefined
+    const begin=(e:PointerEvent,marker?:HTMLButtonElement)=>{
+      pressedMarker=marker
       startX=e.clientX;startY=e.clientY;moved=e.button!==0||pointers.size!==0
       pointers.set(e.pointerId,[e.clientX,e.clientY])
       if(pointers.size===2)separation=distance()
       canvas.setPointerCapture(e.pointerId)
       canvas.classList.add('held')
     }
+    canvas.onpointerdown=e=>begin(e)
     canvas.onpointermove=e=>{
       const previous=pointers.get(e.pointerId)
       if(!previous)return
@@ -130,13 +136,20 @@ export class Camera {
     canvas.onpointerup=e=>{
       pointers.delete(e.pointerId)
       if(!pointers.size)canvas.classList.remove('held')
+      const marker=pressedMarker
+      pressedMarker=undefined
+      if(!moved&&marker){marker.click();return}
       if(!moved){
         const now=performance.now()
         this.onPick(e.clientX,e.clientY,now-last<310);last=now
       }
     }
-    canvas.onpointercancel=e=>{pointers.delete(e.pointerId);canvas.classList.remove('held')}
-    canvas.onwheel=e=>{
+    canvas.onpointercancel=e=>{
+      pressedMarker=undefined;moved=true
+      pointers.delete(e.pointerId)
+      if(!pointers.size)canvas.classList.remove('held')
+    }
+    const wheel=(e:WheelEvent)=>{
       e.preventDefault()
       const delta=clamp(e.deltaY*(e.deltaMode===1?15:1),-180,180)
       const factor=Math.exp(delta*(e.ctrlKey?.009:this.geographic?.0024+.0021*smooth(160,1600,this.distance):.0021))
@@ -154,6 +167,13 @@ export class Camera {
         }
       }
       this.zoom(factor)
+    }
+    canvas.onwheel=wheel
+    this.bindMarker=button=>{
+      button.style.touchAction='none'
+      button.oncontextmenu=e=>e.preventDefault()
+      button.onwheel=wheel
+      button.onpointerdown=e=>{e.preventDefault();begin(e,button)}
     }
     addEventListener('keydown',e=>{
       if(e.metaKey||e.ctrlKey||e.altKey||(e.target as HTMLElement)?.closest('input,textarea,select,[contenteditable]'))return
