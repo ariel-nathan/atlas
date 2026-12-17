@@ -1,0 +1,25 @@
+{
+  "id": "ATLAS-0018",
+  "owner": "mandate",
+  "branch": "history/jerusalem-mandate",
+  "brief": "docs/research/jerusalem-mandate.md",
+  "place": "Jerusalem · The 1945 survey",
+  "period": "Circa 1945 CE",
+  "from": "1945-01-01",
+  "until": "1946-01-01",
+  "bounds": [
+    [
+      35.146,
+      31.705,
+      35.316,
+      31.849
+    ]
+  ],
+  "focus": "Use Survey of Palestine city sheets to reconstruct urban growth, the former Mughrabi Quarter, the pre-1948 skyline including Hurva, churches and the Mandate-era street pattern.",
+  "criteria": [
+    "Documented civilian built environment, topography, public architecture, roads and land use for a single historical time slice. The nominal year indexes a period reconstruction.",
+    "No gameplay, residents, market economics, personal data, weapons or security systems. No present-day facades projected into the past.",
+    "Own the place and year exclusively. Supply a cited historical and geographic brief, original period meshes and plan, tests, attribution and PR body. Use the shared historical interface.",
+    "Distinguish observations, reconstruction, geography of uncertain scope, absence of evidence and genuine change."
+  ]
+}
