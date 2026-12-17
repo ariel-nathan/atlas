@@ -1,0 +1,8 @@
+{
+  "id": "CORE-COSTUME",
+  "owner": "costume",
+  "branch": "core/costume",
+  "brief": "docs/research/core-costume.md",
+  "title": "Contemporary resident models",
+  "focus": "Author culturally varied stylized civilian pedestrian meshes with native WebGPU-compatible animation, in metre scale."
+}
