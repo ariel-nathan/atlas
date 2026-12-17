@@ -105,10 +105,10 @@ function bearing(x:number,z:number,rx:number,rz:number,altitude:number){
   pads.push({altitude,outline:[[x-rx,z-rz],[x+rx,z-rz],[x+rx,z+rz],[x-rx,z+rz]]})
 }
 bearing(-149,-217,22,18,769)
-bearing(510,-474,32,32,738.2)
+bearing(514,-487,37,37,738.9)
 bearing(-62,-517,27,30,756.4)
 bearing(-404,-184,18,25,790.6)
-bearing(544,-542,23,36,745.4)
+bearing(555,-569,23,36,747.9)
 bearing(-221,426,34,26,775.5)
 bearing(-116,-853,26,21,771.3)
 bearing(818,-362,21,26,698.7)
@@ -191,7 +191,7 @@ fragment('East court north of the old gate',2.28,[567,-361],[576,-292],[583,-232
 fragment('Terrace south of the gate',2.37,[586,-206],[603,-67],[623,96])
 fragment('Lower edge of the terrace',1.48,[623,96],[519,115],[473,124])
 fragment('Southwest edge of the terrace',1.38,[360,145],[340,149],[335,118])
-fragment('Northeastern remnant',1.5,[532,-661],[537,-618],[541,-576])
+fragment('Northeastern remnant',1.5,[539,-661],[546,-624],[551,-603])
 fragment('East corner stump',.97,[509,-689],[522,-693],[527,-678])
 fragment('North of the valley road',1.15,[70,-605],[114,-619],[131,-625])
 fragment('Displaced northern lengths',.81,[245,-649],[265,-651])
@@ -208,7 +208,7 @@ fragment('Southern return above the slope',.95,[11,407],[42,395],[70,382])
 fragment('Hilltop remnant beyond the ridge',.73,[-253,625],[-222,646],[-184,650])
 fragment('East of the southern street',1.78,[160,325],[184,299],[204,286])
 fragment('Above the valley outlet',1.04,[281,228],[315,182])
-fragment('End of the eastern side',2.56,[552,-505],[556,-467],[558,-443])
+fragment('End of the eastern side',2.56,[558,-532],[561,-504],[561,-467],[565,-443])
 
 // Between the western and eastern terraces. All three roofed passages meet the same
 // transverse streets, with two open cross alleys between their vaults.

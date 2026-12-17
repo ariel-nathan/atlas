@@ -19,7 +19,7 @@ The reconstruction shows Jerusalem late in 1250. Qubbat Musa has just joined the
 
 The native period in `src/jerusalem/periods/ayyubid.ts` and six local helpers add 32 hand-built landmarks, 84 zones, 103 streets and paths, 22 wall traces and 33 terrain pads. The landmarks total 267,685 vertices and 135,346 triangles. No new dependencies or media. The brief credits Wilson, the Survey of Palestine, OpenStreetMap contributors and GeoNames.
 
-The dated site is aligned in WGS84. In local metres, the Rock peaks at (407, −113). The southern prayer hall centres on (438, 89.5), and its dome stands over the end bay at (441.25, 112.69). Nabi Samwil sits over way 1302819576 at (−4812, −6189). The control table includes pixels on the rectified 1945 plan, dimensions, directions and registration error.
+The dated site is aligned in WGS84. In local metres, the Rock peaks at (407, −113). The southern prayer hall centres on (438, 89.5), and its dome stands over the end bay at (441.25, 112.69). The St Anne nave follows [way 126864879](https://www.openstreetmap.org/way/126864879) and the church marked 5 on the 1945 plan. Its eastern crossing points 22° north of east. The broken length northeast of it follows the mapped wall line on a separate, higher grade. Nabi Samwil sits over way 1302819576 at (−4812, −6189). The control table includes pixels on the rectified 1945 plan, dimensions, directions and registration error.
 
 ```sh
 node --test tests/jerusalem-period-ayyubid.test.mjs
@@ -27,7 +27,7 @@ tsc --ignoreConfig --strict --allowImportingTsExtensions --target esnext --noUnu
 git diff --cached --check
 ```
 
-All 11 tests pass. They check the claim, polygon intersections, actual junctions, full route widths against five water polygons, a 0.14–2.35 m slice through the masonry, walls and openings, front faces, normals, scale, foundations and roof controls. The nearest road edge is 5.24 m from modelled water. Strict TypeScript passes.
+All 12 tests pass. They check the claim, polygon intersections, actual junctions, full route widths against five water polygons, a 0.14–2.35 m slice through the masonry, walls and openings, front faces, normals, scale, foundations and roof controls. The nearest road edge is 5.24 m from modelled water. Strict TypeScript passes.
 
 The integrated read-only terrain check generated 1,242 infill buildings and 205 blocks in about 0.6 s including foundation sampling. The largest sampled foundation discrepancy was 6 cm at the northern portico. Short transitions by the western pool and patriarchal quarter reach roughly 60% grade. Individual steps, water levels, many rooflines and the reach of cultivation remain estimates.
 

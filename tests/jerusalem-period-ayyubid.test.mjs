@@ -293,3 +293,19 @@ test('the two roof centres and the hilltop church register on their survey contr
   const pad=pads.find(p=>inside([x,z],p.outline))
   assert.ok(pad&&pad.altitude>868&&pad.altitude<875)
 })
+
+test('St Anne follows the surviving nave axis clear of the eastern wall',()=>{
+  const church=find('salahiyya'),[x,z]=ll(35.23643,31.78139),wall=find('eastern')
+  assert.ok(Math.hypot(church.x-x,church.z-z)<1)
+  let top=0
+  const v=church.vertices
+  for(let i=stride;i<v.length;i+=stride)if(v[i+1]>v[top+1])top=i
+  // The dome is over the eastern crossing. Its bearing checks the church rotation.
+  const angle=Math.atan2(-v[top+2],v[top])*180/Math.PI
+  assert.ok(Math.abs(angle-22)<1&&v[top+1]>20)
+  assert.ok(Math.hypot(wall.x-555,wall.z+569)<2)
+  const lower=pads.find(p=>inside([x,z],p.outline))
+  const upper=pads.find(p=>inside([wall.x,wall.z],p.outline))
+  assert.ok(upper.altitude-lower.altitude>=7)
+  assert.ok(Math.max(...upper.outline.map(p=>p[1]))<Math.min(...lower.outline.map(p=>p[1])))
+})

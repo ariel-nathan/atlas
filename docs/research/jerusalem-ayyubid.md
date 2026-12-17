@@ -80,7 +80,8 @@ The table gives model positions projected back onto the survey. Only surviving f
 | Prayer hall | 35.23562, 31.77619 | 438, 89.5 | 2423, 2166 | 54.82 × 72.23 m main body, front N 8° W |
 | Southern dome | 35.23566, 31.77598 | 441.25, 112.69 | 2430, 2221 | 20.32 m span, 28.09 m crown over the south bay |
 | Chain Gate | 35.23433, 31.77731 | 315, -34 | 2134, 1876 | Paired portals, west front W 8° S |
-| St Anne | 35.23638, 31.78126 | 510, -472 | 2592, 846 | West front W 11° S, tablet 1.10 × 0.51 m |
+| St Anne | 35.23643, 31.78139 | 514.41, -486.83 | 2602, 812 | West front W 22° S, tablet 1.10 × 0.51 m |
+| Eastern remnant | 35.23686, 31.78213 | 555, -569 | 2698, 618 | Broken 53 m length, N 6.2° W |
 | Sepulchre | 35.22973, 31.77850 | -120, -166 | 1111, 1566 | Church centre, south front S 3.8° E |
 | Rotunda | 35.22955, 31.77849 | -137.2, -165.4 | 1070, 1567 | 38.56 m body, 7.22 m aperture at 31.91 m |
 | Three lanes | 35.23099, 31.77745 | -1, -50 | 1391, 1838 | 4.04 m clear, centres 7.43 m apart, S 2.6° E |
@@ -93,6 +94,8 @@ The table gives model positions projected back onto the survey. Only surviving f
 | Nabi Samwil | 35.18021, 31.83281 | -4812, -6189 | outside | Church 31.84 × 16.72 m, apse E 15.5° N |
 
 In the printed plan the Rock is centred near (2349, 1685) px. The southern mosque’s long walls run from about (2345, 2088) and (2468, 2068) to (2371, 2254) and (2495, 2230). The dome rises over the square at the south end. Its centre is about (2430, 2222). The visitor stop at (437.7, 87.5) m is near the middle of the hall. The roof peak is a further 25.44 m along the building axis. I used the [Haram guide, Dome of the Rock, entry 2](https://tika.gov.tr/wp-content/uploads/2016/INGILIZCE%20SITE%20ESERLER/TANITIM%20BRO%C5%9E%C3%9CRLER%C4%B0/PDF/Haram-Ash-sharief-Final-En_2013.pdf#page=6) for the octagon and its four entrances.
+
+At St Anne the 1945 church labelled 5 has a west front near (2555, 827) px and an eastern apse near (2635, 793) px. The axis runs about 22° north of east. Wilson’s plan likewise shows the skew of the church. I used [OpenStreetMap way 126864879](https://www.openstreetmap.org/way/126864879), [coordinate listing](https://mapcarta.com/W126864879), for the centre of the surviving footprint. The position 35.23665° E sometimes given for St Anne lies east of that centre, by the apses. The short segment of older masonry northeast of the church follows the surveyed alignment near (2698, 618) px. The projection in the later circuit helps locate that slope. The exact limits of the earlier remains are inferred.
 
 For the hilltop shrine I preferred the mapped building at [way 1302819576](https://www.openstreetmap.org/way/1302819576), [coordinate listing](https://mapcarta.com/W1302819576), to the point at 35.181633° E sometimes associated with the site. The latter falls about 135 m east of the building. The shared terrain at the building is near 873 m. I grade a small area of the ridge at 872.2 m. The later footprint fixes the centre of the model. The direction and length of the abbey walls are inferred. Control references include © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), and [GeoNames, Monastery of the Cross](https://www.geonames.org/search.html?country=IL&q=Jerusalem&startRow=250), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). All geometry and colour work is original. No map, photograph or downloaded model is included.
 
