@@ -444,3 +444,78 @@ test('the lower plaza and patio retain distinct levels and the roads stay clear 
     }
   }
 })
+
+// Cut a section across the actual triangles. Start at the western toe,
+// then follow only surfaces with a shared position AND height. A detached
+// platform or missing uphill return breaks the chain.
+const gardenMesh=campusVertices('museum')
+function hillSlice(z,walkX){
+  const {indices,vertices}=meshes.get('museum'),pieces=[]
+  let meetsWalk=false
+  for(let i=0;i<indices.length;i+=3){
+    if(vertices[indices[i]*stride+4]<=0)continue
+    const p=gardenMesh[indices[i]],q=gardenMesh[indices[i+1]],r=gardenMesh[indices[i+2]]
+    if(Math.min(p[0],q[0],r[0])>73||Math.min(p[2],q[2],r[2])>z||Math.max(p[2],q[2],r[2])<=z)continue
+    const ends=[]
+    for(const [a,b] of [[p,q],[q,r],[r,p]]){
+      if((a[2]>z)===(b[2]>z))continue
+      const t=(z-a[2])/(b[2]-a[2])
+      ends.push([a[0]+t*(b[0]-a[0]),a[1]+t*(b[1]-a[1])])
+    }
+    ends.sort((a,b)=>a[0]-b[0])
+    if(walkX!==undefined&&ends[0][0]<=walkX&&walkX<=ends[1][0]){
+      const color=indices[i]*stride+6
+      if([214,201,175].every((c,k)=>Math.round(vertices[color+k]*255)===c))meetsWalk=true
+    }
+    if(ends[1][0]-ends[0][0]>1e-5)pieces.push(ends)
+  }
+  if(walkX!==undefined)assert.ok(meetsWalk,'approach misses the gravel walk at '+walkX+','+z)
+  pieces.sort(([a],[b])=>a[0]-b[0])
+  const walk=[pieces[0][0]]
+  for(const [a,b] of pieces){
+    const [x,y]=walk.at(-1)
+    if(Math.hypot(a[0]-x,a[1]-y)<.0001)walk.push(b)
+  }
+  return walk
+}
+
+test('five retaining fronts descend westward and the gravel continues into the hill',()=>{
+  const bows=[[-47.8,103.2],[-16.9,147.1],[26.9,167.1],[-61.8,182.2],[-3.6,270.2]]
+  for(const [x,z] of bows){
+    const chain=hillSlice(z)
+    // The retaining face climbs steeply eastwards to the crest. Short
+    // intermediate points come from the diagonal of the triangulation.
+    assert.ok(chain.some(([u,v],i)=>i&&Math.abs(u-x)<.35&&v-chain[i-1][1]>u-chain[i-1][0]),'bow near '+x+','+z)
+  }
+  for(let z=71.3;z<299;z++){
+    const line=hillSlice(z)
+    assert.ok(line.at(-1)[0]>69,'open terrace at '+z)
+    for(let i=1;i<line.length;i++){
+      const [x,y]=line[i],[u,h]=line[i-1]
+      assert.ok(y-h>-(x-u)*.6-.001,'uphill cliff at '+x+','+z)
+    }
+  }
+  // The shared terrain engine samples points above two metres as part
+  // of the building. The plantings must stay out of the gallery hull.
+  assert.ok(gardenMesh.every(([x,y,z])=>x>72||z<65||y<7.9))
+})
+
+test('garden paths reach both ends of the gravel walks and join the court at its paving',()=>{
+  for(const [name,link] of [
+    ['Walk above the sculpture garden','Garden path south of the Shrine'],
+    ['Walk to the western terraces','Garden path south of the Shrine'],
+    ['Walk around the south garden','Gallery hillside path'],
+    ['Return to the upper terraces','Walk around the south garden']
+  ]){
+    const path=route(name),[u,v]=path.points.at(-1)
+    assert.ok(linked(route(link),path.points[0]))
+    const x=u+2661,z=v-394.102,line=hillSlice(z,x)
+    assert.ok(line[0][0]<x&&line.at(-1)[0]>x,name)
+  }
+  for(const [x,z,level] of [[61.7,117.8,5.29],[71.45,157.5,6.4],[66.5,171.3,6.53],[71.45,179.5,6.4]]){
+    const line=hillSlice(z),j=line.findIndex(([u])=>u>=x)
+    assert.ok(j>0)
+    const [a,b]=line[j-1],[c,d]=line[j]
+    assert.ok(Math.abs(b+(d-b)*(x-a)/(c-a)-level)<.1,'garden link at '+z)
+  }
+})

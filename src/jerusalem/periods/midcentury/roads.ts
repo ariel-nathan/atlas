@@ -100,9 +100,13 @@ export const roads:Trace[]=[
   lane('Museum boulevard',[[-2344,246],[-2460,327],[-2517,333],[-2550,344],[-2581,350],[-2581,370]]),
   road('Approach to the lower museum terrace',[[-2581,350],[-2610,354],[-2657,357],[-2658,370]],3.1,'path'),
   road('Garden path south of the Shrine',[[-2656,426],[-2647,435],[-2636,442],[-2625,444],[-2609,440],[-2588,432]],3.3,'path'),
-  road('Walk above the sculpture garden',[[-2625,444],[-2626,458],[-2640,468],[-2649,476],[-2647,496],[-2660,499]],2.9,'path'),
-  road('Across the art garden',[[-2647,496],[-2632,510],[-2620,516],[-2624,525]],2.8,'path'),
-  road('Walk down to a lower terrace',[[-2647,496],[-2651,519],[-2658,542],[-2665,569]],2.8,'path'),
+  // The garden mesh carries the two walks across the made ground. These
+  // approaches reach their ends on the northern and southern slopes.
+  road('Walk above the sculpture garden',[[-2625,444],[-2633,448],[-2641,455],[-2642,464]],2.72,'path'),
+  road('Walk to the western terraces',[[-2647,435],[-2650,444],[-2658,452],[-2660,458],[-2660,465]],2.6,'path'),
+  road('Walk around the south garden',[[-2586,663],[-2586,679],[-2589,693],[-2599,700],
+    [-2612,704],[-2619,701],[-2626.4,697],[-2630.4,693]],2.65,'path'),
+  road('Return to the upper terraces',[[-2619,701],[-2618.1,696.5],[-2620,693]],2.66,'path'),
   road('Gallery hillside path',[[-2550,344],[-2492,386],[-2480,425],[-2480,514],[-2484,601],[-2485,655],
     [-2504,677],[-2556,683],[-2586,663],[-2591,630],[-2588,605],[-2588,577]],3.5,'path'),
   lane('Nayot streets',[[-2777,811],[-2853,933],[-2766,990],[-2669,1009],[-2598,1087]]),

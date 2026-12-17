@@ -278,52 +278,145 @@ function wings(m:M){
     [140.58,255.91,8.34,9.62,7.38]
   ])passage(m,x,z,w,d,h)
 }
-// Bowed stone retaining walls, derived from the staggered contours in
-// Interiors, p. 111. Each band catches the light at its outer, western face.
-// The wall crests follow broad bands in the source DEM. Keep the original
-// hillside below instead of using the interpolated floors of the pavilions.
-function terrace(m:M,east:number,start:number,end:number,width:number,sag:number,drift:number,top:number,tail:number,tone:number){
-  const n=15
-  function row(i:number){
-    const t=i/n,z=start+(end-start)*t
-    const x=east+t*drift, w=x-width-sag*Math.sin(pi*t)**.72
-    const h=top+t*(tail-top)
-    const at=(u:number,y:number):V3=>[u,y,z]
-    return {a:at(w,-11),b:at(w,h+.12),c:at(w+.72,h+.12),d:at(w+.72,h-.15),
-      e:at(x,h),f:at(x,-11)}
+// The gallery columns register the staggered arcs in Interiors, October
+// 1966, p. 111. Ashton counts five. Three reach the edge of the garden,
+// two sit farther up the slope. The smaller screen court is distinct.
+// Each section runs left to right, increasing east. Gravel meets the foot
+// of the next retaining wall, or continues directly when its rise is zero.
+// Heights are estimates in the same frame as the two courts above.
+//
+// South | west x,top | middle x,base,rise | upper x,base,rise | court and east y
+const sections=[
+  [ 65,-18, .82,    5,2.05,0,   23.5,2.74,0,   .38,.47],
+  [ 71,-24,1.12,    5,3.12,0,   23.5,3.93,0,  3.23,1.2],
+  [ 78,-29, .86,    5,3.59,0,   23.5,4.33,0,  4.4,1.44],
+  [ 83,-37,1.33,    5,3.48,0,   23.5,4.45,0,  4.49,1.79],
+  [ 90,-43,1.85,    5,3.61,0,   23.5,4.58,0,  4.62,2.23],
+  [ 96,-46.6,2.14,  5,3.72,0,   23.5,4.7,0,   4.74,2.7],
+  [103,-47.8,2.21,  4,3.78,0,   23.5,4.86,0,  4.91,3.16],
+  [110,-46.8,1.98,  2,3.72,0,   23.5,5,0,     5.08,3.52],
+  [116,-43,1.67,    0,3.55,0,   23.5,5.15,0,  5.25,4.24],
+  [120,-40,1.35,   -2,3.47,0,   23.5,5.28,0,  5.33,4.62],
+  [124,-35, .89,   -4,3.28,0,     24,5.29,0,  5.48,4.58],
+  [128,-29, .39, -5.4,3.05,0,   24.8,5.36,0,  5.73,4.74],
+  [132,-31, .11,  -10,2.51,.8,    26,5.42,0,  5.97,5.03],
+  [137,-34,-.32,  -14,1.98,1.61,  28,5.44,0,  6.18,5.46],
+  [142,-37,-.84,-16.1,1.6,2.31,   30,5.55,0,  6.32,5.86],
+  [147,-40,-1.55,-16.9,1.3,2.67,  31,5.6,0,   6.44,6.34],
+  [151,-42,-2.12,-16.4,1.22,2.62, 32,5.56,0,  6.53,6.4],
+  [154,-44,-2.62,-15.5,1.26,2.41, 33,5.42,0,  6.57,6.4],
+  [157,-45.7,-3.16,-14,1.36,2.04,29.7,5.19,.62,6.58,6.4],
+  [160,-47,-3.38,-12.1,1.47,1.61,28.1,4.98,1.08,6.59,6.4],
+  [164,-53,-3.11, -9,1.76,.79,    27,4.86,1.37,6.6,6.4],
+  [167,-56,-2.77,-5.4,2.11,0,   26.9,4.78,1.48,6.61,6.4],
+  [171,-59,-2.56, -4,2.02,0,    27.5,4.75,1.41,6.6,6.4],
+  [175,-60.8,-2.52,-3,1.92,0,   30.2,4.79,.72,6.58,6.4],
+  [178,-61.6,-2.59,-2,1.83,0,     33,4.98,0,  6.57,6.4],
+  [182,-61.8,-2.72,-1,1.73,0,     34,4.98,0,  6.55,6.4],
+  [188,-60.4,-3,    0,1.61,0,     35,4.9,0,   6.47,6.44],
+  [194,-57.2,-3.48, 1,1.43,0,     36,4.7,0,   6.33,6.36],
+  [199,-52,-4.35,   2,1.33,0,     37,4.56,0,  6.13,6.21],
+  [203,-47,-5.43,   3,1.62,0,     38,4.46,0,  6.01,6.12],
+  [215,-30,-3.45,   7,1.36,0,     39,4.28,0,  5.72,5.84],
+  [227,-15,-2.18,  11,1.21,0,     40,4.03,0,  5.27,5.43],
+  [241, -2,-1.38,  16,1.13,0,     41,3.62,0,  4.74,4.88],
+  [250,  4,-1.17,  19,1.14,0,     42,3.23,0,  4.32,4.46],
+  [257, .2,-.53,   20, .96,0,     42,2.88,0,  3.91,4.01],
+  [264,-2.5,-.27,  21, .82,0,     42,2.51,0,  3.51,3.62],
+  [270,-3.6,-.22,  22, .68,0,     42,2.12,0,  3.05,3.21],
+  [276,-2.1,-.39,  23, .39,0,     42,1.66,0,  2.58,2.73],
+  [282, 1.4,-.76,  24, .03,0,     42,1.09,0,  2.02,2.18],
+  [288, 7.5,-1.23, 26,-.56,0,     42, .49,0,  1.31,1.43],
+  [294,16.3,-2.09, 29,-1.3,0,     43,-.22,0,   .49,.63],
+  [298, 25,-2.99,  34,-2.06,0,    45,-.91,0,  -.12,-.01],
+  [304, 29,-3.93,  40,-2.79,0,    48,-2.15,0,-1.64,-1.35]
+]
+
+// Join one section to the next across the entire garden. The low and
+// high points of an inner wall coincide at either end, giving a continuous
+// gravel ramp round it. Only the exposed, downhill side receives stone.
+function garden(m:M){
+  const outer=(z:number)=>z>=78&&z<=128||z>=160&&z<=203||z>=250&&z<=298
+  const soil=0xaf995f, capstone=0xd5be93, grit=0xd6c9af
+  function row([z,w,top,x,lo,step,u,base,rise,h,end]:number[]){
+    const at=(a:number,b:number):V3=>[a,b,z]
+    const west=at(w,top),mid=at(x,lo),upper=at(u,base)
+    // A cap and face terminate in one shared vertex at the spring of
+    // each arc. This keeps the adjoining gravel strip watertight.
+    const rim=at(w+.65,top+.04)
+    const landing=at(step?x+.59:x,lo+step),high=at(rise?u+.62:u,base+rise)
+    const edgeX=z<145?72.95:z<=184?71.62:69.5
+    // Ease both outer edges down into the surrounding slope. On the
+    // east the pavement and edge of the stair conceal the upper seam.
+    const apron=outer(z)?at(w-1.28,top-7.2):at(w-3.8,top-1.94)
+    const heel=at(edgeX+3,end-1.1)
+    function path(a:V3,b:V3,d:number){
+      const t=d/(b[0]-a[0])
+      return at(b[0]-d,b[1]+t*(a[1]-b[1]))
+    }
+    return {apron,west,rim,mid,landing,upper,high,heel,
+      lowBrow:at(step?x+.24:x,lo+step),topBrow:at(rise?u+.24:u,base+rise),
+      pathA:path(rim,mid,5.6),pathB:path(rim,mid,3),
+      pathC:path(landing,upper,5.78),pathD:path(landing,upper,3.1),
+      court:at(62,h),edge:at(edgeX,end)}
   }
-  let a=row(0)
-  for(let i=0;i<n;i++){
-    const b=row(i+1)
-    m.quad(a.a,b.a,b.b,a.b,i%3?old:ashlar)
-    m.quad(a.b,b.b,b.c,a.c,pale)
-    m.quad(a.c,b.c,b.d,a.d,old)
-    m.quad(a.d,b.d,b.e,a.e,tone)
-    m.quad(a.e,b.e,b.f,a.f,ashlar)
-    if(i===0)m.quad(a.a,a.b,a.e,a.f,old)
-    if(i===n-1)m.quad(b.f,b.e,b.b,b.a,old)
+  let a=row(sections[0])
+  for(let i=1;i<sections.length;i++){
+    const b=row(sections[i]),z=(b.west[2]+a.west[2])/2
+    const join=(p:keyof typeof a,q:keyof typeof a,c:number)=>m.quad(a[p],b[p],b[q],a[q],c)
+    const face=i%3===1?0xb59870:0xbda179
+    join('apron','west',outer(z)?face:soil)
+    join('west','rim',outer(z)?capstone:soil)
+    join('rim','pathA',0xc2b494)
+    join('pathA','pathB',grit)
+    if(z>128&&z<167){
+      join('pathB','mid',0xbeb08e)
+      join('mid','lowBrow',face)
+      join('lowBrow','landing',capstone)
+    }else join('pathB','landing',0xbeb08e)
+    join('landing','pathC',gravel)
+    join('pathC','pathD',grit)
+    if(z>154&&z<178){
+      join('pathD','upper',0xc6b99d)
+      join('upper','topBrow',face)
+      join('topBrow','high',capstone)
+    }else join('pathD','high',0xc6b99d)
+    join('high','court',z<122?flags:0xcabb9c)
+    join('court','edge',z<115?0xa9a071:0xc8b998)
+    if(z>184)join('edge','heel',soil)
     a=b
   }
-}
-function garden(m:M){
-  terrace(m,61,78,120,16,5,1,4.6,5.55,gravel)
-  terrace(m,64,120,151,10,7,-1,5.55,6.57,0xcaba98)
-  terrace(m,69,151,199,15,20,-3,6.57,6.46,gravel)
-  terrace(m,38,126,173,20,17,-2,5.97,5.65,0xb8ab90)
-  terrace(m,3,76,124,25,21,-4,3.65,3.53,gravel)
-  terrace(m,-2,162,209,22,30,-5,2.64,.16,0xb9aa8c)
-  // Young planting on the shaded edges of the open terraces.
-  for(const [x,z,y,h] of [[-10,84,3.58,5.9],[-8,89,3.56,4.1],[-21,113,3.43,6.31],
-                           [39,169,6.41,5.78],[44,165,6.46,4.09],[24,146,5.72,5.4]]){
-    sapling(m,x,z,y,h,0x67723e,.84)
+  // A small number of young olives on the open gravel. Taller crowns
+  // must not be mistaken for gallery roofs when grading the hillside.
+  for(const [x,z,y,h] of [[-13,91,2.78,4.27],[-21,111,2.49,4.67],
+                           [-31,181,-.73,5.07],[18,198,2.41,4.52]]){
+    sapling(m,x,z,y,h,0x79804f,1.14)
   }
-  // Thick screens and plinths in the outdoor gallery above the first wall.
-  for(const [x,z,w,d] of [[48,88,1.6,1.5],[49,94,1.8,.9],[44.3,98,1.91,1.7],[48,102,3.4,1.24],[52,108,1,2.1]]){
-    block(m,x,z,w,d,4.41,5.04+(z-78)*.023,pale)
+  // Larger bases on the open slope, small plinths in the screen court.
+  for(const [x,z,w,d,h] of [[-18,103,5.8,4.8,3.62],[8,152,4.3,4.2,5.39],
+      [-38,176,4.75,5.4,-.24],[10,258,5.42,4.22,.91],
+      [55,200,9.3,10.1,6.64],[48,216,9.1,9.3,5.88],[53,228,10.7,10.5,5.74],
+      [34,88,1.6,1.5,4.97],[48,92,1.8,.9,5.08],[37,99,1.91,1.7,5.19],
+      [45,106,3.4,1.24,5.39],[32,113,1,2.1,5.59]]){
+    block(m,x,z,w,d,h-2,h,pale)
   }
-  deck(m,48,78.91,55,79.7,7.26,ashlar,-4)
-  deck(m,53.83,78,55.1,104,7.36,ashlar,-4)
-  deck(m,55,78,62,79,7.21,pale,-4)
+  deck(m,24.74,77.91,59.3,78.7,7.57,ashlar,-4)
+  deck(m,24.65,78,25.4,118.6,7.76,ashlar,-4)
+  deck(m,53.83,78,55.1,99,7.36,pale,-4)
+  // Curved screen distinct from the earth-retaining bows farther west.
+  function screen(i:number,r:number,y:number):V3{
+    const angle=.22*(i-3.5)
+    return [58-r*Math.cos(angle),y,120+r*Math.sin(angle)]
+  }
+  for(let i=0;i<7;i++){
+    const a=screen(i,9.64,4.1),b=screen(i,9.64,7.62),c=screen(i,8.96,7.62),d=screen(i,8.96,4.1)
+    const e=screen(i+1,9.64,4.1),f=screen(i+1,9.64,7.62),g=screen(i+1,8.96,7.62),h=screen(i+1,8.96,4.1)
+    m.quad(a,e,f,b,ashlar)
+    m.quad(b,f,g,c,pale)
+    m.quad(c,g,h,d,ashlar)
+    if(i===0)m.quad(a,b,c,d,old)
+    if(i===6)m.quad(e,h,g,f,old)
+  }
   for(let i=0;i<3;i++){
     const z=83.7+i*7.72
     deck(m,57.21,z,61.03,z+.83,5.67+i*.18,ashlar,-3.9)
