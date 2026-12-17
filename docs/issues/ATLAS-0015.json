@@ -1,0 +1,25 @@
+{
+  "id": "ATLAS-0015",
+  "owner": "ottoman",
+  "branch": "history/jerusalem-ottoman",
+  "brief": "docs/research/jerusalem-ottoman.md",
+  "place": "Jerusalem · Early Ottoman city",
+  "period": "Circa 1541 CE",
+  "from": "1541-01-01",
+  "until": "1542-01-01",
+  "bounds": [
+    [
+      35.146,
+      31.705,
+      35.316,
+      31.849
+    ]
+  ],
+  "focus": "Reconstruct the completed sixteenth-century city wall circuit, water supply, gates and distinctive skyline including the Haram with correct dome surface and ecclesiastical buildings.",
+  "criteria": [
+    "Documented civilian built environment, topography, public architecture, roads and land use for a single historical time slice. The nominal year indexes a period reconstruction.",
+    "No gameplay, residents, market economics, personal data, weapons or security systems. No present-day facades projected into the past.",
+    "Own the place and year exclusively. Supply a cited historical and geographic brief, original period meshes and plan, tests, attribution and PR body. Use the shared historical interface.",
+    "Distinguish observations, reconstruction, geography of uncertain scope, absence of evidence and genuine change."
+  ]
+}
