@@ -28,64 +28,6 @@ function range(m:M,x:number,z:number,w:number,d:number,yaw:number,floors:number,
   m.pop()
 }
 
-function station(m:M){
-  // The Schick sheet puts the passenger range east of the track. No Mandate gables.
-  m.push(0,0,0,.036)
-  stone(m,0,0,-2.36,.42,17.9,61.1,ashlar)
-  body(m,0,0,10.49,12.03,11.57,lime,-.4)
-  m.box(0,5.19,0,12.46,.31,11.92,buff)
-  for(const s of sides){
-    body(m,0,s*11.92,5.63,11.91,12.37,honey,-.57)
-    m.push(s*6.06,0,0,s*pi/2)
-    for(let i=-4;i<=4;i++){
-      const x=i*3.95
-      windowBay(m,x,.46,0,2.04,2.84,1.02,.21,ebony)
-      m.box(x,1.88,.07,.067,2.79,.1,cedar)
-      m.box(x,3.31,.066,2.01,.069,.12,buff)
-      for(const dir of sides)m.box(x+dir*1.22,1.92,.077,.36,2.79,.13,0x576865)
-    }
-    for(const x of [-3.63,0,3.63]){
-      m.box(x,7.61,.05,1.79,2.77,.27,bone)
-      m.box(x,7.61,.21,1.42,2.48,.082,glass)
-      m.box(x,7.61,.277,.067,2.5,.082,cedar)
-      for(const dir of sides){
-        m.box(x+dir*1.16,7.61,.21,.61,2.54,.18,0x47554e)
-        for(let j=0;j<6;j++)panel(m,x+dir*1.16,6.58+j*.393,.307,.55,.05,0x384940)
-      }
-    }
-    m.pop()
-    m.push(0,0,s*5.8,s<0?pi:0)
-    windowBay(m,0,5.86,0,1.37,2.47,.41,.13,glass)
-    // Two plaques are left unlettered.
-    for(const side of sides){
-      m.box(2.42*side,9.27,.083,4.18,.7,.09,bone)
-      panel(m,2.42*side,9.1,.145,3.7,.31,0x99876b)
-    }
-    m.pop()
-    m.push(0,0,s*18.14,s<0?pi:0)
-    for(const k of [-3.59,0,3.59])windowBay(m,k,.92,0,1.43,2.37,.71,.15,glass)
-    m.pop()
-    for(let i=0;i<4;i++){
-      const z=s*(18.4+i*3.61)
-      m.cylinder(-7.01,2.17,z,.07,.114,3.47,7,iron)
-      m.cylinder(-7.01,4.09,z,.249,.103,.49,6,0xe4cf9f)
-      m.cylinder(-7.01,4.42,z,.036,.296,.19,6,iron)
-    }
-  }
-  m.pop()
-  // Small turntable and stock shed. Rails beyond the apron are traces in the terrain plan.
-  m.cylinder(-26,.045,-20,6.82,7.15,.27,24,ashlar)
-  m.cylinder(-26,.24,-20,6.34,6.34,.16,24,iron)
-  m.box(-26,.42,-20,2.86,.28,12.28,cedar)
-  for(const s of sides)m.box(-26+s*.5,.58,-20,.086,.12,12.54,zinc)
-  m.push(10,0,47,.084)
-  body(m,0,0,4.53,9.19,19.32,buff)
-  m.push(0,0,0,pi/2)
-  hip(m,0,0,4.78,20,10.07,2.24,red,.91)
-  for(let i=-1;i<=1;i++)panel(m,i*5.5,.09,4.66,3.37,3.8,cedar)
-  m.pop().pop()
-}
-
 function dormition(m:M){
   m.push(0,0,0,.031)
   // The central rotunda is surrounded by lower chapels, with four steep corner caps.
@@ -281,8 +223,6 @@ function olives(m:M){
 }
 
 export const outskirts=[
-  at('station','Jaffa railway terminus',-600,1116.5,36,114,-1.02,
-    'Opened in 1892, the station still has a flat parapet and low side wings. Its platform and turntable follow an early glass negative.',station),
   at('dormition','Dormition on Mount Zion',-187,532,35,146,-.91,
     'A conical roof, four turrets and a separate bell tower shape the southern skyline. The church was completed in 1910.',dormition),
   at('augusta','Augusta Victoria hospice',1743,-1061,51,209,.39,

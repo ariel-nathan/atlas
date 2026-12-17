@@ -226,23 +226,24 @@ test('the gateways, station, ridge roads and agricultural settlements occupy dif
   assert.ok(rail.points[0][1]<station[1]&&rail.points[1][0]<station[0])
   assert.ok(rail.points.at(-1)[0]<-7000&&rail.points.at(-1)[1]>4000)
   assert.ok(contains(anchor(site('cottages')),zone('Mishkenot range').points))
-  assert.ok(scene.pads.some(p=>p.altitude===747&&contains(station,p.outline)))
+  assert.ok(scene.pads.some(p=>p.altitude===753.814&&contains(station,p.outline)))
   const court=zone('Haram al-Sharif')
   assert.deepEqual(scene.pads.find(p=>p.altitude===739)?.outline,court.points)
   for(const id of ['rock','aqsa','porticoes'])assert.ok(contains(anchor(site(id)),court.points))
   assert.ok(contains([273,36],zone('Maghrebi Quarter').points))
   assert.equal(zone('Maghrebi Quarter').use,'dense')
   for(const s of ['hurva','tiferet'])assert.ok(contains(anchor(site(s)),zone('Houses around the synagogues').points))
-  for(const name of ['Bukharan courtyards','Mea Shearim rows','Yemin Moshe','Sheikh Jarrah','Rephaim colony']){
+  for(const name of ['Bukharan courtyards','Mea Shearim rows','Yemin Moshe','Sheikh Jarrah']){
     assert.ok(development.includes(zone(name)),name)
   }
   assert.ok(development.filter(z=>z.use==='village').length>=15)
+  assert.ok(contains(anchor(site('assembly')),zone('The school compound').points))
   assert.ok(contains(anchor(site('plots')),zone('First Givat Shaul plots').points))
   assert.ok(zone('Bukharan courtyards').density<zone('Mea Shearim rows').density)
 })
 
 test('each landmark builds repeatable indexed surfaces with stone, a skirt and balanced transforms',t=>{
-  let count=0,triangles=0,bytes=0
+  let count=0,triangles=0,bytes=0,terminal=0
   for(const l of scene.landmarks){
     const data=mesh(l),{vertices:v,indices:f}=data,n=v.length/stride
     assert.deepEqual(data,mesh(l),l.id)
@@ -266,9 +267,10 @@ test('each landmark builds repeatable indexed surfaces with stone, a skirt and b
     assert.ok(stone&&bottom<0&&top>5&&l.range>top*2&&l.clear>0,l.id)
     triangles+=f.length/3
     count+=n
+    if(['station','shed','assembly','khan','houses'].includes(l.id.slice(11)))terminal+=n
     bytes+=v.byteLength+f.byteLength
   }
-  assert.ok(count<300000)
+  assert.ok(count-terminal<300000&&terminal<55000)
   t.diagnostic(scene.landmarks.length+' landmarks, '+count+' vertices, '+triangles+' triangles, '+bytes+' bytes')
 })
 
@@ -298,7 +300,7 @@ test('the four raised clock faces, lead dome and early station roof are present'
   let flat=0
   for(let i=0;i<roof.length;i+=stride){
     assert.ok(roof[i+1]<11)
-    if(roof[i+1]>10.58&&roof[i+4]>.9999)flat++
+    if(roof[i+1]>9.71&&roof[i+4]>.9999)flat++
   }
   assert.ok(flat>=4)
 })
@@ -312,7 +314,8 @@ test('gate thresholds and roof centres agree with the finer historical controls'
     ['dung',301,240,2],['rock',407,-112.8,1],['hurva',36,186,2],
     ['tiferet',125.2,179.6,2],['muristan',-101,-53,3],['redeemer',-41.3,-98.9,2],
     ['dormition',-187,532,3],['montefiore',-643.3,606.3,2],['cottages',-576.8,662.3,4],
-    ['trinity',-769.6,-505.4,2],['magdalene',933.8,-211.3,2],['station',-600,1116,5]
+    ['trinity',-769.6,-505.4,2],['magdalene',933.8,-211.3,2],['station',-617,1059,3],['shed',-659,1002,2],
+    ['assembly',-706.1,1101.2,2],['khan',-585,950,5]
   ]
   for(const [id,x,z,r] of controls){
     const [u,v]=anchor(site(id))
@@ -356,6 +359,143 @@ test('both angled passages and the 1898 carriage opening stay clear at street he
       ['jaffa',[route('The 1898 opening')],3.4],['court',[route('The 1898 opening')],3.4]]){
       const gap=clearance(id,roads,y)
       assert.ok(Number.isFinite(gap)&&gap>width,id+' at '+y+' m has '+gap+' m clearance')
+    }
+  }
+})
+
+test('the terminal, wheels, station width and independent elevation control share a single alignment',()=>{
+  // ll() estimates the anchor. The exact tangent coordinates after WGS84
+  // projection are used by the tracks and mesh in the integrated model.
+  const [u,v]=anchor(site('station')),X=-617,Z=1059,C=Math.cos(.062),S=Math.sin(.062)
+  assert.ok(Math.hypot(u-X-.04551,v-Z-.01923)<.0001)
+  const local=([x,z])=>[C*(x-X)-S*(z-Z),S*(x-X)+C*(z-Z)]
+  const world=(x,z)=>[X+C*x+S*z,Z-S*x+C*z]
+  const pad=scene.pads.find(p=>p.altitude===753.814)
+  assert.ok(contains(anchor(site('station')),pad.outline))
+  assert.ok(contains(anchor(site('shed')),pad.outline))
+  const through=route('Jaffa railway').points
+  for(const p of through.slice(0,4))assert.ok(Math.abs(local(p)[0]+9.8)<.001)
+  const main=mesh(site('station')).vertices,contacts=new Set()
+  let west=100,east=-100,north=100,south=-100,max=0
+  for(let i=0;i<main.length;i+=stride){
+    const [x,z]=local([X+main[i],Z+main[i+2]]),y=main[i+1]
+    if(main[i+9]===14&&Math.abs(y-9.68)<.001){
+      west=Math.min(west,x)
+      east=Math.max(east,x)
+      north=Math.min(north,z)
+      south=Math.max(south,z)
+    }
+    if(x<-8.25){
+      max=Math.max(max,Math.abs(x+9.8))
+      assert.ok(contains(world(x,z),pad.outline))
+      if(Math.abs(y-.215)<.0001){
+        const side=Math.sign(x+9.8)
+        assert.ok(Math.abs(x+9.8-side*.533)<.068)
+        contacts.add(side+':'+Math.round(z*100))
+      }
+    }
+  }
+  assert.ok(Math.abs(east-west-8.2)<.01&&Math.abs(south-north-8.3)<.01)
+  assert.ok(max>1.3&&max<=1.401)
+  // Two passenger coaches on the platform road.
+  assert.equal(contacts.size,16)
+  for(const z of [-1195,-1057,-361,-223,223,361,1057,1195]){
+    for(const side of [-1,1])assert.ok(contacts.has(side+':'+z))
+  }
+  // Reverse the turntable rotation separately from the yard. One leading
+  // axle, three coupled axles and four under the tender ride on the deck.
+  const deck=mesh(site('shed')).vertices,c=Math.cos(.56),s=Math.sin(.56)
+  const drivers=new Set(),heads=new Set()
+  for(let i=0;i<deck.length;i+=stride){
+    const rail=Math.abs(deck[i+1]-.2215)<.00001
+    if(!rail&&Math.abs(deck[i+1]-.221)>.00001)continue
+    const u=deck[i]*C-deck[i+2]*S,v=deck[i]*S+deck[i+2]*C
+    const x=u*c-v*s,z=u*s+v*c+5.58,side=Math.sign(x)
+    if(rail){
+      heads.add(Math.round(1000*x))
+      continue
+    }
+    assert.ok(Math.abs(x-side*.533)<.068)
+    drivers.add(side+':'+Math.round(z*100))
+  }
+  // Gauge is the gap between running faces. The 66 mm head is external.
+  assert.deepEqual(heads,new Set([-566,-500,500,566]))
+  assert.equal(drivers.size,16)
+  for(const z of [32,186,313,440,737,835,1031,1129]){
+    for(const side of [-1,1])assert.ok(drivers.has(side+':'+z))
+  }
+  assert.ok(distance(world(-9.8,0),...through.slice(0,2))<.001)
+  for(const [x,z] of [[-618,1454],[-1500,1981],[-2748,3221],[-3822,3297],[-6620,3341]]){
+    let best=Infinity
+    for(let i=1;i<through.length;i++)best=Math.min(best,distance([x,z],through[i-1],through[i]))
+    assert.ok(best<8,'railway alignment at '+[x,z])
+  }
+})
+
+test('both approaches, the station platform road and colony clear the raised masonry',()=>{
+  for(const [id,name] of [
+    ['station','Branch to the station'],['khan','Branch to the station'],
+    ['assembly','Rephaim road'],['assembly','Old Bethlehem road'],['houses','Colony cross lane'],
+    ['shed','Jaffa railway'],['shed','Station siding'],['shed','Turntable lead'],
+    ['hotel','The 1898 opening'],['jaffa','The 1898 opening'],
+    ['court','The 1898 opening'],['jaffa','Bab al-Khalil'],['redeemer','Beside the Lutheran hospice']
+  ]){
+    const t=route(name)
+    for(const y of [.64,1.73]){
+      assert.ok(clearance(id,[t],y)>t.width/2,id+' over '+name)
+    }
+  }
+  const terrace=scene.pads.find(p=>p.altitude===770.58)
+  assert.ok(Math.abs(terrace.altitude-2528.2*.3048)<.02)
+  for(const id of ['jaffa','hotel'])assert.ok(contains(anchor(site(id)),terrace.outline))
+  for(const name of ['The 1898 opening','Bab al-Khalil']){
+    const t=route(name)
+    for(const [x,z] of t.points){
+      assert.ok(contains([x,z],terrace.outline))
+      assert.ok(edges(terrace.outline).every(([a,b])=>distance([x,z],a,b)>t.width/2))
+    }
+  }
+})
+
+test('five approaches clear the market fountain, and the bell tower rises at the southwest corner',()=>{
+  const west=route('Muristan north and south').points,east=route('Muristan east walk').points
+  assert.deepEqual(west[2],east[0])
+  assert.deepEqual(west[4],east.at(-1))
+  const loop=[...east,west[3]]
+  assert.ok(contains(anchor(site('muristan')),loop))
+  for(const [arm,i] of [['northeast',1],['east shops',2],['southeast',4]]){
+    assert.deepEqual(route('Muristan '+arm).points[0],east[i])
+  }
+  for(const t of scene.routes.filter(t=>t.name.startsWith('Muristan '))){
+    for(const id of ['muristan','redeemer'])for(const y of [.064,.64,1.73,2.36]){
+      assert.ok(clearance(id,[t],y)>Math.hypot(t.width/2,.4),id+' over '+t.name)
+    }
+  }
+  const belfry=mesh(site('redeemer')).vertices
+  let crest=0
+  for(let i=0;i<belfry.length;i+=stride){
+    crest=Math.max(crest,belfry[i+1])
+    if(belfry[i+1]>45.16)assert.ok(Math.hypot(belfry[i]+16.6,belfry[i+2]-4.05)<.3)
+  }
+  assert.ok(Math.abs(crest-45.5)<.15)
+})
+
+test('the Dung Gate orchard path joins the southern lanes without a doubled approach',()=>{
+  const fork=route('Orchard lane to the Dung Gate')
+  const meets=(name,p)=>route(name).points.some(q=>p.every((u,i)=>u===q[i]))
+  assert.ok(meets('Southern Maghrebi courts',fork.points[0]))
+  assert.ok(meets('East toward the Dung Gate',fork.points.at(-1)))
+  for(const name of ['Valley street','Southern Maghrebi courts',fork.name,'East toward the Dung Gate']){
+    const t=route(name)
+    for(let i=1;i<t.points.length-1;i++){
+      const [[a,b],[x,z],[c,d]]=t.points.slice(i-1,i+2)
+      assert.ok((x-a)*(c-x)+(z-b)*(d-z)>0,name+' turns back at '+[x,z])
+    }
+    for(const wall of scene.routes.filter(q=>q.kind==='wall')){
+      for(let i=1;i<t.points.length;i++)for(let j=1;j<wall.points.length;j++){
+        const gap=separation(t.points[i-1],t.points[i],wall.points[j-1],wall.points[j])
+        assert.ok(gap>(t.width+wall.width)/2,t.name+' by '+wall.name)
+      }
     }
   }
 })
