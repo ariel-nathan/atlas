@@ -110,7 +110,7 @@ export function oldCity(zones:Zone[], routes:Trace[]) {
   local.line('Latin Patriarchate lane','lane',4.1,-352,-73,-365,-62,-366,-54,-347,-37,
     -319,-10,-303,7,-289,29,-285,35)
   local.line('Greek Catholic Patriarchate lane','lane',3.41,
-    -288,-68,-284,-35,-266,-12,-261,19,-259,31)
+    -288,-68,-284,-35,-264.65,-11.45,-261,19,-259,31)
   line('Christian Quarter Road','lane',3.9,429,843,416,799,406,673,405,608,407,527,424,482)
   line('St George Monastery lane','lane',3.3,265,690,381,664,402,659)
   line('Muristan lane','lane',3.6,504,838,504,698,534,695,563,682)

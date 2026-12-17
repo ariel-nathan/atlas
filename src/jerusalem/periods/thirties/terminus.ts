@@ -126,23 +126,26 @@ export function station(m:M){
 
 /** The unroofed turntable and marked sidings in the north of 14.C. */
 export function yard(m:M){
-  tier(m,0,-1,0,10.41,1.08,ash,32)
-  tier(m,0,.08,0,9.79,.034,iron,32,9.79,0)
-  tier(m,0,.115,0,9.49,.03,0x8d7e6d,32,9.49,0)
-  block(m,0,.15,0,2.95,.23,19.58,wood,0)
-  for(const x of [-.7175,.7175]) block(m,x,.38,0,.087,.092,19.58,zinc,0)
+  tier(m,0,-1,0,10.41,1.06,ash,32)
+  tier(m,0,.06,0,9.79,.021,iron,32,9.79,0)
+  tier(m,0,.081,0,9.49,.018,0x8d7e6d,32,9.49,0)
+  block(m,0,.099,0,2.95,.046,19.58,wood,0)
+  // Standard gauge measured between the inner faces. Match the shared
+  // draped track at the six joints along the southern end of the yard.
+  const halfRail=.033,offset=1.435/2+halfRail
+  for(const x of [-offset,offset]) block(m,x,.145,0,2*halfRail,.07,19.58,zinc,0)
   for(const x of [-11.6,-5.49,0,6.3,12.51,16.9]){
     const len=Math.abs(x)<10?55:73
     const z=63-len/2
-    block(m,x,-2,z,2.64,2.13,len,0x9d8f77,0)
-    row(Math.floor(len/.94),.94,u=>block(m,x,.12,z+u,2.4,.11,.23,wood,0))
-    for(const side of [-1,1]) block(m,x+side*.7175,.23,z,.091,.11,len,zinc,0)
+    block(m,x,-2,z,2.68,2.065,len,0x9d8f77,0)
+    row(Math.floor(len/.94),.94,u=>block(m,x,.065,z+u,2.4,.08,.23,wood,0))
+    for(const side of [-1,1]) block(m,x+side*offset,.145,z,2*halfRail,.07,len,zinc,0)
   }
   for(const x of [-11.6,12.51,16.9]){
-    block(m,x,.18,-9.96,2.62,.8,.26,wood,0)
-    for(const dx of [-.72,.72]){
+    block(m,x,.11,-9.96,2.62,.8,.26,wood,0)
+    for(const dx of [-offset,offset]){
       m.material=0
-      m.beam([x+dx,.27,-8.5],[x+dx,.92,-9.96],.11,iron)
+      m.beam([x+dx,.21,-8.5],[x+dx,.85,-9.96],.11,iron)
     }
   }
   block(m,9.6,-1,-28.83,14.04,5.54,17.4,stone)
