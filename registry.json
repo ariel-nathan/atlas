@@ -503,9 +503,9 @@
     },
     "status": "in-review",
     "claimedAt": "2026-12-17T01:21:10.751Z",
-    "head": "8f27f760b608f950f5cfd3ce82a88a06a99d6334",
+    "head": "4ce94402a90c356bdd85a9f159b47f99888700e3",
     "reviewer": "main-thread",
-    "reviewedAt": "2026-12-17T08:20:22.484Z"
+    "reviewedAt": "2026-12-17T08:48:05.711Z"
   },
   {
     "issue": {
