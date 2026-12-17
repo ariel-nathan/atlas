@@ -3,7 +3,8 @@ import {gates} from './clocktower/gate.ts'
 import {precinct} from './clocktower/court.ts'
 import {oldCity} from './clocktower/oldcity.ts'
 import {outskirts} from './clocktower/outskirts.ts'
-import {zones,buildings,routes,enclosure,mamillaGrades} from './clocktower/plan.ts'
+import {mamillaStop,mamillaBed} from './clocktower/mamilla.ts'
+import {zones,buildings,routes,enclosure} from './clocktower/plan.ts'
 
 const clocktower:Period={
   id:'clocktower',
@@ -18,12 +19,12 @@ const clocktower:Period={
     'A line of new neighborhoods follows Jaffa Road northwest.',
     'The tall roof of the Dormition church overlooks Mount Zion.'
   ],
-  landmarks:[...gates,...precinct,...oldCity,...outskirts],
+  landmarks:[...gates,...precinct,...oldCity,...outskirts,mamillaStop],
   zones,buildings,routes,
   pads:[
     {outline:enclosure,altitude:739},
     {outline:[[-641,1067],[-584,1065],[-576,1189],[-634,1191]],altitude:747},
-    ...mamillaGrades
+    mamillaBed
   ]
 }
 

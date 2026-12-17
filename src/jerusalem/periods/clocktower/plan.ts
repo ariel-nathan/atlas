@@ -1,4 +1,5 @@
 import type {Point} from '../../types.ts'
+import {mamilla} from './mamilla.ts'
 import type {Period,Stroke,Trace,Use,Zone} from '../../period.ts'
 
 export const zones:Zone[]=[]
@@ -204,26 +205,8 @@ ground('Municipal garden','garden',[[-731,-338],[-603,-385],[-588,-309],[-643,-2
 ground('Hospice forecourt','square',[[-509,-359],[-456,-387],[-416,-336],[-469,-306]])
 ground('Hospice grounds','open',[[-598,-373],[-427,-438],[-438,-361],[-553,-268]])
 ground('Mamilla cemetery','cemetery',[[-1178,-301],[-957,-263],[-819,-161],[-740,-109],[-807,-75],[-1003,-57],[-1171,-84]])
-// Baedeker p. 68. The masonry remains visible outside the winter rains.
-// The surviving pool supplies the centre and the direction of the long sides.
-function mamillaEdge(offset:number){
-  const a=44.35+offset,b=29.26+offset,angle=Math.atan2(7,88.4)
-  const c=Math.cos(angle),s=Math.sin(angle)
-  const point=(x:number,z:number):Point=>[-983+c*x-s*z,-109+s*x+c*z]
-  return [point(-a,-b),point(a,-b),point(a,b),point(-a,b)]
-}
-const mamilla=mamillaEdge(0)
+// The 1912 surface is dry. The named stop builds the lining and its coping.
 ground('Mamilla winter basin','open',mamilla)
-// Allow for the 10 m terrain grid here. Four shoulders keep the coping
-// level while the central bed drops about 19 feet below the top of the rim.
-const outside=mamillaEdge(8),inside=mamillaEdge(-7.5)
-export const mamillaGrades=[
-  {outline:mamillaEdge(-12),altitude:768.1},
-  ...outside.map((p,i)=>{
-    const j=(i+1)%4
-    return {outline:[p,outside[j],inside[j],inside[i]],altitude:773.3}
-  })
-]
 ground('Groves above the valley','grove',[[-843,84],[-654,37],[-526,120],[-567,247],[-727,261],[-824,232]])
 ground('Sultan’s Pool, partly filled','open',[[-482,430],[-400,424],[-396,624],[-468,626]])
 ground('Garden plots inside the basin','garden',[[-479,455],[-447,447],[-442,594],[-466,611]])
@@ -321,7 +304,6 @@ path('Southern plateau path',[[-309,463],[-308,568],[-286,623],[-243,627],[-237,
 path('South of the old pool',[[331,750],[345,763],[366,780],[385,790],[394,785],[415,738],[411,727]])
 path('Hinnom gardens',[[-383,629],[-371,745],[-236,833],[-116,872],[68,886],[198,916],[216,957],[289,1008]])
 trace('Sultan’s Pool retaining course','wall',1.68,[[-483,429],[-479,513],[-472,626],[-396,624],[-400,424]],3.44)
-trace('Mamilla basin rim','wall',1.29,[...mamilla,mamilla[0]],.6)
 trace('Jaffa railway','rail',3.18,[[-612,1076],[-611,1116],[-607,1220],[-606,1364],[-618,1478],[-637,1554],
   [-685,1688],[-842,1966],[-995,2211],[-1260,2502],[-1459,2735],[-1632,3048],[-1918,3338],[-2200,3549],
   [-2447,3596],[-2870,3675],[-3412,3716],[-3932,3694],[-4237,3661],[-4619,3686],[-5033,3849],[-5399,4021],
