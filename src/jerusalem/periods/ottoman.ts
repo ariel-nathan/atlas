@@ -8,6 +8,7 @@ import { aqueductBridge, nazir, southernFountain } from './ottoman/water.ts'
 import { church, muristan } from './ottoman/church.ts'
 import { damascus, eastern, jaffa, sahira, southOpening, westCourt, zion } from './ottoman/gates.ts'
 import { ascent, james, kidron, mary, nabiDaud, prayerHall, salahiyya } from './ottoman/town.ts'
+import { cross } from './ottoman/cross.ts'
 
 const ottoman: Period = {
   id: 'ottoman', issue: 'ATLAS-0015', year: 1541, style: 'ottoman',
@@ -97,7 +98,10 @@ const ottoman: Period = {
       mary,-.24),
     place('ascent','Ascension shrine at al-Tur',ll(35.24505,31.7789),21,69,-1.13,
       'The hilltop shrine preserves an octagonal medieval form. The repaired enclosure and small domed roof are shown schematically.',
-      ascent,.15)
+      ascent,.15),
+    place('cross','Georgian Monastery of the Cross',ll(35.2082523,31.7720294),42,92,.96,
+      'An Ottoman decree names this monastery in 1538. The domed church has three eastern apses. The older roof and court buildings are estimates before repairs in 1643–44.',
+      cross)
   ]
 }
 
