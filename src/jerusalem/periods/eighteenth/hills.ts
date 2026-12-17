@@ -1,7 +1,7 @@
 import type { MeshBuilder } from '../../../mesh.ts'
-import { arcade, arch, ashlar, chalk, dome, face, honey, house, lead, mass, panel,
+import { arch, ashlar, chalk, dome, face, honey, house, lead, mass, panel,
          pi, roof, sand, shadow, shaft, timber, umber, windowBay } from './stone.ts'
-import { cypress, range } from './precincts.ts'
+import { range } from './precincts.ts'
 
 function olive(m: MeshBuilder, x: number, z: number, k: number) {
   m.push(x,0,z,k)
@@ -117,37 +117,6 @@ function chapel(m: MeshBuilder, d: number) {
   arch(m,0,2.51,.23,2.31,1.29,.34,.27,chalk,ashlar,0)
   windowBay(m,0,5.82,0,1.46,2.58)
   m.pop()
-}
-
-export function cross(m: MeshBuilder) {
-  mass(m,0,-2.89,0,46.6,2.91,38.42,0xc4b496)
-  range(m,-19.88,0,pi/2,39.62,7.48,9.27,7)
-  range(m,19.88,0,-pi/2,39.62,7.48,7.72,7,honey)
-  range(m,0,-16.15,0,32.49,7.38,10.19,6)
-  range(m,0,16.15,pi,32.49,7.38,8.28,6,sand)
-  m.push(1.72,0,-.53)
-  chapel(m,13.32)
-  for (const j of [-1,0,1]) {
-    const r = j ? 1.79 : 2.87
-    m.cylinder(9.8,3.42,j*4.67,r,r,8.08,10,sand)
-    dome(m,9.8,7.43,j*4.67,r,1.6,lead,10,3)
-  }
-  house(m,3.07,0,6.83,10.53,13.68,ashlar)
-  m.cylinder(3.07,12.03,0,3.71,3.89,2.61,12,honey,pi/12)
-  for (let j = 0; j < 12; j++) {
-    m.push(3.07,0,0,j*pi/6)
-    face(m,0,11.24,3.7,.67,1.18,.38,shadow)
-    m.pop()
-  }
-  m.cylinder(3.07,13.42,0,3.98,3.98,.21,12,chalk,pi/12)
-  dome(m,3.07,13.51,0,3.87,3.87,lead,16,6)
-  m.pop()
-  m.push(0,0,9.26,pi)
-  arcade(m,5,5.48,3.01,1.93,1.09,honey,chalk,true)
-  mass(m,0,5.68,-1.63,28.68,.48,4.82,sand)
-  m.pop()
-  cypress(m,-12.42,-8.51,9.25)
-  cypress(m,12.43,-8.63,11.79)
 }
 
 export function elias(m: MeshBuilder) {

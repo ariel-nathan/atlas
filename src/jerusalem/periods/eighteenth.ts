@@ -3,14 +3,15 @@ import type { Period } from '../period.ts'
 import { place, survey } from './eighteenth/survey.ts'
 import { podium, routes, zones } from './eighteenth/plan.ts'
 import { shrine, rock } from './eighteenth/rock.ts'
-import { courts, western, southCourt, qibli, cotton, cottonHall, cottonFooting } from './eighteenth/haram.ts'
+import { courts, western, southCourt, qibli, cotton, cottonHall, cottonFooting, cottonPads } from './eighteenth/haram.ts'
 import { aqueductBridge, nazir, southernFountain } from './eighteenth/water.ts'
 import { church, muristan } from './eighteenth/church.ts'
 import { damascus, eastern, jaffa, sahira, southOpening, westCourt, zion } from './eighteenth/gates.ts'
 import { ascent, james, kidron, mary, nabiDaud, salahiyya } from './eighteenth/town.ts'
 import { budayri, khalidi, shurbaji } from './eighteenth/sabil.ts'
 import { hurva, imaret, mawlawi, ramban, saviour, sephardi } from './eighteenth/precincts.ts'
-import { cross, elias, orchard, samwil } from './eighteenth/hills.ts'
+import { cross } from './eighteenth/cross.ts'
+import { elias, orchard, samwil } from './eighteenth/hills.ts'
 
 const eighteenth: Period = {
   id: 'eighteenth', issue: 'ATLAS-0030', year: 1800, style: 'ottoman',
@@ -23,14 +24,15 @@ const eighteenth: Period = {
     'A two-storey orchard house stands apart on the northeastern ridge.'
   ],
   pads: [
+    ...cottonPads,
     { outline: podium, altitude: 739 },
     // The seasonal pool is several metres lower than the bridge apron.
     { outline: [survey(598,2815),survey(694,2780),survey(702,2800),survey(606,2836)], altitude: 731.6 },
-    // Al-Wad meets the lower gate 6.08 m beneath the eastern court.
+    // Al-Wad meets the lower gate 6.4 m beneath the eastern court.
     // The crossing lane begins its climb to the west. See the Wilson
     // street levels in the brief. Keep the terraces close to the junction.
-    { outline: [[199,-114],[208,-115],[212,-99],[212,-80],[203,-79],[201,-97]], altitude: 732.92 },
-    { outline: [[193,-96],[198,-97],[199,-89],[194,-88]], altitude: 733.9 }
+    { outline: [[199,-114],[208,-115],[212,-99],[212,-80],[203,-79],[201,-97]], altitude: 732.6 },
+    { outline: [[193,-96],[198,-97],[199,-89],[194,-88]], altitude: 733.58 }
   ],
   routes, zones,
   landmarks: [
@@ -80,7 +82,7 @@ const eighteenth: Period = {
       'An inscription dates this recessed arch to 1538–39. The street turns through it. The later broad roadway beside the western courts has yet to be opened.',
       jaffa,-2.87),
     Object.assign(place('cotton','Cotton Merchants’ street',cotton,10,42,1.24,
-      'The tall Mamluk portal opens onto the court. Light falls through a line of thirty roof openings down to the fountain on the valley street. The slope is estimated.',
+      'Two flights descend through the Mamluk portal to a street lit by thirty roof openings. Four steps rise from the valley street to its western arch. Step heights are estimates.',
       cottonHall), { footing: cottonFooting }),
     place('qaytbay','Qaytbay’s fountain and school',western,11,81,1.68,
       'The high carved dome of the fountain stands in front of the Ashrafiyya. The lost upper rooms of the school are shown in outline.',
@@ -133,9 +135,9 @@ const eighteenth: Period = {
     place('samwil','Nabi Samwil',ll(35.18021,31.83281),25,58,1.23,
       'The minaret above the hilltop sanctuary dates to 1730. An entrance on the east leads towards the main hall. The upper profile predates later repairs and is approximate.',
       samwil,.13),
-    place('cross','Monastery of the Cross',ll(35.20818,31.77204),31,77,.56,
-      'In the western valley, a small transept dome rises over a church with three apses. The court wings are conjectural. The theological school belongs to 1857.',
-      cross,.081),
+    place('cross','Monastery of the Cross',ll(35.2082523,31.7720294),42,92,.96,
+      'The central church bears traces of repairs in 1643–44. Its dome rises above three smaller caps. The court wings are estimates. The school and bell tower came in the nineteenth century.',
+      cross),
     place('elias','Mar Elias monastery',ll(35.21112,31.73472),27,66,-1.12,
       'A compact group of rooms and courtyards overlooks the Bethlehem road. The church is on the ground floor. The upper storeys are a proposal.',
       elias,-.08)
