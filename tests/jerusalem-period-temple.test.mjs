@@ -113,6 +113,41 @@ test('Northern limit, aqueduct fragments and stepped route represent the early h
   assert.ok(local(site('bethesda'))[1]<Math.min(...plateau.map(p=>mount(...p)[1])))
 })
 
+function gradeAt(l,at) {
+  const [x,z] = local(l)
+  assert.equal(l.footing(0,0),0)
+  return (u,v) => {
+    const [a,b] = at(u,v)
+    return l.footing(a-x,b-z)
+  }
+}
+
+test('The valley grade follows both kerbs and levels off beyond the paving',()=>{
+  const ground = gradeAt(site('ascent'),frame(valley,grade))
+  for (const x of [-4.7,0,4.7]) {
+    near(ground(x,-100),ground(x,-40))
+    near(ground(x,100),ground(x,40))
+    near(ground(x,35),ground(x,40))
+    for (let i=0; i<16; i++) {
+      const top = 5.1-.57*i-.026*Math.max(i-10,0)**2-.17
+      const z = -40+5*i
+      assert.ok(ground(x,z)<top && ground(x,z+5)>top-1.3)
+      near(ground(x,z),ground(0,z))
+    }
+  }
+})
+
+test('The court remains level above a lower southern approach',()=>{
+  const ground = gradeAt(site('stoa'),mount)
+  for (const x of [-49,-18,13,37.5,51,64.5]) {
+    near(ground(x,0),0)
+    near(ground(x,256),0)
+    const foot = ground(x,271.1)
+    assert.ok(foot<deck-17.43 && foot>deck-12-10)
+    near(ground(x,301),foot)
+  }
+})
+
 test('All landmark meshes are finite, rigid, indexed and within the shared budget',()=>{
   let total = 0
   for (const l of period.landmarks) {
