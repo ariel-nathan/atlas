@@ -1,5 +1,5 @@
 import type { M } from './craft.ts'
-import { arcade, ash, block, dome, edge, facade, finial, lead, pale, pi, row, shade,
+import { arcade, ash, block, dome, edge, facade, finial, lead, light, pale, pi, row, shade,
   stone, tier, windowArch, wood } from './craft.ts'
 import { city } from './survey.ts'
 import { damascusSquare, jaffaSquare } from './squares.ts'
@@ -61,15 +61,28 @@ export function jaffa(m:M) {
   m.pop()
 }
 
-/** The outer frame is pointed, but the actual opening is rectangular.
- * Keep the central passage free all the way through the block. */
-function amudDoor(m:M) {
-  for(const s of [-1,1]){
-    block(m,s*6.07,-1.77,0,7.86,7.64,11.8,stone)
-    block(m,s*2.22,.15,.02,.16,5.7,11.75,wood,0)
+// Small applied disks on the gate. A narrower inner ring leaves the
+// pale rim visible against the surrounding ashlar.
+function disk(m:M,x:number,y:number,z:number,r:number){
+  m.material=14
+  const p=(i:number,f:number):[number,number,number]=>
+    [x+r*f*Math.cos(i*pi/5),y+r*f*Math.sin(i*pi/5),z+(1-f)*.27]
+  for(let i=0;i<10;i++){
+    m.quad(p(i,1),p(i+1,1),p(i+1,.68),p(i,.68),pale)
+    m.tri(p(i,.68),p(i+1,.68),[x,y,z+.1],ash)
   }
+}
+
+/** The outer frame is pointed, but the actual opening is rectangular.
+ * The doorway opens onto a transverse chamber. */
+function amudDoor(m:M) {
+  // The entry is about two metres east of the reference grid line.
+  // Stop both reveals at the near wall of the transverse hall.
+  block(m,-7.07,-4.34,3.37,5.86,10.21,5.06,stone)
+  block(m,5.07,-4.34,3.37,9.86,10.21,5.06,stone)
+  for(const s of [-1,1])block(m,-2+s*2.22,-1.4,3.39,.16,7.25,5.13,wood,0)
   block(m,0,5.87,0,20,8.77,11.8,stone)
-  m.push(0,0,5.91)
+  m.push(-2,0,5.91)
   for(const s of [-1,1]){
     block(m,s*3.38,.14,.21,.54,6.18,.46,ash)
     block(m,s*3.68,.16,.38,.19,6.33,.26,pale)
@@ -83,8 +96,8 @@ function amudDoor(m:M) {
       m.material=14
       if(s===1)m.quad(a,b,c,d,i%2?stone:ash)
       else m.quad(b,a,d,c,i%2?stone:ash)
-      m.beam(a,d,.13,pale)
-      m.beam(b,c,.13,pale)
+      m.quad(arc(i,4.62),a,d,arc(i+1,4.62),pale)
+      m.quad(b,arc(i,5.46),arc(i+1,5.46),c,pale)
       m.quad([a[0],a[1],-.04],a,d,[d[0],d[1],-.04],ash)
     }
   }
@@ -94,34 +107,109 @@ function amudDoor(m:M) {
   m.pop()
 }
 
-export function damascus(m:M) {
-  m.push(0,0,0,-2.42)
-  damascusSquare(m)
-  amudDoor(m)
-  // The inner elevation has a second, round arch and a medallion.
-  // Its depth is abbreviated to preserve the short descending lane.
-  m.push(0,0,-6.57,pi)
-  arcade(m,1,5.1,3.45,2.58,1.38,stone,.79,11)
-  for(const s of [-1,1]){
-    block(m,s*3.6,-.82,0,1.42,9.12,1.5,stone)
-    block(m,s*3.08,-.46,.76,.29,4.52,.28,pale)
+/** The two crossed bays in 10.B run east below the middle block.
+ * A single vault then returns toward the inner street. All lower
+ * jambs extend below the sloping pavement through the turns. */
+function innerGate(m:M){
+  block(m,-12.58,-5.64,-1.66,.88,11.51,5.21,stone)
+  // A solid wall across the line of the outer door. The hall turns
+  // along its face to the opening at u = −10.
+  block(m,5.49,-5.63,-4.02,9.1,11.5,9.73,stone)
+  block(m,-3.47,-5.63,-6.49,8.89,11.5,4.8,ash)
+  block(m,-3.47,5.87,-7.27,8.89,2.5,2.75,stone)
+  block(m,1.1,8.37,-7.26,17.8,.34,3.09,pale)
+  block(m,5.47,5.87,-7.27,9.1,2.5,2.75,stone)
+  // Stone returns at each turn. The timber leaves lie against the
+  // jambs and the high courses continue over the low covered way.
+  block(m,-2.32,-2.2,-4.03,5.8,.23,.19,stone)
+  block(m,-2.32,1.85,-4.03,5.8,.18,.19,pale)
+  block(m,-2.32,2.11,-4.02,5.88,.32,.24,stone)
+  m.material=14
+  for(let j=0;j<10;j++){
+    const curve=(x:number,k:number):[number,number,number]=>
+      [x,2.49+2.72*Math.sin(k*pi/10),-1.62+2.5*Math.cos(k*pi/10)]
+    m.quad(curve(-12.26,j),curve(-12.26,j+1),curve(.96,j+1),curve(.96,j),ash)
   }
-  block(m,0,6.62,0,6.21,1.68,1.52,stone)
-  block(m,0,8.3,0,8.91,.29,1.78,pale)
-  roundel(m,0,7.4,.8,.51)
+  // The arch and small relief at the inner end follow Salzmann's view.
+  m.push(-10,-5.2,-8.8,pi)
+  arcade(m,1,5.1,5.78,2.46,9.39,stone,.79,10)
+  block(m,-3.82,-.56,0,1.88,10.01,9.38,stone)
+  block(m,4.87,-.56,0,3.92,10.01,9.38,stone)
+  for(const s of [-1,1])block(m,s*3.08,.32,4.72,.29,5.59,.28,pale)
+  block(m,0,8.82,0,6.21,.63,9.38,stone)
+  block(m,.96,9.45,0,11.82,.35,9.69,pale)
+  disk(m,0,9.09,4.76,.38)
   for(let i=0;i<12;i++){
     const a=i*pi/12,b=(i+1)*pi/12
-    const stoneEdge=(q:number,r:number):[number,number,number]=>
-      [r*Math.cos(q),3.55+(r+.18)*Math.sin(q),.88]
-    m.quad(stoneEdge(a,2.62),stoneEdge(a,3.04),stoneEdge(b,3.04),stoneEdge(b,2.62),i%2?ash:pale)
+    const arc=(q:number,r:number):[number,number,number]=>
+      [r*Math.cos(q),5.77+(r+.35)*Math.sin(q),4.9]
+    m.quad(arc(a,2.26),arc(a,2.61),arc(b,2.61),arc(b,2.26),i%2?ash:pale)
   }
   m.pop()
+  // A projecting rear gallery with narrow openings behind the parapet.
+  m.push(0,0,-5.91,pi)
+  row(7,2.61,(x,i)=>windowArch(m,x,9.3,i===3?1.72:.77,i===3?2.52:1.76,
+    shade,ash,.06,i===3?.82:.42,5))
+  block(m,0,8.78,.08,19.88,.28,.38,pale)
+  block(m,0,12.21,.08,19.98,.31,.41,stone)
+  m.pop()
+}
+
+/** The first two close-set ranges south of the rear door. Salmon's
+ * large-scale plan shows a setback on the eastern side of the lane.
+ * Divide long runs where the street descends to the south. */
+function innerRanges(m:M){
+  function house(a:Point,b:Point,depth:number,roof:number,offset:number){
+    edge(m,a,b,w=>{
+      block(m,0,-8.62,-depth/2,w,8.62+roof,depth,offset%2?stone:0xb99e7e)
+      block(m,0,roof,-depth/2,w+.13,.26,depth+.32,pale)
+      block(m,0,roof+.26,-.09,w,.38,.31,ash)
+      block(m,0,roof-.39,.06,w,.21,.25,pale)
+      row(2,w/2,(x,i)=>{
+        const v=(a[1]+b[1])/2+x*(b[1]-a[1])/w
+        const h=-3.74+.11*(v+13.5)
+        windowArch(m,x,h,w/2-1.07,3.31,(i+offset)%3?wood:0x3b3127,pale,.058,.93,5,.23)
+        block(m,x,h+3.68,.1,w/2-.34,.19,.51,ash)
+        light(m,x,roof-2.88,1.18,1.62,offset%2?shade:0x465456,false)
+        m.material=14
+        m.quad([x-.85,roof-3,.16],[x+.85,roof-3,.16],
+          [x+.85,roof-2.85,.16],[x-.85,roof-2.85,.16],pale)
+      })
+    })
+  }
+  // Two rear ranges behind the western shopfronts.
+  block(m,9.56,-7,-19.21,6.53,10.81,10.32,stone)
+  block(m,11.48,-8,-28.87,7.97,10.66,7.42,stone)
+  house([-1.22,-23.23],[-2.43,-13.86],7.21,3.17,0)
+  house([-.38,-32.77],[-1.18,-23.72],7.04,2.05,1)
+  house([.83,-41.54],[-.27,-33.01],6.02,1.92,2)
+  house([-15.28,-22.91],[-13.67,-32.68],9.35,2.32,3)
+  house([-13.41,-33.08],[-11.21,-43.07],10.87,1.88,4)
+}
+
+export function damascus(m:M) {
+  m.push(0,0,0,-2.42)
+  m.push(2,0,-5.9)
+  damascusSquare(m)
+  amudDoor(m)
+  innerGate(m)
+  innerRanges(m)
   crown(m,20,11.8,14.64,true)
-  block(m,0,-1.3,1,41.79,1.46,14.2,ash)
   for(const s of [-1,1]){
     m.push(s*15.46,0,3.06,s*.045)
-    block(m,0,-1.8,0,11.05,18.6,18.11,stone)
-    block(m,0,3.61,0,11.21,.43,18.3,ash)
+    if(s<0){
+      // The rising east tower straddles part of the exit. Its lower
+      // courses leave the transverse hall and return vault clear.
+      block(m,0,5.87,0,11.05,10.93,18.11,stone)
+      block(m,-1.42,-5.57,0,8.21,11.44,18.11,stone)
+      block(m,4.1,-4.34,5.53,2.85,10.21,7.05,stone)
+      block(m,0,3.61,5.54,11.21,.43,7.22,ash)
+      block(m,-1.44,3.61,-3.53,8.36,.43,11.13,ash)
+      block(m,3.86,2.51,-1.97,3.59,3.36,7.92,stone)
+    }else{
+      block(m,0,-4.74,0,11.05,21.54,18.11,stone)
+      block(m,0,3.61,0,11.21,.43,18.3,ash)
+    }
     block(m,0,14.11,0,11.26,.27,18.42,pale)
     crown(m,11.05,18.11,16.8,true)
     m.push(0,0,9.09)
@@ -129,20 +217,21 @@ export function damascus(m:M) {
       block(m,x,14.33,.38,1.16,1.31,.82,stone)
       block(m,x,15.64,.51,1.39,.36,1.08,pale)
     })
-    roundel(m,0,11.33,.06,.65)
+    disk(m,0,11.33,.06,.65)
     m.pop()
     m.pop()
   }
-  m.push(0,0,5.93)
+  m.push(-2,0,5.93)
   for(const s of [-1,1]){
     for(const [u,v,r] of [[4.58,4,.58],[4.8,6.51,.46],[4.66,8.51,.52],[3.69,10.52,.44],[1.95,11.68,.48]]) {
-      roundel(m,s*u,v,.09,r)
+      disk(m,s*u,v,.09,r)
     }
     block(m,s*6.43,1.42,.21,.53,10.88,.53,pale)
     block(m,s*6.43,12.3,.21,1.08,.43,.84,ash)
   }
   row(7,1.68,x=>block(m,x,13.03,.48,.71,1.5,1.08,stone))
   block(m,0,14.23,.51,12,.42,1.23,pale)
+  m.pop()
   m.pop()
   m.pop()
 }

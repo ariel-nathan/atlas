@@ -1,6 +1,6 @@
 import type { Period } from '../../period.ts'
 import type { Sheet } from './survey.ts'
-import { city, fourteenA, fourteenC, metres, north, read, south, tenB, thirteenD, town, west } from './survey.ts'
+import { amud, city, fourteenA, fourteenC, metres, north, read, south, tenB, thirteenD, town, west } from './survey.ts'
 
 /** Secondary roof symbols on Survey of Palestine sheets.
  * Preserve enclosed and open yards instead of infilling the compounds.
@@ -211,5 +211,14 @@ export function institutions():NonNullable<Period['buildings']> {
   frontage(10,-413,8,-359,40,-367,55,-417,25)
   frontage(8,-401,62,-387,49,-368,58,-366,80,-378,77)
   frontage(9,-375,98,-364,96,-364,125,-380,126)
+  // The street just inside Damascus Gate. The first bays follow
+  // the grade directly in gates.ts. These roofs continue their line.
+  const inner=group(amud)
+  inner(8,9.11,-42.09,20.38,-34.12,24.23,-43.44,13.92,-51.32)
+  inner(7,5.12,-60.78,11.37,-62.31,15.27,-58.99,8.7,-53.48,4.12,-50.05)
+  inner(8,-22.4,-46.87,-11.42,-44.41,-9.23,-54.63,-22.7,-54.24)
+  inner(8,-22.95,-55.08,-12.66,-55.07,-12.1,-59.73,-23.6,-59.53)
+  inner(7,-15.23,-60.94,-5.41,-60.33,-3.42,-68.04,-13.93,-68.6)
+  inner(7,-38.76,-49.82,-31.16,-47.58,-31.23,-63.76,-38.47,-62.46)
   return masses
 }

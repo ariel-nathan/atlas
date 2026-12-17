@@ -1,7 +1,7 @@
 import type { Period, Trace, Zone } from '../period.ts'
 import type { Ground, Landmark, Point } from '../types.ts'
-import { grade } from './mandate/valley.ts'
-import { city, fourteenA, fourteenC, metres, town } from './mandate/survey.ts'
+import { footing, grade } from './mandate/valley.ts'
+import { amud, city, fourteenA, fourteenC, metres, town } from './mandate/survey.ts'
 import { oldCity, pads } from './mandate/oldCity.ts'
 import { grades } from './mandate/levels.ts'
 import { outer } from './mandate/outer.ts'
@@ -51,8 +51,8 @@ const landmarks:Landmark[]=[
     'Five balcony bays face the square inside Jaffa Gate. The hotel above the shops is labelled Citadel on the survey. Its owners later used the name Imperial.'),
   site('mandate-junction','Nablus Road junction',metres(-112,-592),8,91,.29,fork,
     'A wedge of buildings separates the roads to Nablus and the new western districts. The survey fixes their shape. Doorways, shutters and upper windows are estimates.'),
-  site('mandate-damascus','Damascus Gate · Bab al-Amud',city(562,336),19,109,-2.68,damascus,
-    'The shops that once lined this approach came down in 1937. An open paved forecourt now leads from Nablus Road to the steps between the towers.'),
+  Object.assign(site('mandate-damascus','Damascus Gate · Bab al-Amud',amud(-2,5.9),19,109,-2.68,damascus,
+    'The shops that once lined this approach came down in 1937. An open paved forecourt now leads from Nablus Road to the steps between the towers.'),{footing}),
   site('mandate-zion','Dormition Abbey',city(430,1445),25,139,-.69,dormition,
     'The round church, its pointed turrets and a separate clock tower stand just outside Zion Gate. The abbey was completed in 1910.'),
   site('mandate-ymca','Jerusalem YMCA',town(482,870),41,186,1.56,ymca,
