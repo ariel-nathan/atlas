@@ -1,0 +1,38 @@
+[
+  {
+    "file": "context.jpg",
+    "west": 27.231,
+    "south": 24.977,
+    "east": 43.231,
+    "north": 38.577,
+    "width": 3584,
+    "height": 3046
+  },
+  {
+    "file": "region.jpg",
+    "west": 32.591,
+    "south": 29.519,
+    "east": 37.871,
+    "north": 34.035,
+    "width": 3200,
+    "height": 3200
+  },
+  {
+    "file": "hills.jpg",
+    "west": 34.475,
+    "south": 31.129,
+    "east": 35.987,
+    "north": 32.425,
+    "width": 3584,
+    "height": 3584
+  },
+  {
+    "file": "city.jpg",
+    "west": 35.015,
+    "south": 31.592,
+    "east": 35.447,
+    "north": 31.962,
+    "width": 4096,
+    "height": 4096
+  }
+]
