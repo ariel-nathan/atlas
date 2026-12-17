@@ -5,6 +5,8 @@ import type {Stop} from './navigator.ts'
  * Different historical interpretations of a footprint retain their offsets. */
 type Chapter={
   title:string,text:string,reading:Reading,split:number
+  // A change in angle or scale never changes the coordinates.
+  framing?:Pick<Stop,'range'|'yaw'|'pitch'|'lift'>
   sources:[string,string][]
 }
 export type Journey={id:string,place:string,anchor:Stop,chapters:Chapter[],sheet?:'wide'|'city'}
@@ -13,6 +15,11 @@ export type Guide={journey:Journey,index:number,chapter:Chapter}
 const model=(year:number):Frame=>({year,map:false})
 function pair(a:number,b:number,split:number,title:string,text:string,...sources:[string,string][]):Chapter{
   return {title,text,split,sources,reading:{left:{year:a,map:a===b},right:model(b),active:0}}
+}
+
+const poolDetail={range:154,yaw:-.89,pitch:.57,lift:4}
+export function viewpoint({journey,chapter}:Guide):Stop{
+  return chapter.framing?{...journey.anchor,...chapter.framing}:journey.anchor
 }
 
 export const journeys:Journey[]=[
@@ -123,9 +130,12 @@ export const journeys:Journey[]=[
     pair(1865,1865,.52,'Reading the outline',
       'Look at the long sides of the pool. In both views the eastern end sits a little farther south. The printed outline gives a position and shape. It cannot tell us exactly where the water reached on a particular day.',
       ['atlas1865','The wider plan'],['wilson','Measurements and repairs']),
-    pair(1865,1912,.43,'A seasonal basin',
+    {...pair(1865,1912,.43,'A seasonal basin',
       'One view shows standing water. In the other the bed is dry. These are two possible seasonal appearances of a rain-fed reservoir. The contrast does not establish that the pool dried up between the two dates.',
-      ['wilson','Rain and repairs'],['clocktower','The winter pool'])
+      ['wilson','Rain and repairs'],['clocktower','The winter pool']),framing:poolDetail},
+    {...pair(1912,2026,.51,'Where the water collects',
+      'Compare the stair and the long masonry walls. Roads and new buildings now stand beyond the cemetery. A shallow winter pool and exposed patches of the bed illustrate one possible water level during restoration work.',
+      ['clocktower','The dry bed'],['jaffa','The pool and cemetery today']),framing:poolDetail}
   ]},
   {id:'maps',place:'Old City surveys',anchor:{x:48,z:-18,range:1520,yaw:0,pitch:1.565,lift:0},chapters:[
     pair(1865,1865,.50,'Wilson’s Jerusalem',

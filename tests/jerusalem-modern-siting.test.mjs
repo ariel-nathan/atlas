@@ -53,3 +53,12 @@ test('Northern terrace projections retain their separate mapped footprints on th
   assert.equal(additions.length,2)
   for(const b of additions)for(const [x,z] of b.points)assert.equal(courtHeight(x-rock.x,z-rock.z),4)
 })
+
+test('New west court stonework replaces its mapped buildings and preserves adjacent wings',()=>{
+  for(const id of [137729566,291836680,291836681,291836713,291836786,291841772,4709536,45099263,280309331]){
+    assert.ok(buildings.some(b=>b.id===id),String(id))
+    assert.ok(!ids.has(id),String(id))
+  }
+  for(const id of [291836730,748953242,748953247,158080740])assert.ok(ids.has(id),String(id))
+  for(const id of [4719565,72592416,580617631])assert.ok(roads.some(r=>r.id===id),String(id))
+})

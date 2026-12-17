@@ -1,6 +1,6 @@
 import {clamp,project} from '../math'
 import {interfaceHTML,escape,glyph} from './controls'
-import {available,chapterOf,shows,type Guide} from './journeys'
+import {available,chapterOf,shows,viewpoint,type Guide} from './journeys'
 import {chapterNotes,storyList,coordinates,heading,lightPanel,notes,placeNotes,usage,type Panel} from './notes'
 import {date,primary,compare,choose,frameFor,match,type Reading} from './story'
 import type {Reader} from './reader'
@@ -62,7 +62,7 @@ export function viewer(camera:Navigator,reader:Reader,initial?:Destination,guide
         mark=undefined
         forget()
         if(innerWidth<680)close()
-      })
+      },{historical:reader.active().year!==2026})
       body.prepend(locator.element)
       const {target,d,yaw}=camera.view
       locator.update(target[0],target[2],d,yaw)
@@ -235,10 +235,11 @@ export function viewer(camera:Navigator,reader:Reader,initial?:Destination,guide
     if(!done){scrub.refresh();show(state.error||'Could not open this view',5500);scrub.play(false);return}
     if(next){
       const same=guide?.journey===next.journey
+      const reframe=!same||guide?.chapter.framing!==next.chapter.framing
       guide=next;lastView=undefined;mark=undefined
       if(!same)state.sheet=next.journey.sheet??'auto'
       state.split=next.chapter.split
-      if(!same)fly(fit(next.journey.anchor))
+      if(reframe)fly(fit(viewpoint(next)))
       if(innerWidth>960&&innerHeight>630||open==='chapter')display('chapter')
       else close()
     }else if(guide&&!shows(guide,r))forget()
@@ -279,7 +280,7 @@ export function viewer(camera:Navigator,reader:Reader,initial?:Destination,guide
     switch(key){
       case 'home':mark=undefined;forget();close();fly(fit(defaultView(reader.active())));address(false);break
       case 'north':camera.abort();camera.goal.yaw-=Math.atan2(Math.sin(camera.goal.yaw),Math.cos(camera.goal.yaw));break
-      case 'guide':close();camera.tour(fit(guide?.journey.anchor??mark??reader.active().stops[0]??mapView));break
+      case 'guide':close();camera.tour(fit(guide?viewpoint(guide):mark??reader.active().stops[0]??mapView));break
       case 'orbit':mark=undefined;forget();close();camera.orbit();break
       case 'plan':planView();if(innerWidth<680)close();break
       case 'in':camera.zoom(.62);break
@@ -287,7 +288,7 @@ export function viewer(camera:Navigator,reader:Reader,initial?:Destination,guide
       case 'places':case 'stories':case 'notes':case 'settings':case 'help':toggle(key);break
       case 'chapter':if(guide)toggle('chapter');else if(mark)toggle('place');break
       case 'chapter-back':case 'chapter-next':if(guide)jumpChapter(guide.journey.id,guide.index+(key==='chapter-next'?1:-1));break
-      case 'reset-view':if(guide){fly(fit(guide.journey.anchor));if(innerWidth<=960)close()}break
+      case 'reset-view':if(guide){fly(fit(viewpoint(guide)));if(innerWidth<=960)close()}break
       case 'close':close();break
       case 'copy':void copy();break
       case 'fold':{

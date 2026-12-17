@@ -1,6 +1,6 @@
 import type {Navigator,Stop} from './navigator'
 import {clamp} from '../math.ts'
-import {findGuide,shows,type Guide} from './journeys.ts'
+import {findGuide,shows,viewpoint,type Guide} from './journeys.ts'
 import type {Reader} from './reader'
 import {project,unproject} from './projection.ts'
 import {match,primary,readQuery,title,writeQuery,type Entry} from './story.ts'
@@ -46,9 +46,9 @@ export function configure(params:URLSearchParams,camera:Navigator,reader:Reader)
   const stop=guide?undefined:findStop(params.get('place'),origin,reader.list)
   const saved=savedView(params.get('view'))
   const paper=r.left.map||r.right?.map
-  let selected=fit(guide?.journey.anchor??stop??(paper?mapView:defaultView(focus)))
+  let selected=fit(guide?viewpoint(guide):stop??(paper?mapView:defaultView(focus)))
   if(paper&&stop)selected={...selected,range:Math.max(310,selected.range*2),yaw:0,pitch:1.565,lift:0}
-  if(params.has('tour'))camera.tour(fit(guide?.journey.anchor??stop??focus.stops[0]??mapView))
+  if(params.has('tour'))camera.tour(fit(guide?viewpoint(guide):stop??focus.stops[0]??mapView))
   else if(saved)camera.jump(saved)
   else if(!params.has('orbit'))camera.jump(selected)
   if(camera.current.range>12500&&params.has('at')){

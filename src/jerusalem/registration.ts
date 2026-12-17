@@ -131,7 +131,13 @@ export type Footprint=Pick<Anchor,'x'|'z'|'clear'|'reach'|'hull'>
 // floors sit on the raised terrace, above the base topography.
 export const upperCourt=(id:number)=>id===748953242||id===748953247
 export function covered(b:Building,sites:Footprint[],cx:number,cz:number){
-  if(upperCourt(b.id))return false
+  // Preserve the two small court extensions, the north-west annex
+  // and the separate structure beside al-Kubakiyya.
+  if(upperCourt(b.id)||b.id===291836730||b.id===158080740)return false
+  // The detailed west terrace now supplies these masses, including
+  // the two whose map centroids are outside the model's clear radius.
+  if(b.id===137729566||b.id===291836680||b.id===291836681||
+     b.id===291836713||b.id===291836786||b.id===291841772)return true
   // The plaza extension supplies these four mapped masses.
   if(b.id===499210296||b.id===291836691||b.id===394161626||b.id===394161625)return true
   if(b.id===161058989||b.id===744676490||b.id===1393158495||b.id===126812003)return false

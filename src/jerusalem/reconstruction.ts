@@ -102,7 +102,8 @@ export function reconstruct(p:Period,raw:Ground,spatial:Spatial):Built{
   }
   for(const pond of pools.ponds){
     const m=new MeshBuilder()
-    const custom=pond.name==='Mamilla pool'&&p.landmarks.some(s=>s.id==='wilson-mamilla')
+    const custom=pond.name.toLowerCase()==='mamilla pool'&&
+      p.landmarks.some(s=>s.id==='wilson-mamilla'||s.id==='mamluk-mamilla')
     water(m,pond,pond.masonry&&!custom)
     common(m)
   }

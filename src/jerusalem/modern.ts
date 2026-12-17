@@ -27,6 +27,8 @@ const framing:Record<string,Partial<Stop>>={
   'tower-of-david':{range:159,lift:11,pitch:.65},
   'dome-of-the-rock':{range:141,lift:17,pitch:.47},
   'al-qibli':{range:155,lift:9,pitch:.55},
+  'mamilla-pool':{range:114,lift:5,pitch:.57,yaw:2.84},
+  'al-kubakiyya':{range:17,lift:3.4,pitch:.39,yaw:-2.24},
   'mamilla-avenue':{range:35,lift:2.9,pitch:.38},
   'jaffa-gate':{range:41,lift:5.8,pitch:.49,yaw:-1.80},
   'damascus-gate':{range:71,lift:8,pitch:.38},

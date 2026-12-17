@@ -45,6 +45,7 @@ export function placeNotes(trail:Trail,page:Entry,story?:string){
     <h2>${name}</h2>
     ${here&&(alternate||site.alias)?'<p class="j-alt">'+(alternate||e(site.alias!))+'</p>':''}
     <p>${info}</p>
+    ${here&&site.owner==='gazetteer'?'<p class="j-alt">This pin locates the site. Surrounding buildings use mapped outlines and mostly estimated heights. The landmark itself may be missing or simplified.</p>':''}
     ${entries.length>1||!here?`<h3>At this location</h3><div class="j-site-years">${dates}</div>`:''}
     ${offset>12?`<p class="j-alt">The camera stays on the same coordinates. This model’s viewpoint lies about ${offset} m away.</p>`:''}
     ${here&&site!==chosen.site?`<button class="j-link" data-place="${e(site.id)}">${glyph('location',15)} Frame this model</button>`:''}
