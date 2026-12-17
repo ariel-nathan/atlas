@@ -40,13 +40,15 @@ function curve(radius: number, base: number, rise: number, n: number, point = .2
 /** Individual voussoirs, with an actual opening through the stone.
  * Where a wall continues above the arch, fill up to its cornice. */
 function arch(m: MeshBuilder, inside: Arc, outside: Arc, depth: number, palette: number[],
-  back = false, top = 0) {
+  back = false, top = 0, rim = 0) {
   for (let i = 0; i < inside.length-1; i++) {
     const a = inside[i], b = inside[i+1], c = outside[i+1], d = outside[i]
     const color = palette[i%palette.length]
     m.quad([...a,0], [...b,0], [...c,0], [...d,0], color)
     if (depth)
       m.quad([...a,0], [...a,-depth], [...b,-depth], [...b,0], aged)
+    if (rim)
+      m.quad([...d,0], [...c,0], [...c,-rim], [...d,-rim], stone[0])
     if (back)
       m.quad([...b,-depth], [...a,-depth], [...d,-depth], [...c,-depth], color)
     if (top)
@@ -460,17 +462,248 @@ function market(m: MeshBuilder) {
   m.material = material
 }
 
+// Render chipped edges as small raised bevels. Run the joints at different
+// offsets on successive courses, with the broadest blocks at the corners.
+function masonry(m: MeshBuilder, x: number, y: number, z: number,
+  w: number, h: number, rows: number, seed: number) {
+  const dy = h/rows
+  for (let i = 0; i < rows; i++) {
+    const n = Math.max(1,Math.round(w/.739)+(w>1.8 ? (seed+i)%2 : 0))
+    const dx = w/n
+    let left = x-w/2
+    for (let j = 0; j < n; j++) {
+      const k = i*7+j+seed
+      const right = x-w/2+dx*(j+1+(j===n-1 ? 0 : .16*Math.sin(k*3.2)))
+      const b = y+i*dy, t = b+dy, bevel = .012+.003*(k%3), face = z+.021+.005*(k%5)
+      const a: V3 = [left+bevel,b+bevel,face], d: V3 = [left+bevel,t-bevel,face]
+      const c: V3 = [right-bevel,t-bevel,face], e: V3 = [right-bevel,b+bevel,face]
+      m.quad(a,e,c,d,stone[(i+k*3)%5])
+        .quad([left,b,z],[right,b,z],e,a,aged)
+        .quad([right,b,z],[right,t,z],c,e,stone[2])
+        .quad([right,t,z],[left,t,z],d,c,chalk)
+        .quad([left,t,z],[left,b,z],a,d,stone[0])
+      left = right
+    }
+  }
+}
+
+function loggia(m: MeshBuilder) {
+  // Keep both window reveals deep. The later window bars and frames are
+  // deliberately finer than the worn blocks of the supporting arch.
+  m.box(0,6.338,0,6.32,.568,3.49,aged)
+    .box(0,8.599,0,6.32,1.268,3.49,aged)
+    .box(0,7.293,0,.75,1.35,3.49,aged)
+    .box(0,9.27,0,6.39,.147,3.58,stone[1])
+    .box(0,9.387,0,6.517,.125,3.691,chalk)
+  for (const s of [-1,1]) {
+    m.box(s*2.228,7.294,0,1.864,1.35,3.49,aged)
+      .box(s*.835,7.292,0,.93,1.36,.093,0x4a4941)
+    m.push(0,0,s*1.745,s>0 ? 0 : Math.PI)
+    masonry(m,0,6.061,0,6.32,.561,2,s+2)
+    masonry(m,0,7.965,0,6.32,1.268,4,s+14)
+    masonry(m,0,6.622,0,.75,1.343,4,4)
+    for (const f of [-1,1]) {
+      const x = f*.835
+      masonry(m,f*2.228,6.622,0,1.864,1.343,4,s+f+7)
+      ledge(m,x,6.66,.125,1.164,.146,.208,stone[1])
+      ledge(m,x,8.107,.06,1.305,.189,.122,stone[0])
+      for (const edge of [-1,1])
+        m.box(x+edge*.473,7.303,-.083,.123,1.308,.311,stone[1])
+      for (let j = -2; j <= 2; j++)
+        m.box(x+j*.153,7.31,-.043,.025,1.314,.025,iron)
+      for (let j = 0; j < 4; j++)
+        m.box(x,6.812+j*.326,-.022,.866,.027,.033,iron)
+    }
+    m.pop()
+  }
+}
+
+function ecceHomo(m: MeshBuilder) {
+  const material = m.material
+  // Along OSM 44830379, with local +Z pointing uphill to the east.
+  m.push(0,0,0,1.776713)
+  m.material = 7
+  m.box(0,-.212,0,6.32,.476,3.632,stone[0])
+  m.material = 0
+  for (const s of [-1,1]) {
+    // Each end of the Roman arc now enters masonry along the street.
+    m.box(s*2.57,2.027,0,1.14,4.93,3.62,aged)
+      .box(s*2.569,.194,0,1.18,.332,3.705,aged)
+      .box(s*2.57,5.228,0,1.14,1.482,3.608,stone[0])
+    m.push(s*2,0,0,-s*Math.PI/2)
+    masonry(m,0,.358,0,3.62,4.112,10,s+3)
+    m.pop()
+    m.push(0,0,s*1.81,s>0 ? 0 : Math.PI)
+    for (const t of [-1,1]) masonry(m,t*2.57,.363,0,1.14,4.095,10,s+t+4)
+    m.pop()
+  }
+  // A 5.20 m Roman span is partly obscured by later work. The visible
+  // opening follows the present lane. Model the street span alone.
+  const arc = (r: number) => curve(r,2.75,r,25,0)
+  for (const s of [-1,1]) {
+    m.push(0,0,s*1.874,s>0 ? 0 : Math.PI)
+    arch(m,arc(2.60),arc(2.98),1.874,stone,false,0,.079)
+    m.push(0,0,.054)
+    arch(m,arc(2.967),arc(3.045),.069,[chalk,stone[1],stone[3]],false,0,.124)
+    m.pop()
+    m.push(0,0,-.069)
+    arch(m,arc(3.021),arc(3.141),.096,[aged,stone[0]],false,6.066)
+    m.pop()
+    // Projecting impost courses disappear into the abutting buildings.
+    for (const t of [-1,1])
+      ledge(m,t*2.624,4.49,.062,1.049,.181,.195,stone[1])
+    m.pop()
+  }
+  m.box(0,6.021,0,6.312,.185,3.712,stone[1])
+  loggia(m)
+  m.pop()
+  m.material = material
+}
+
+// Shallow relief. Fold each petal along its centre and leave a valley
+// between successive petals, even on the smaller rosettes.
+function flower(m: MeshBuilder, radius: number, petals: number, tint: number) {
+  const r = radius
+  for (let i = 0; i < petals; i++) {
+    m.push(0,0,0,0,0,i*2*Math.PI/petals)
+    const root: V3 = [0,r*.09,r*.24], tip: V3 = [0,r,0]
+    const left: V3 = [r*-.225,r*.62,0], right: V3 = [r*.225,r*.62,0]
+    const vein: V3 = [0,r*.61,r*.35]
+    m.tri(root,right,vein,tint).tri(vein,right,tip,chalk)
+      .tri(vein,tip,left,tint).tri(root,vein,left,aged)
+    m.pop()
+  }
+  m.cylinder(0,0,r*.259,r*.16,r*.25,r*.295,8,0xc5b192,0,Math.PI/2)
+}
+
+function braidedColumn(m: MeshBuilder, x: number) {
+  m.push(x,0,.462)
+  m.cylinder(0,.241,0,.082,.112,.148,12,stone[1])
+    .cylinder(0,.876,0,.076,.076,1.145,12,aged)
+    .cylinder(0,1.497,0,.11,.077,.131,12,stone[4])
+  for (const y of [.31,1.423])
+    m.cylinder(0,y,0,.099,.099,.041,12,chalk)
+  // Three intertwined raised strands. Alternate their stone tones.
+  const steps = 44
+  function point(i: number, angle: number, r: number): V3 {
+    const a = angle+i*5*Math.PI/steps
+    return [Math.sin(a)*r,.325+i*1.09/steps,Math.cos(a)*r]
+  }
+  for (let k = 0; k < 3; k++) {
+    const a = k*2*Math.PI/3
+    for (let i = 0; i < steps; i++) {
+      const b = point(i,a,.098), t = point(i+1,a,.098)
+      m.quad(point(i,a-.83,.071),b,t,point(i+1,a-.83,.071),stone[k+1])
+        .quad(b,point(i,a+.83,.071),point(i+1,a+.83,.071),t,stone[0])
+    }
+  }
+  m.pop()
+}
+
+function impost(m: MeshBuilder, side: number) {
+  m.push(1.337*side,0,0)
+  ledge(m,0,1.621,.582,.874,.082,.212,stone[0])
+  ledge(m,0,1.788,.481,.846,.178,.111,shadow)
+  for (let i = -2; i <= 2; i++) {
+    const x = i*.16
+    const a: V3 = [x-.08,1.615,.55], b: V3 = [x+.08,1.615,.55]
+    const c: V3 = [x+.08,1.788,.578], d: V3 = [x-.08,1.788,.578]
+    const e: V3 = [x,1.775,.562], f: V3 = [x,1.63,.483]
+    m.tri(a,f,e,stone[0]).tri(e,f,b,aged).tri(a,e,d,stone[1])
+      .tri(d,e,c,chalk).tri(c,e,b,stone[3])
+  }
+  ledge(m,0,1.864,.612,.892,.086,.242,chalk)
+  m.pop()
+}
+
+function medallion(m: MeshBuilder) {
+  m.push(0,2.269,-.057)
+  m.cylinder(0,0,.023,.361,.386,.067,32,stone[1],0,Math.PI/2)
+    .cylinder(0,0,.06,.33,.34,.021,32,0x8b8372,0,Math.PI/2)
+    .cylinder(0,0,.077,.169,.179,.034,24,stone[2],0,Math.PI/2)
+  for (let i = 0; i < 8; i++) {
+    m.push(0,0,.065,0,0,i*Math.PI/4)
+    m.tri([0,.14,.048],[.119,.28,0],[0,.339,.034],chalk)
+      .tri([0,.14,.048],[0,.339,.034],[-.119,.28,0],stone[3])
+    m.pop()
+  }
+  m.push(0,0,.093)
+  flower(m,.157,8,stone[1])
+  m.pop().pop()
+}
+
+function sabil(m: MeshBuilder) {
+  const material = m.material
+  m.material = 7
+  m.box(0,-.186,.18,4.72,.409,2.47,stone[0])
+  m.material = 0
+  // The fountain is set into a wall. The face of the niche sits 530 mm
+  // behind the carved arch. Keep the backing fragment short and plain.
+  m.box(0,2,-.754,4.71,4.904,.469,aged)
+    .box(0,1.605,-.31,3.55,4.054,.5,aged)
+    .box(0,4.472,-.75,4.732,.104,.526,stone[2])
+  masonry(m,0,3.897,-.519,4.71,.535,2,7)
+  for (const side of [-1,1]) {
+    masonry(m,side*2.065,.018,-.519,.58,3.879,12,6+side)
+    m.box(side*1.34,.712,.195,.87,2.296,.51,stone[0])
+      .box(side*1.681,2.772,.184,.188,1.838,.496,stone[2])
+    masonry(m,side*1.34,.185,.451,.87,1.36,5,2+side)
+    masonry(m,side*1.681,1.864,.433,.188,1.76,6,3+side)
+    for (const x of [1.028,1.562]) braidedColumn(m,side*x)
+    impost(m,side)
+  }
+  m.box(0,.087,.149,3.55,.184,.819,stone[2])
+    .box(0,3.682,-.032,3.55,.146,1.014,stone[0])
+    .box(0,3.816,-.004,3.55,.121,1.101,stone[1])
+    .box(0,3.887,.017,3.55,.046,1.115,chalk)
+  const round = (r: number) => curve(r,1.86,r+.049,44,.06)
+  m.push(0,0,.47)
+  arch(m,round(.905),round(1.592),.53,stone,false,3.615)
+  for (const [r,w,z] of [[.905,.047,.037],[1.133,.04,.047],[1.181,.048,.023],
+    [1.455,.038,.043],[1.502,.067,.024]]) {
+    m.push(0,0,z)
+    arch(m,round(r),round(r+w),z+.001,[stone[1],chalk,stone[4]],false,0,z)
+    m.pop()
+  }
+  // The two independently spaced rows follow the conservation survey.
+  const pigment = [0x928366,0x9a7562,0x778380,0x708078]
+  for (const [count,r,size] of [[15,1.044,.091],[26,1.342,.078]]) {
+    for (let i = 0; i < count; i++) {
+      const theta = (i+.5)*Math.PI/count, u = Math.cos(theta)
+      m.push(r*u,1.86+(r+.049)*Math.sin(theta)*(1-.06*Math.abs(u)),.001,0,0,theta)
+      flower(m,size,6,i%3===1 ? pigment[i%4] : stone[i%5])
+      m.pop()
+    }
+  }
+  m.pop()
+  medallion(m)
+  // Preserve the position of the inscription without inventing text.
+  ledge(m,0,1.834,.023,1.65,.491,.095,stone[1])
+  panel(m,0,1.589,.024,1.561,.414,0x747c6e)
+  for (const s of [-1,1]) {
+    ledge(m,0,1.603+s*.168,.039,1.468,.031,.02,stone[1])
+    ledge(m,s*.726,1.773,.039,.027,.351,.021,stone[2])
+  }
+  // Weathered surround and outlet over the low base, with no water effect.
+  m.push(0,0,.012)
+  arch(m,curve(.371,.87,.291,16),curve(.458,.87,.397,16),.079,[stone[3],stone[1]],false,0,.079)
+  for (const side of [-1,1]) ledge(m,side*.415,.87,0,.09,.677,.067,stone[1])
+  m.cylinder(0,.682,-.049,.104,.113,.041,14,0x897d68,0,Math.PI/2)
+    .cylinder(0,.682,.002,.031,.037,.085,10,0x6e6752,0,Math.PI/2)
+    .cylinder(0,.682,.045,.019,.019,.004,10,iron,0,Math.PI/2)
+  m.pop()
+  m.material = material
+}
+
 const souk: District = {
   id: 'souk',
-  name: 'Old City markets',
+  name: 'Historic streets of the Muslim Quarter',
   issue: 'ATLAS-0003',
-  summary: 'In the Muslim Quarter, the name of Suq al-Qattanin recalls the cotton trade. Light falls through the high vault onto embroidered dresses, sweets and gifts. Some shutters stay closed in this imagined day of trade.',
+  summary: 'From Via Dolorosa to the Cotton Merchants’ Market, arches shelter a street, a fountain and a long shopping arcade. Look up to see an older Roman span supporting a later stone room.',
   activities: [
-    'Folding embroidered dresses at a market stall',
-    'Bringing tea along the covered lane',
-    'Choosing a string of prayer beads',
-    'Packing sweets into a gift box',
-    'Wheeling a small delivery cart along al-Wad Street',
+    'Seven interlocking stones span the western market door.',
+    'Two barred windows sit above the Roman arch.',
+    'Two bands of flowers frame the fountain niche.',
   ],
   landmarks: [{
     id: 'suq-al-qattanin',
@@ -478,6 +711,18 @@ const souk: District = {
     lon: 35.2336713, lat: 31.7779422, clear: 10, range: 94, yaw: -.54,
     note: 'At the al-Wad entrance, seven interlocking stones span the door below a round window. The Mamluk market dates to 1336–37. Sources differ on the shop count, and the stalls shown here are illustrative.',
     build: market,
+  },{
+    id: 'ecce-homo-arch',
+    name: 'Ecce Homo Arch',
+    lon: 35.2333852, lat: 31.7802617, clear: 2.1, range: 17, yaw: -1.365,
+    note: 'The central span of a Roman triple arch crosses Via Dolorosa. Later builders enclosed its sides and added the two windows above. The height over the modern street is an estimate.',
+    build: ecceHomo,
+  },{
+    id: 'sabil-bab-al-nazir',
+    name: 'Sabil Bab al-Nazir',
+    lon: 35.23300, lat: 31.77907, clear: 1.86, range: 8.5, yaw: -.22,
+    note: 'An Ottoman fountain from 1537 incorporates earlier carved stone. Look for the twisted shafts and two rows of flowers. The position is approximate and the surviving paint traces guide the colours.',
+    build: sabil,
   }],
 }
 
