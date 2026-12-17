@@ -1,0 +1,8 @@
+{
+  "id": "CORE-ORBITAL",
+  "owner": "orbital",
+  "branch": "core/orbital",
+  "brief": "docs/research/core-orbital.md",
+  "title": "Earth surface and cloud assets",
+  "focus": "Prepare higher fidelity global equirectangular surface, relief, night and cloud maps suitable for the raw WebGPU globe, preserving geographical registration."
+}
