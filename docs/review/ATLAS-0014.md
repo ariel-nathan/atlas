@@ -1,0 +1,27 @@
+## Claim
+
+Closes #67
+
+ATLAS-0014 · Jerusalem, 1149 CE · authored by the medieval agent on `history/jerusalem-medieval`. The [ledger](https://github.com/ariel-nathan/atlas/blob/atlas-claims/registry.json) holds this agent’s [single-year assignment](https://github.com/ariel-nathan/atlas/blob/history/jerusalem-medieval/docs/issues/ATLAS-0014.json) from 1149-01-01 until 1150-01-01 exclusive.
+
+[Historical brief](https://github.com/ariel-nathan/atlas/blob/history/jerusalem-medieval/docs/research/jerusalem-medieval.md) at `docs/research/jerusalem-medieval.md`.
+
+## Historical brief
+
+- The Sepulchre has a Romanesque eastern choir, an open-crowned rotunda, a high Calvary porch and an earlier roof belfry. [Pringle, 2022, “The church of the Holy Sepulchre”, nn. 32–34](https://doi.org/10.4000/medievalista.5625) dates the choir and altar to the rededication on 15 July. [Kelley, 2019, pp. 118–119](https://www.asau.ru/files/pdf/2273937.pdf#page=132) discusses an alternative interpretation confined to Calvary. The full tower, carved lintel panels and later alterations are omitted.
+- On the eastern platform, a gilded cross rises above a lead-grey dome. The neighbouring shrine, six earlier stairs and three-bay southern porch represent an uncertain middle phase. See [Nasir-i Khusraw, Jerusalem, 1047, discussion of the six stairways](https://avande1.sites.luc.edu/jerusalem/sources/nasir.htm) and [the Met catalogue, “Claiming the Sacred Esplanade” and cat. 80](https://resources.metmuseum.org/resources/metpublications/pdf/Jerusalem_1000_1400_Every_People_Under_Heaven.pdf#page=144).
+- David’s Gate leads past the grain square to a partly covered shopping street. The complete three-market rebuilding associated with 1152 is absent. [Pringle, 2022, “Houses, shops and workplaces”, nn. 49–56](https://scielo.pt/scielo.php?pid=S1646-740X2022000200011&script=sci_arttext) and [Yeger, report 26573, introduction and fig. 1](https://hadashot.iaa.org.il/report_detail.aspx?id=26573) constrain this interpretation.
+- The brief covers the competing phases of the Hospital, St Anne, St James, Mount Zion and the monastic sites beyond the circuit. Minor roads, individual dwellings, roof colours, field boundaries and the building stage at Nabi Samwil are illustrative.
+
+## Implementation and tests
+
+The 1149 module and helpers provide 17 original landmark groups, six grading pads, 67 land-use polygons and 90 route or wall traces within 8 km of the project origin. The assignments for earlier and later dates remain untouched. There are no new packages, imported art, people or simulation systems.
+
+- Node 26.13.0 passed all five checks with `node --test tests/jerusalem-period-medieval.test.mjs`. These cover claim boundaries, exclusions, polygon separation, route connectivity, valid triangles and road centrelines through a 1.71 m horizontal slice.
+- TypeScript 7.0.2 passed `tsc --ignoreConfig --strict --allowImportingTsExtensions --target esnext --noUnusedLocals --noEmit src/jerusalem/periods/medieval.ts`. The project’s issue validator accepted the definition.
+- The combined mesh has 283,222 vertices and 142,222 triangles, about 12.4 MiB in the output buffers. A local single-process sample took about 14 ms per warm build, excluding terrain, generated infill, upload and drawing.
+- I inspected isolated software-rendered views of the parvis, market street and oblique landmark silhouettes. The brief covers geographic controls and provisional elevations. The integrated viewer and cross-date comparison await the lead’s build.
+
+## Main-thread review
+
+Please compare the south entrance and roof aperture from the parvis, the stairways and lower court against the 739 m grade, and the join between the grain market and David Street. Check the integrated terrain, infill, lighting and adjacent dates against the submitted revision. The author has made no ledger review or verification entry.

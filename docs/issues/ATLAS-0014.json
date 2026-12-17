@@ -1,0 +1,25 @@
+{
+  "id": "ATLAS-0014",
+  "owner": "medieval",
+  "branch": "history/jerusalem-medieval",
+  "brief": "docs/research/jerusalem-medieval.md",
+  "place": "Jerusalem · Twelfth-century city",
+  "period": "Circa 1149 CE",
+  "from": "1149-01-01",
+  "until": "1150-01-01",
+  "bounds": [
+    [
+      35.146,
+      31.705,
+      35.316,
+      31.849
+    ]
+  ],
+  "focus": "Reconstruct the newly dedicated Holy Sepulchre, the changed sacred precinct, major public streets, markets and the surrounding medieval urban fabric.",
+  "criteria": [
+    "Documented civilian built environment, topography, public architecture, roads and land use for a single historical time slice. The nominal year indexes a period reconstruction.",
+    "No gameplay, residents, market economics, personal data, weapons or security systems. No present-day facades projected into the past.",
+    "Own the place and year exclusively. Supply a cited historical and geographic brief, original period meshes and plan, tests, attribution and PR body. Use the shared historical interface.",
+    "Distinguish observations, reconstruction, geography of uncertain scope, absence of evidence and genuine change."
+  ]
+}
