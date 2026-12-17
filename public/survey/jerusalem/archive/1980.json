@@ -1,0 +1,47 @@
+{
+  "year": 1980,
+  "file": "1980.jpg",
+  "west": 35.13325,
+  "south": 31.6901,
+  "east": 35.3027,
+  "north": 31.8856,
+  "width": 1784,
+  "height": 2410,
+  "source": "https://www.loc.gov/item/2002623116/",
+  "title": "Jerusalem and vicinity · July 1980",
+  "attribution": "US Central Intelligence Agency · Library of Congress, Geography and Map Division · Public domain in the US",
+  "edition": "504537 7-80",
+  "master": "https://tile.loc.gov/storage-services/master/gmd/gmd7/g7504/g7504j/ct012054.tif",
+  "masterSha256": "9512023648f92759ae6dd86564fe8e02b30cfd2a5e82b280a7772e0c97056dfe",
+  "sha256": "19b22f565ea0a4562c8b6fbcfea46af78265ebfeba90c997ccaecea7ab8faa51",
+  "errorMetres": 44.01,
+  "registration": {
+    "method": "Similarity from master pixel edges to Atlas east and south metres",
+    "tangentOriginWgs84": [
+      35.231,
+      31.777,
+      750
+    ],
+    "originalPixelToMetres": [
+      [
+        8.99550194791087,
+        0.013109193486230478,
+        -12598.663196429628
+      ],
+      [
+        -0.013109193486230478,
+        8.99550194791087,
+        -16175.181037880264
+      ]
+    ],
+    "metresPerSourcePixel": 8.99551,
+    "rotationDegreesClockwise": -0.0835,
+    "controls": 6,
+    "fitRmsMetres": 52.21,
+    "leaveOneOutRmsMetres": 81.02,
+    "heldOut": 14,
+    "maximumMetres": 117.52,
+    "note": "Radial RMS at withheld landmarks, weighted toward the centre. Generalized regional overview. Street positions and boundaries are approximate. Historical lines reflect the publisher's depiction.",
+    "checkCredit": "Selected check points © OpenStreetMap contributors, ODbL 1.0 https://www.openstreetmap.org/copyright"
+  }
+}
