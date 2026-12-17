@@ -1,4 +1,5 @@
 import type {M} from './stone.ts'
+import {damascus,shurbaji} from './north.ts'
 import {arcade,ashlar,at,body,bone,brass,buff,cedar,cross,dome,drum,facades,glass,
   hip,honey,iron,lead,lime,panel,pi,sides,stone,turn,windowBay,zinc} from './stone.ts'
 
@@ -309,46 +310,12 @@ function muristan(m:M){
   m.pop()
 }
 
-function damascus(m:M){
-  m.push(0,0,0,pi+.728)
-  stone(m,0,0,8.09,13.53,17.84,8.07,honey)
-  for(const s of sides){
-    stone(m,s*6.05,0,-3.77,9,6.04,8.07,honey)
-    m.push(0,0,s*3.05,s>0?0:pi)
-    arcade(m,1,6.09,-2.77,4.52,8.77,3.11,1.46,2.17,true,lime,12)
-    windowBay(m,0,9.16,1.07,1.21,2.16,.69,.17,ashlar,true)
-    for(const k of sides){
-      m.cylinder(k*3.32,8.84,1.18,.36,.36,.25,10,bone,0,pi/2)
-    }
-    m.pop()
-    m.push(12.37*s,0,1.33)
-    stone(m,0,0,-4,15.27,8.11,11.18,buff)
-    m.box(0,14.91,0,8.32,.34,11.34,lime)
-    facades(m,7.38,10.44,w=>{
-      const count=Math.round(w/2.21)
-      for(let i=0;i<count;i++){
-        const x=(i-(count-1)/2)*w/count
-        stone(m,x,0,15.25,16.09,1.27,.75,honey)
-        m.box(x,16.28,0,.74,.43,.71,lime)
-        m.box(x,16.57,0,.33,.25,.48,buff)
-      }
-    })
-    m.box(-s*3.01,12.78,6.01,1.7,2,.97,honey)
-    hip(m,-s*3.01,6.01,13.87,1.75,1.09,.86,bone,0)
-    m.pop()
-  }
-  for(let k=-3;k<=3;k++){
-    m.box(k*2.41,14.05,3.67,1.37,1.04,.84,buff)
-    m.box(k*2.41,14.69,3.67,.68,.41,.67,lime)
-  }
-  m.pop()
-}
-
 oldCity.push(
   at('muristan','Western Muristan works',-101,-61,24,87,-.19,
     'A photograph of the 1898 visit still shows rubble alongside the cleared street. The heights and positions of these ruined walls are estimates.',muristan),
-  at('damascus','Damascus Gate',-59,-514,18,68,-2.56,
-    'Four roads meet on the open ground outside Bab al-Amud. The streets inside divide toward the central lanes and the valley.',damascus)
+  at('damascus','Damascus Gate',-59,-514,14.7,66,-2.48,
+    'From the meeting of four roads, the approach descends to the carved arch at Bab al-Amud. Two turns inside lead to the street where the routes to the bazaars and the valley divide.',damascus),
+  shurbaji
 )
 
 /** Smaller exterior portals fill the gaps between terrain-following wall lines.
