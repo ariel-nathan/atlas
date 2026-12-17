@@ -1145,5 +1145,34 @@
     },
     "status": "claimed",
     "claimedAt": "2026-12-17T05:24:59.816Z"
+  },
+  {
+    "issue": {
+      "id": "ATLAS-0038",
+      "owner": "hakawati",
+      "branch": "history/jerusalem-hakawati",
+      "brief": "docs/research/jerusalem-hakawati.md",
+      "place": "Jerusalem · El-Hakawati and nearby historic buildings",
+      "period": "Present-day reconstruction, December 2026",
+      "from": "2026-12-01",
+      "until": "2027-01-01",
+      "bounds": [
+        [
+          35.221,
+          31.7855,
+          35.237,
+          31.792
+        ]
+      ],
+      "focus": "Research and model the Palestinian National Theatre and its setting in the former Al-Nuzha cinema. Use el-hakawati. Study the visible exterior and nearby historic stone buildings such as the American Colony Hotel where sources allow.",
+      "criteria": [
+        "Use an exclusive WGS 84 anchor inside this editing boundary. Check the published position against the mapped footprint and real local elevations.",
+        "Use dated public sources. Provide an original 1:1 exterior model, an account of key historical differences, measured controls, attribution, limits and a test.",
+        "The viewer shows the architecture and the place. No people, market mechanics or sensitive operational details.",
+        "Submit the brief, issue, review, tests and code in a pull request using native project geometry."
+      ]
+    },
+    "status": "claimed",
+    "claimedAt": "2026-12-17T05:25:00.564Z"
   }
 ]
