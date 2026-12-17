@@ -5,7 +5,8 @@ import {western,porat,excavations} from './eighties/plaza.ts'
 import {dome,scales,aqsa,westWalk,qaytbay,fakhriyya,terrace,central} from './eighties/sanctuary.ts'
 import {sepulchre,omar,redeemer,dormition,magdalene,nations,ascension} from './eighties/churches.ts'
 import {jaffa,citadel,damascus,james} from './eighties/gates.ts'
-import {railway,bus,ymca,kingDavid,notreDame,rockefeller,mill,mamilla} from './eighties/civic.ts'
+import {railway,freight,bus,ymca,kingDavid,notreDame,rockefeller,mill,mamilla} from './eighties/civic.ts'
+import {andrew,khan} from './eighties/stationRoad.ts'
 import {clal,plazaHotel,theatre,gilo,shrine,museum} from './eighties/modern.ts'
 import {core,lanes,pads} from './eighties/plan.ts'
 import {districts} from './eighties/districts.ts'
@@ -62,8 +63,14 @@ const landmarks:Landmark[]=[
     'Twelve low domes form a checkerboard behind the church front at Gethsemane. Colored stone suggests the mosaic high on the west façade.'),
   site('ascension','Russian Ascension tower',ll(35.24744,31.77883),10,123,-1.38,ascension,
     'The tall bell tower on the Mount of Olives gives an eastern point of reference far above the churches on the slope. The monastery enclosure is approximate.'),
-  site('station','Jerusalem railway station',[-604,1101],17,73,-1.05,railway,
-    'A two-storey station house stands between lower wings. The railway still reaches this terminus, curving south past the German Colony before turning west.'),
+  site('station','Jerusalem railway station',[-618,1057.2],18,85,-1.02,railway,
+    'The two-storey passenger pavilion stands between low wings. Follow the track past the freight sheds to the south and it curves west through the German Colony.'),
+  site('rail-shed','Railway freight shed',[-610,1116],16,83,-.94,freight,
+    'South of the passenger station, a long warehouse stands beside the tracks. Its pitched roof follows the type recorded in the conservation survey. The loading bays are approximate.'),
+  site('khan','Khan Theatre',[-590,953],23,88,.44,khan,
+    'A vaulted entrance leads into the old khan beside the railway. The theatre opened in 1967. Repairs in 1979 improved the acoustics in the hall.'),
+  site('andrew','St Andrew’s Scottish Memorial Church',[-544,897],14,77,-.88,andrew,
+    'A pale dome and a square belfry rise above the guest house near the station. The stone of this 1930 church was chosen for the speed with which it would weather.'),
   site('bus','Old central bus station',ll(35.20322,31.78913),32,133,.95,bus,
     'Near the western entrance to town, a low terminal and rows of open platforms serve the bus station. The canopies are a type study based on period views.'),
   site('ymca','Jerusalem YMCA',ll(35.2215523,31.7742883),31,138,1.21,ymca,
@@ -84,8 +91,8 @@ const landmarks:Landmark[]=[
     'The hotel opened in 1973. Deep rows of balconies catch the afternoon light on a tall slab above the older roofs of central Jerusalem.'),
   site('theatre','Sherover Theatre',[-1458,898],27,92,-.72,theatre,
     'The original 1971 hall stands above a broad flight of steps in Talbiya. The 1986 expansion is still years away. The relief over the doors is abstracted.'),
-  site('shrine','Shrine of the Book',[-2661,394],21,61,1.03,shrine,
-    'The white ceramic roof recalls the lid of a scroll jar. The low curve of the dome and the black basalt wall face each other across a shallow pool.'),
+  site('shrine','Shrine of the Book',[-2661,394],21,73,-.52,shrine,
+    'A square pool surrounds the white ceramic dome. To its east, the stairs descend between stone rails in front of the black basalt wall.'),
   site('museum','Israel Museum galleries',[-2542,526],45,147,1.1,museum,
     'Square galleries climb the hill in multiples of twelve metres. The grouping illustrates the architects’ modular design. The exact extent of the 1980 galleries is uncertain.'),
   site('gilo','Gilo hillside housing',[-3840,5220],23,90,-.96,gilo,

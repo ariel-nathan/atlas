@@ -171,7 +171,7 @@ test('lower prayer area, higher terrace and upper sanctuary have separate grades
 })
 test('the railway terminates west of the station and the original bus terminal stays low',()=>{
   const tracks=period.routes.filter(r=>r.kind==='rail')
-  assert.equal(tracks.length,1)
+  assert.equal(tracks.length,2)
   const [a,b]=tracks[0].points
   const position=point(find('station'))
   assert.ok(a[0]<position[0]&&distance(position,a,b)<16&&distance(position,a,b)>12)
@@ -194,4 +194,66 @@ test('the basin, detached hillside housing and village belt retain their own geo
   assert.match(which([-373, -4031])??which([-255,-4251]),/Shu‘fat/)
   assert.equal(which([1150,-5300]),undefined)
   assert.equal(which([-442,5580]),undefined)
+})
+
+test('the northern station pavilion stands up the line from a separate freight building',()=>{
+  const [x,z]=point(find('station'))
+  assert.ok(Math.hypot(x+618,z-1057.2)<.02)
+  const [a,b]=point(find('rail-shed'))
+  assert.ok(Math.hypot(a+610,b-1116)<.02)
+  const shed=extent('rail-shed')
+  assert.ok(z+extent('station').high[2]<b+shed.low[2])
+  assert.ok(shed.high[1]>9&&shed.high[1]<11)
+  const track=period.routes.find(r=>r.kind==='rail')
+  const side=period.routes.find(r=>r.name==='Terminus siding')
+  assert.ok(track.points[0][0]<x-11&&side.points[0][0]<track.points[0][0]-5)
+  assert.ok(track.points.some(([a,b])=>a===side.points.at(-1)[0]&&b===side.points.at(-1)[1]))
+  const west=period.routes.find(r=>r.name==='West side of the station yard')
+  assert.ok(west.points.some(([x,z])=>x===-691&&z===1059))
+  assert.ok(west.points.some(([x,z])=>x===-674&&z===1178))
+  for(const [id,radius] of [['station',10],['khan',21],['andrew',13]]){
+    const site=point(find(id))
+    for(const road of period.routes){
+      if(!['street','rail'].includes(road.kind))continue
+      for(let i=1;i<road.points.length;i++){
+        assert.ok(distance(site,road.points[i-1],road.points[i])>radius+road.width*.5,id+' / '+road.name)
+      }
+    }
+  }
+})
+
+// Undo the site's yaw so plan dimensions can be checked in metres.
+function local(id,yaw){
+  const v=drawn(find(id)).vertices,c=Math.cos(yaw),s=Math.sin(yaw),points=[]
+  for(let i=0;i<v.length;i+=10){
+    const rgb=Math.round(255*v[i+6])*65536+Math.round(255*v[i+7])*256+Math.round(255*v[i+8])
+    points.push({x:v[i]*c-v[i+2]*s,y:v[i+1],z:v[i]*s+v[i+2]*c,rgb})
+  }
+  return points
+}
+function groups(points,key){
+  return new Set(points.map(p=>Math.round(p[key]*10)/10)).size
+}
+
+test('the Shrine of the Book has a square fountain with its basalt plane to the east',()=>{
+  const fountain=local('shrine',0)
+  const surface=fountain.filter(p=>p.rgb===0x609497)
+  assert.equal(groups(surface,'x'),2)
+  assert.equal(groups(surface,'z'),2)
+  assert.ok(surface.every(p=>Math.abs(Math.abs(p.x)-14.36)<.01&&Math.abs(Math.abs(p.z)-14.36)<.01))
+  const wall=fountain.filter(p=>p.rgb===0x31302e)
+  assert.ok(wall.length>=24&&wall.every(p=>p.x>21.9&&p.x<23.8&&Math.abs(p.z)<9.11))
+  const xs=wall.map(p=>p.x)
+  assert.ok(Math.abs((Math.min(...xs)+Math.max(...xs))*.5-22.86)<.01)
+  assert.ok(Math.abs(extent('shrine').high[1]-9.42)<.05)
+  const mouth=fountain.filter(p=>p.y>9.41)
+  assert.ok(mouth.length>40&&mouth.every(p=>Math.abs(Math.hypot(p.x,p.z)-.9525)<.06))
+})
+test('the Khan and St Andrew’s are distinct buildings across the railway approach',()=>{
+  const [x,z]=point(find('andrew'))
+  const [a,b]=point(find('khan'))
+  assert.ok(x>a&&z<b&&Math.hypot(a-x,b-z)>65)
+  const bell=extent('andrew')
+  assert.ok(bell.high[1]>20&&bell.high[1]<26)
+  assert.ok(bell.high[0]-bell.low[0]>58&&bell.high[0]-bell.low[0]<65)
 })

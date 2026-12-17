@@ -162,26 +162,58 @@ export const gilo=masonry(m=>{
 },-.44)
 
 export const shrine=masonry(m=>{
-  block(m,0,-1.24,0,34.91,1.49,34.91,flags)
-  round(m,0,.2,0,16.77,.32,light,48)
+  // The corner stones and water belong to a square basin. A separate
+  // stair descends on its east side, in front of the high black wall.
+  block(m,5.2,-1.46,0,46.8,1.86,38.83,flags)
+  block(m,0,.34,0,29.66,.51,29.66,light)
+  for(const s of [-1,1]){
+    for(const t of [-1,1]){
+      block(m,s*14.36,.81,t*14.36,1.72,1.06,1.72,stone)
+      block(m,s*14.36,1.84,t*14.36,1.52,.21,1.52,light)
+    }
+    for(let k=-2;k<=2;k++){
+      block(m,s*16.22,.4,k*6.97,.04,.015,6.97,honey)
+      block(m,k*6.97,.4,s*16.31,6.97,.015,.04,honey)
+    }
+  }
   const old=m.material
   m.material=0
-  round(m,0,.5,0,16.36,.05,0x52959b,48)
-  shellOf(m,0,0,0,[[.51,10.81],[1.23,10.59],[2.12,10.05],[2.96,9.18],[3.74,8.09],
-    [4.42,6.94],[5.1,5.31],[5.91,3.84],[6.54,3.23],[6.96,3.02],[7.59,3.17],[7.92,3.36],
-    [8.21,3.09],[8.27,.32],[8.29,0]],48,0xe3e0d2,0xc5c6bd,3)
-  // The black vertical plane is kept separate from the low white lid.
-  block(m,0,-1.47,-21.2,20.56,11.57,1.48,0x31302e)
-  for(let j=-6;j<=6;j++)
-    for(let k=0;k<6;k++)
-      panel(m,j*1.57,k*1.66,-20.43,1.54,1.61,(j*k)%3===0?0x393738:0x363536)
-  m.material=old
-  for(const s of [-1,1]){
-    block(m,s*18.1,-.73,-1.71,1.21,1.61,40.65,honey)
-    block(m,s*22.42,-.73,1.35,7.65,.93,31.7,light)
+  block(m,0,.822,0,28.72,.066,28.72,0x609497)
+  shellOf(m,0,0,0,[[.86,9.97],[1.46,10.5],[2.34,10.78],[3.12,10.63],[3.84,10.15],
+    [4.74,9.06],[5.39,7.71],[6.14,5.33],[6.65,3.72],[7.03,2.59],[7.63,1.89],
+    [8.07,1.68],[8.54,1.83],[8.93,2.17],[9.14,2.24],[9.36,2.11],[9.42,.9525]],
+    48,0xe8e5d7,0xd3d3c9,2)
+  round(m,0,9.2,0,.968,.19,glass,24)
+  for(let k=0;k<12;k++){
+    m.push(0,0,0,k*pi/6)
+    // Low jets curve back onto the ceramic covering.
+    for(let j=0;j<5;j++){
+      const jet=(t:number):[number,number,number]=>[0,.93+2.91*t-.52*t*t,12.74-2.64*t]
+      m.beam(jet(j/5),jet((j+1)/5),.055,0xbbd3cc)
+    }
+    m.pop()
   }
-  for(let j=0;j<9;j++)block(m,0,-.73,18.29+j*.52,23.64,1.35-.145*j,.58,flags)
-},.62)
+  block(m,22.86,-3.92,0,1.83,12.19,18.2,0x31302e)
+  for(const side of [-1,1]){
+    m.push(22.86+side*.93,0,0,side*pi/2)
+    for(let j=-5;j<=5;j++)for(let k=0;k<5;k++){
+      panel(m,j*1.65,.44+k*1.54,.01,1.62,1.51,(j*k)%3===0?0x393738:0x363536)
+    }
+    m.pop()
+  }
+  m.material=old
+  block(m,18.63,.36,0,5.1,.091,22.4,shade)
+  for(let j=0;j<12;j++){
+    block(m,18.63,.403,-10.62+.72*j,5.1,.61-.047*j,.75,flags)
+    for(const s of [-1,1]){
+      block(m,18.63+2.7*s,.39,-10.39+j*1.73,.62,.79+j*.17,1.57,light)
+    }
+  }
+  block(m,18.63,.41,9.74,5.6,3.06,1.49,light)
+  m.push(18.63,.46,8.97,pi)
+  panel(m,0,0,0,4.88,2.69,shadow)
+  m.pop()
+})
 
 export const museum=masonry(m=>{
   // 12 m grid. Paired and quadruple modules climb towards the inner halls.
@@ -199,8 +231,9 @@ export const museum=masonry(m=>{
       const side=k%2?w:d,wide=k%2?d:w
       m.push(0,0,0,k*pi/2)
       block(m,0,h+.36,6*side-.22,wide*12-.36,.42,.17,shell)
+      // The shallow muntins are flush against the dark band behind them.
       for(let l=0;l<wide*4;l++)
-        block(m,3*l+1.5-6*wide,h-1.58,6*side-.51,.09,1.49,.08,iron)
+        panel(m,3*l+1.5-6*wide,h-1.58,6*side-.47,.09,1.49,iron)
       m.pop()
     }
     if(w===2&&d===2){
