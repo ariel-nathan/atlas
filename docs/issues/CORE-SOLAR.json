@@ -1,0 +1,8 @@
+{
+  "id": "CORE-SOLAR",
+  "owner": "solar",
+  "branch": "core/solar",
+  "brief": "docs/research/core-solar.md",
+  "title": "Jerusalem daylight and civil clock",
+  "focus": "Model the December solar path, time and regional daylight with dated solar references for the survey."
+}
