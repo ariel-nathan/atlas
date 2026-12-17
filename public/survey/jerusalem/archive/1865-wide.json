@@ -1,0 +1,27 @@
+{
+  "year": 1865,
+  "file": "1865-wide.jpg",
+  "west": 35.203555021903206,
+  "south": 31.764375559082385,
+  "east": 35.24767810207421,
+  "north": 31.79187880536719,
+  "width": 4096,
+  "height": 2989,
+  "source": "https://www.nli.org.il/en/maps/NNL_ALEPH990023682170205171/NLI",
+  "title": "Ordnance Survey of Jerusalem, environs, 1864–65",
+  "attribution": "Charles W. Wilson, 1865. Public domain. Eran Laor Cartographic Collection, National Library of Israel (אוסף המפות ע\"ש ערן לאור), via Wikimedia Commons. Controls © OpenStreetMap contributors (ODbL 1.0).",
+  "errorMetres": 5.06,
+  "controlSource": "https://www.openstreetmap.org/copyright",
+  "originalPixelToMetres": [
+    [
+      0.42882161938186625,
+      0.00037182622426036653,
+      -3044.211312949284
+    ],
+    [
+      -0.0009285766486782139,
+      0.43199436935172963,
+      -4613.5724522540495
+    ]
+  ]
+}
