@@ -30,11 +30,22 @@ function roadLayer({kind,width}:Road):Layer{
 function trace(points:Point[]){
   // The SVG holds decimetres. Integer path data keeps the strings short.
   let path=''
-  for(const [x,z] of points)path+=(path?'L':'M')+Math.round(x*10)+' '+Math.round(z*10)
+  for(let i=0;i<points.length;i++){
+    path+=(i?'L':'M')+Math.round(points[i][0]*10)+' '+Math.round(points[i][1]*10)
+  }
   return path
 }
 
+// Plans are immutable snapshots. Keep the cells and the last set of paths
+// across panel openings, without retaining a retired date or any UI nodes.
+const indexes=new WeakMap<Plan,ReturnType<typeof buildIndex>>()
 function indexPlan(plan:Plan){
+  let index=indexes.get(plan)
+  if(!index){index=buildIndex(plan);indexes.set(plan,index)}
+  return index
+}
+
+function buildIndex(plan:Plan){
   // Keep the fine detail in separate grids so regional views never walk
   // through all the buildings and small paths under the viewport.
   const grids=new Map<Layer,Grid>()
@@ -65,22 +76,57 @@ function indexPlan(plan:Plan){
   }
   const greens=new Set(['park','garden','recreation_ground','forest','grass','orchard','meadow',
     'vineyard','flowerbed','wood','scrub','grassland','heath'])
-  for(const area of plan.areas){
-    if(greens.has(area.kind))add(area,'green')
-    else if(area.kind==='plaza')add(area,'plaza')
+  const roads=plan.roads.length,areas=roads+plan.areas.length,total=areas+plan.buildings.length
+  let cursor=0
+  function advance(end:number){
+    for(;cursor<end;cursor++){
+      if(cursor<roads){
+        const road=plan.roads[cursor]
+        add(road,roadLayer(road))
+      }else if(cursor<areas){
+        const area=plan.areas[cursor-roads]
+        if(greens.has(area.kind))add(area,'green')
+        else if(area.kind==='plaza')add(area,'plaza')
+      }else add(plan.buildings[cursor-areas],'buildings')
+    }
   }
-  for(const building of plan.buildings)add(building,'buildings')
-  for(const road of plan.roads)add(road,roadLayer(road))
 
-  let previous=''
-  function paths({x,z,span}:View){
-    const level=span<=1000?2:span<=2200?1:0
+  // Small reconstructions are immediately drawable. The modern survey gets
+  // short turns so interaction and scene rendering can proceed during indexing.
+  if(total<=1024)advance(total)
+  const waiting=new Set<()=>void>()
+  const {scheduler}=globalThis as {scheduler?:{postTask?(fn:()=>void):Promise<void>}}
+  let scheduled=false
+  function schedule(){
+    scheduled=true
+    if(scheduler?.postTask)void scheduler.postTask(batch)
+    else setTimeout(batch,1)
+  }
+  function batch(){
+    scheduled=false
+    if(!waiting.size)return
+    const deadline=performance.now()+2,stop=Math.min(total,cursor+8192)
+    do advance(Math.min(cursor+128,stop))
+    while(cursor<stop&&performance.now()<deadline)
+    if(cursor<total){schedule();return}
+    for(const ready of waiting)ready()
+    waiting.clear()
+  }
+  function subscribe(ready:()=>void){
+    waiting.add(ready)
+    if(!scheduled)schedule()
+  }
+  function unsubscribe(ready:()=>void){waiting.delete(ready)}
+
+  let previous='',cached=new Map<Layer,string>()
+  function paths({x,z,span}:View,historical:boolean){
+    if(cursor<total)return
+    const level=span<=1000 ? 2 : historical||span<=2200 ? 1 : 0
     const dx=span/2+25,dz=span*HEIGHT/(2*WIDTH)+25
     const x0=Math.floor((x-dx)/CELL),x1=Math.floor((x+dx)/CELL)
     const z0=Math.floor((z-dz)/CELL),z1=Math.floor((z+dz)/CELL)
     const key=[level,x0,x1,z0,z1].join('/')
-    if(previous===key)return
-    previous=key
+    if(previous===key)return cached
     const result=new Map<Layer,string>()
     for(const [layer,{columns,large}] of grids){
       if(detail[layer]>level)continue
@@ -100,9 +146,11 @@ function indexPlan(plan:Plan){
       }
       result.set(layer,path)
     }
+    previous=key
+    cached=result
     return result
   }
-  return {paths,clear(){grids.clear()}}
+  return {paths,subscribe,unsubscribe,get ready(){return cursor===total}}
 }
 
 function svg<K extends keyof SVGElementTagNameMap>(parent:Element,tag:K,attrs:Record<string,string|number>){
@@ -117,9 +165,11 @@ function ruler(span:number){
 }
 
 /** Mount in the Jerusalem sidebar and feed the camera target in tangent
- * metres. Positive yaw places the eye east of south, looking west of north. */
-export function createLocator(plan:Plan,navigate:(x:number,z:number)=>void){
-  const index=indexPlan(plan)
+ * metres. Positive yaw places the eye east of south, looking west of north.
+ * Reuse the same Plan when reopening, and a new one when changing geometry. */
+export function createLocator(plan:Plan,navigate:(x:number,z:number)=>void,{historical=false}:{historical?:boolean}={}){
+  let index:ReturnType<typeof indexPlan>|undefined=indexPlan(plan)
+  const name=historical?'Jerusalem reconstruction map':'Jerusalem street map'
   const element=document.createElement('div')
   element.className='jerusalem-locator'
   const style=document.createElement('style')
@@ -138,19 +188,27 @@ export function createLocator(plan:Plan,navigate:(x:number,z:number)=>void){
   button.type='button'
   button.disabled=true
   button.title='Select a point or use the arrow keys to move. Enter moves forward.'
-  button.setAttribute('aria-label','Jerusalem street map')
+  button.setAttribute('aria-label',name)
   button.setAttribute('aria-keyshortcuts','ArrowUp ArrowDown ArrowLeft ArrowRight')
-  const credit=document.createElement('a')
-  credit.href='https://www.openstreetmap.org/copyright'
-  credit.target='_blank'
-  credit.rel='noopener noreferrer'
-  credit.setAttribute('aria-label','© OpenStreetMap contributors')
-  credit.textContent='© OpenStreetMap'
-  const who=document.createElement('span')
-  who.textContent=' contributors'
-  credit.append(who)
+  let credit:HTMLElement
+  if(historical){
+    credit=document.createElement('span')
+    credit.textContent='Historical reconstruction'
+  }else{
+    const link=document.createElement('a')
+    link.href='https://www.openstreetmap.org/copyright'
+    link.target='_blank'
+    link.rel='noopener noreferrer'
+    link.setAttribute('aria-label','© OpenStreetMap contributors')
+    link.textContent='© OpenStreetMap'
+    const who=document.createElement('span')
+    who.textContent=' contributors'
+    link.append(who)
+    credit=link
+  }
   credit.style.cssText=`position:absolute;bottom:0;right:0;margin:0;padding:5px 8px;line-height:14px;
     max-width:70%;border-top-left-radius:6px;font-size:11px;color:${ivory};background:${ink}ed`
+  if(historical)credit.style.pointerEvents='none'
   element.append(style,button,credit)
   const map=svg(button,'svg',{viewBox:`0 0 ${WIDTH} ${HEIGHT}`,'aria-hidden':'true',focusable:'false'})
   const world=svg(map,'g',{fill:'none','stroke-linecap':'round','stroke-linejoin':'round'})
@@ -173,18 +231,24 @@ export function createLocator(plan:Plan,navigate:(x:number,z:number)=>void){
 
   let shown:View|undefined,pending:View|undefined,timer:ReturnType<typeof setTimeout>|undefined
   let next=0,disposed=false
+  let displayed:Map<Layer,string>|undefined
+  function streets(view:View){
+    const geometry=index?.paths(view,historical)
+    if(!geometry||geometry===displayed)return
+    for(const [layer,path] of layers)path.setAttribute('d',geometry.get(layer)??'')
+    displayed=geometry
+  }
   function draw(view:View){
     const {x,z,span,yaw}=view
     if(x!==shown?.x||z!==shown.z||span!==shown.span){
-      const geometry=index.paths(view)
-      if(geometry)for(const [layer,path] of layers)path.setAttribute('d',geometry.get(layer)??'')
+      streets(view)
       world.setAttribute('transform',`translate(150 80) scale(${WIDTH/(span*10)}) translate(${-x*10} ${-z*10})`)
     }
     const angle=-yaw*180/Math.PI
     marker.setAttribute('transform',`translate(150 80) rotate(${angle})`)
     const m=ruler(span)
     if(span!==shown?.span){
-      const weight=(250/span)**.36
+      const weight=Math.max(historical ? .8 : 0,(250/span)**.36)
       for(const [layer,path] of layers){
         const style=paint[layer]
         if('stroke-width' in style)path.setAttribute('stroke-width',String(Math.max(.5,style['stroke-width']*weight)))
@@ -196,7 +260,7 @@ export function createLocator(plan:Plan,navigate:(x:number,z:number)=>void){
       label.textContent=m===1000?'1 km':m+' m'
     }
     const heading=['north','northeast','east','southeast','south','southwest','west','northwest'][(Math.round(angle/45)%8+8)%8]
-    button.setAttribute('aria-label',`Jerusalem street map, north up. Facing ${heading}. Arrow keys move ${m/5} metres. Enter moves forward.`)
+    button.setAttribute('aria-label',`${name}, north up. Facing ${heading}. Arrow keys move ${m/5} metres. Enter moves forward.`)
     button.disabled=false
     shown=view
   }
@@ -242,6 +306,21 @@ export function createLocator(plan:Plan,navigate:(x:number,z:number)=>void){
     const step=ruler(shown.span)/5
     navigate(shown.x+offset[0]*step,shown.z+offset[1]*step)
   }
+  let loading:HTMLElement|undefined
+  function ready(){
+    loading?.remove()
+    // Fill the already displayed pose without delaying a queued camera update.
+    if(shown)streets(shown)
+  }
+  if(!index.ready){
+    loading=document.createElement('span')
+    loading.setAttribute('role','status')
+    loading.textContent='Loading streets…'
+    loading.style.cssText=`position:absolute;left:50%;top:20%;transform:translateX(-50%);
+      color:${ivory};font-size:11px;pointer-events:none`
+    element.append(loading)
+    index.subscribe(ready)
+  }
   button.addEventListener('click',click)
   button.addEventListener('keydown',keydown)
   function dispose(){
@@ -250,7 +329,9 @@ export function createLocator(plan:Plan,navigate:(x:number,z:number)=>void){
     pending=undefined
     button.removeEventListener('click',click)
     button.removeEventListener('keydown',keydown)
-    index.clear()
+    index?.unsubscribe(ready)
+    index=undefined
+    displayed=undefined
     element.remove()
   }
   return {element,update,dispose}
