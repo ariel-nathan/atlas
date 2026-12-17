@@ -1,0 +1,8 @@
+{
+  "id": "CORE-SATELLITE",
+  "owner": "satellite",
+  "branch": "core/satellite",
+  "brief": "docs/research/core-satellite.md",
+  "title": "Jerusalem regional satellite imagery",
+  "focus": "Source high-resolution true-color open satellite data, process deterministic nested georeferenced rasters for metropolitan and regional descent, document provenance and licenses."
+}
