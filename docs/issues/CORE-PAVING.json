@@ -1,0 +1,8 @@
+{
+  "id": "CORE-PAVING",
+  "owner": "paving",
+  "branch": "core/paving",
+  "brief": "docs/research/core-paving.md",
+  "title": "City street geometries and public stonework",
+  "focus": "Build accurate street ribbons, paving, lane details and historic Old City stone walls at metre scale in December 2026."
+}
