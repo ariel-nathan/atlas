@@ -224,13 +224,7 @@ test('the passenger pavilion has its wartime roof and the line meets all six sid
     if(hall[i+1]>4.5&&hall[i+1]<4.9&&hall[i]<-7)canopy++
   }
   assert.ok(Math.abs(hi-10)<.01&&lid>=4&&canopy>=4)
-  const turntable=mesh(landmark('yard')).vertices
-  const rails=[]
-  for(let i=0;i<turntable.length;i+=VERTEX_STRIDE){
-    if(Math.abs(turntable[i+1]-.472)<.001&&turntable[i+4]>.99)rails.push(turntable[i])
-  }
-  assert.equal(rails.length,8)
-  assert.ok(Math.abs(rails.reduce((n,x)=>n+Math.abs(x),0)/4-1.435)<.001)
+
   const station=loc(landmark('station')),customs=loc(landmark('customs'))
   assert.deepEqual(station.map(Math.round),[-617,1059])
   assert.ok(customs[1]-station[1]>55)
@@ -271,10 +265,10 @@ function outline(l){
   return hull(pts)
 }
 
-test('rail district buildings clear adjacent roofs and streets at their full width',()=>{
+test('station and hotel buildings clear adjacent roofs and streets at their full width',()=>{
   // The first 57 volumes include joined wings of larger compounds.
   const buildings=period.buildings.slice(57).map((b,i)=>({name:'#'+(57+i),points:b.points}))
-  const stops=period.landmarks.filter(l=>/station|yard|customs|khan|scots|assembly|press/.test(l.id))
+  const stops=period.landmarks.filter(l=>/station|yard|customs|khan|scots|assembly|press|imperial/.test(l.id))
     .map(l=>({name:l.id.slice(8),points:outline(l)}))
   const shapes=[...buildings,...stops]
   for(const [i,a] of shapes.entries()){
@@ -324,5 +318,68 @@ test('each stop projects visible architecture at its initial distance and at an 
       const partial=['mandate-rock','mandate-mughrabi'].includes(l.id)
       assert.ok(inFrame>130&&inFrame/n>(partial ? .55 : .88),l.id)
     }
+  }
+})
+
+test('Hotel Citadel sits above the shop passage between the two survey lanes',()=>{
+  const hotel=landmark('imperial'),q=loc(hotel)
+  assert.match(hotel.name,/Hotel Citadel/)
+  assert.ok(distance(q,ll(35.228065,31.776820))<1)
+  assert.ok(distance(q,loc(landmark('jaffa')))<53)
+  const [west,east]=['Latin','Greek Catholic'].map(s=>line(s+' Patriarchate lane'))
+  assert.ok(west.points.at(-1)[0]<q[0]&&east.points.at(-1)[0]>q[0])
+  const {vertices:v,indices}=mesh(hotel),c=Math.cos(.09),s=Math.sin(.09)
+  const strip=[],side=new Set()
+  for(let k=0;k<indices.length;k+=3){
+    const tri=[]
+    for(let j=0;j<3;j++){
+      const i=indices[k+j]*VERTEX_STRIDE
+      const x=c*v[i]-s*v[i+2],z=s*v[i]+c*v[i+2],h=v[i+1]
+      if(z>4.6&&h>2&&h<3.8)side.add(Math.round(x/3.7))
+      tri.push([x,h,z])
+    }
+    if(tri.every(([,h,z])=>h<=.15||z<-3.75)||tri.every(([,h])=>h>3.8))continue
+    if(tri.some(([,h])=>h>.15))strip.push(tri)
+  }
+  assert.ok(strip.length>100)
+  assert.ok(side.has(-2)&&side.has(-1)&&side.has(1)&&side.has(2))
+  for(const tri of strip){
+    assert.ok(tri.every(([x])=>x>1.1)||tri.every(([x])=>x< -1.1),'keep the central passage clear')
+  }
+})
+
+test('the gate and the hotel share the measured court, with the two lanes rising behind it',()=>{
+  const surface=(x,z)=>period.pads.find(p=>contains(p.outline,[x,z]))?.altitude
+  for(const [i,a] of period.pads.entries())for(const b of period.pads.slice(i+1)){
+    assert.ok(!overlaps(a.outline,b.outline),a.altitude+' and '+b.altitude)
+  }
+  for(const slug of ['jaffa','imperial']) assert.equal(surface(...loc(landmark(slug))),770.75)
+  assert.ok(Math.abs(surface(-259,28)-2528*.3048)<.25)
+  assert.ok(Math.abs(surface(-266,-11)-2537*.3048)<.02)
+  assert.ok(Math.abs(surface(-287,-42)-2540*.3048)<.02)
+  assert.ok(Math.abs(surface(-315,-11)-2544*.3048)<.02)
+})
+
+test('freight and passenger ranges share grade, and rail tops meet the outgoing tracks',()=>{
+  const level=(x,z)=>period.pads.find(p=>contains(p.outline,[x,z]))?.altitude
+  for(const slug of ['station','customs'])assert.equal(level(...loc(landmark(slug))),753.814)
+  assert.equal(level(-669,1030),752.35)
+  const west=[-11.6,-5.49,0,6.3,12.51,16.9]
+  const turntable=mesh(landmark('yard')).vertices
+  for(const dx of west){
+    const rails=new Set()
+    for(let i=0;i<turntable.length;i+=VERTEX_STRIDE){
+      if(Math.abs(turntable[i+1]-.215)>.001||Math.abs(turntable[i+2]-63)>.001) continue
+      const offset=turntable[i]-dx
+      if(Math.abs(offset)<.9)rails.add(Math.round(offset*10000)/10000)
+    }
+    assert.deepEqual([...rails].sort((a,b)=>a-b),[-.7835,-.7175,.7175,.7835])
+    for(const offset of rails)assert.equal(level(-659+dx+offset,1067),752.35)
+  }
+  const samples=[[-659,1067],[-655,1090],[-655,1120],[-651,1150],[-649,1176],[-645,1200]]
+  const heights=samples.map(([x,z])=>level(x,z))
+  for(let i=1;i<samples.length;i++){
+    const rise=heights[i]-heights[i-1]
+    assert.ok(rise>0&&rise/distance(samples[i],samples[i-1])<.01)
   }
 })

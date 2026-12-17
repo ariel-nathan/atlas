@@ -1,5 +1,5 @@
 import type { Trace, Zone } from '../../period.ts'
-import { city, plot, read } from './survey.ts'
+import { city, metres, plot, read } from './survey.ts'
 
 // Keep the western face straight over the historic prayer pavement.
 export const court = [889,526, 1227,495, 1280,980, 990,1032, 903,554, 889,555]
@@ -67,7 +67,8 @@ export function oldCity(zones:Zone[], routes:Trace[]) {
   land('Bab al-Rahma cemetery','cemetery',1203,111,1264,128,1276,353,1255,443,1301,723,1293,953,1284,982,1228,467)
   land('Notre Dame de France · garden', 'garden',67,471,199,419,238,503,132,583)
   land('Franciscan school above New Gate','open',241,581,304,568,316,617,253,634)
-  land('Jaffa Gate · inner court','square',234,830,290,802,332,839,298,889)
+  const local=plot(metres,zones,routes)
+  local.land('Court above the Latin lane','square',-321,-33,-310,-47,-304,-42,-315,-28)
   land('Dormition and monastery grounds','open',404,1420,467,1421,476,1497,407,1495)
   land('North burial grounds','cemetery',576,46,665,51,713,109,685,130,610,121)
 
@@ -83,11 +84,11 @@ export function oldCity(zones:Zone[], routes:Trace[]) {
   wall('Dung Gate to Zion Gate',2.7,10,940,1134,882,1140,846,1194,779,1227,776,1240,766,1246,761,1300,676,1323,674,1332,625,1344,622,1350,506,1366)
   wall('Zion Gate to the citadel',2.7,11,489,1361,472,1355,391,1354,391,1359,304,1356,306,1304,316,1304,307,1240,301,1240,301,1162,307,1160,312,1050)
 
-  line('David Street · via Suwayqat Allun','lane',4.8,276,924,310,910,381,909,470,911,570,905,618,902,644,914)
+  line('David Street · via Suwayqat Allun','lane',4.8,276,924,325.3,917.2,352.8,912.9,381,909,470,911,570,905,618,902,644,914)
   line('Chain Street · Tariq Bab es-Silsila','lane',4,644,914,737,898,798,891,884,873,960,852)
   line('Street of the Jews','lane',3.7,644,914,638,984,613,1084,603,1207,592,1322)
   line('Souq el-Husur','lane',3.4,466,912,552,938,615,929,644,914)
-  line('Street of the Armenian Patriarchate','street',6,357,909,384,932,394,963,402,1076,394,1165,397,1349,478,1356,497,1363,488,1414,436,1436)
+  line('Street of the Armenian Patriarchate','street',6,352.8,912.9,384,932,394,963,402,1076,394,1165,397,1349,478,1356,497,1363,488,1414,436,1436)
   line('St James Lane','lane',3,394,1117,468,1092,508,1079,611,1085,723,1101,827,1062,854,1048)
   line('Harat el-Yahud cross street','lane',3,603,1133,655,1124,705,1132,721,1113,810,1084)
   line('Tanners’ approach','lane',3.4,636,978,726,952,823,925,845,982,888,974,925,980,930,1025,945,1132,957,1175)
@@ -96,7 +97,11 @@ export function oldCity(zones:Zone[], routes:Trace[]) {
   line('Zion and Ophel path','path',2.3,496,1371,581,1353,691,1323,758,1300,796,1241,959,1175,1093,1146,1210,1082,1327,958)
   line('Christian Quarter Road','lane',4.1,466,910,459,812,450,675,447,643,445,569)
   line('St Francis Road','lane',3.5,143,610,170,656,210,685,275,665,393,652,450,643,551,630,609,617,724,588,763,580)
-  line('Patriarchate lane','lane',3.2,198,731,256,701,299,740,348,851,353,902)
+  line('Patriarchate lane','lane',3.2,198,731,256,701,299,740,322.1,808.2)
+  local.line('Latin Patriarchate lane','lane',4.1,-352,-73,-365,-62,-366,-54,-347,-37,
+    -319,-10,-303,7,-289,29,-285,35)
+  local.line('Greek Catholic Patriarchate lane','lane',3.41,
+    -288,-68,-284,-35,-264.65,-11.45,-261,19,-259,31)
   line('Monastery of St George lane','lane',3,294,747,416,693,448,683)
   line('Muristan Street','lane',4.4,561,903,560,780,549,755,608,752,617,740)
   line('Muristan crossing','lane',3,458,820,520,821,560,819,620,810)

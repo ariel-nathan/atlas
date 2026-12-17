@@ -1,6 +1,6 @@
 import type { Period } from '../../period.ts'
 import type { Sheet } from './survey.ts'
-import { city, fourteenA, fourteenC, north, read, south, thirteenD, town, west } from './survey.ts'
+import { city, fourteenA, fourteenC, metres, north, read, south, thirteenD, town, west } from './survey.ts'
 
 /** Secondary roof symbols on Survey of Palestine sheets.
  * Preserve enclosed and open yards instead of infilling the compounds.
@@ -170,5 +170,17 @@ export function institutions():NonNullable<Period['buildings']> {
   east(7,647,551,673,549,673,563,647,565)
   east(9,663,614,677,615,672,625,664,625)
   east(8,664,638,678,634,686,642,672,652)
+
+  const frontage=group(metres)
+  // Salmon J3–4. The rectangle enclosing the uphill court lies apart
+  // from the five balcony bays. The low strip by the gate stays separate.
+  frontage(11,-333.66,-35.44,-311.34,-63.56,-310.17,-46.79,-320.83,-33.21)
+  frontage(11,-310.69,-63.73,-290.31,-46.27,-304.09,-42.07,-309.91,-46.93)
+  frontage(11,-290.33,-45.57,-311.67,-17.44,-314.83,-28.21,-304.17,-41.79)
+  frontage(11,-312.33,-17.27,-333.67,-34.73,-320.91,-32.93,-315.09,-28.07)
+  frontage(9,-329,13,-315,0,-298,20,-313,26)
+  frontage(5,-317,29,-298,22,-296,27,-313,32)
+  frontage(10,-256,24,-260,1,-249,0,-247,24)
+  frontage(11,-243,24,-241,10,-218,7,-217,24)
   return masses
 }

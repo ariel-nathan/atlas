@@ -1,7 +1,8 @@
 import type { Period, Trace, Zone } from '../period.ts'
 import type { Landmark, Point } from '../types.ts'
-import { city, fourteenA, fourteenC, metres, read, town } from './mandate/survey.ts'
+import { city, fourteenA, fourteenC, metres, town } from './mandate/survey.ts'
 import { oldCity, pads } from './mandate/oldCity.ts'
+import { grades } from './mandate/levels.ts'
 import { outer } from './mandate/outer.ts'
 import { aqsa, hall, rock, sanctuary } from './mandate/east.ts'
 import { hurva, mughrabi, tiferet } from './mandate/quarters.ts'
@@ -44,8 +45,8 @@ const landmarks:Landmark[]=[
     'The Ottoman clock tower had been removed in 1922. The road beside the gate connects Mamilla and Jaffa Road to the head of David Street.'),
   site('mandate-citadel','Citadel and Tower of David',city(...citadelCentre),39,213,-.97,citadel,
     'The Ottoman minaret and the great rectangular tower mark opposite corners of a long courtyard south of Jaffa Gate.'),
-  site('mandate-imperial','New Imperial Hotel',city(291,840),23,101,-.76,imperial,
-    'This Greek Orthodox building near Jaffa Gate dates to the late nineteenth century. Iron balconies overlook the lane. The courtyard elevation is conjectural.'),
+  site('mandate-imperial','Hotel Citadel · later the New Imperial',metres(-278,20),12,61,-.33,imperial,
+    'Five balcony bays face the square inside Jaffa Gate. The hotel above the shops is labelled Citadel on the survey. Its owners later used the name Imperial.'),
   site('mandate-damascus','Damascus Gate · Bab al-Amud',city(562,336),19,93,-2.6,damascus,
     'The recessed entrance sits between two tall flanking towers. Inside the gate the principal lanes fork toward the bazaars and the Valley.'),
   site('mandate-zion','Dormition Abbey',city(430,1445),25,139,-.69,dormition,
@@ -94,6 +95,6 @@ const period:Period={
     'The YMCA tower and King David Hotel face each other across Julian’s Way.'
   ],
   zones,routes,landmarks,buildings:institutions(),
-  pads:[...pads,{outline:read(metres,[-674,964,-639,964,-639,1069,-674,1069]),altitude:752.35}]
+  pads:[...pads,...grades]
 }
 export default period
