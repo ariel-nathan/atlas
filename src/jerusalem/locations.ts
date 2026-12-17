@@ -91,7 +91,7 @@ const lines:Record<string,string>={
   ridge:'bronze-ridge ruins-crest',
   kas:'ayyubid-cup al-kas',
   basilica:'byzantine-stephen stephen ayyubid-stephen',
-  samwil:'ayyubid-samwil eighteenth-samwil',
+  samwil:'medieval-samuel ayyubid-samwil eighteenth-samwil',
   assembly:'railway-assembly colony',
   'new-hotel':'railway-hotel clocktower-hotel',
   'new-gate':'railway-new clocktower-new',
@@ -102,7 +102,7 @@ const lines:Record<string,string>={
   baths:'aelia-baths constantine-baths',
   eleona:'constantine-eleona byzantine-eleona',
   villa:'aelia-villa constantine-villa',
-  shed:'rail-shed'
+  shed:'rail-shed nineties-rail-shed'
 }
 // A repeated short ID (e.g. 'ascension') can identify a different point
 // at another date. Keep those exceptions explicit.

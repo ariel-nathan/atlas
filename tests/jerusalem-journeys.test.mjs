@@ -66,7 +66,7 @@ test('Unpublished dates never appear and invalid links fall back to a known chap
   const missing=list.filter(e=>e.year!==1912)
   assert.equal(findGuide(new URLSearchParams('story=jaffa'),missing),undefined)
   assert.equal(findGuide(new URLSearchParams('story=windmill&chapter=-5'),list).index,0)
-  const {camera,guide,r}=setup(new URLSearchParams('story=bad&year=1250&compare=NaN&map=1&view=1,2,3,NaN,4,5'))
+  const {camera,guide,r}=setup(new URLSearchParams('story=bad&year=0&compare=NaN&map=1&view=1,2,3,NaN,4,5'))
   assert.equal(guide,undefined)
   assert.equal(r.left.year,2026)
   assert.equal(r.left.map,false)
