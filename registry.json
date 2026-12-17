@@ -855,5 +855,34 @@
     },
     "status": "claimed",
     "claimedAt": "2026-12-17T05:24:51.038Z"
+  },
+  {
+    "issue": {
+      "id": "ATLAS-0028",
+      "owner": "fatimid",
+      "branch": "history/jerusalem-fatimid",
+      "brief": "docs/research/jerusalem-fatimid.md",
+      "place": "Jerusalem · Fatimid Jerusalem",
+      "period": "Circa 1055 CE",
+      "from": "1055-01-01",
+      "until": "1056-01-01",
+      "bounds": [
+        [
+          35.146,
+          31.705,
+          35.316,
+          31.849
+        ]
+      ],
+      "focus": "Reconstruct the Old City and environs around 1055. Study the changed wall circuit, the rebuilt Holy Sepulchre and the Haram after the earthquakes against contemporary travel accounts and excavation. Distinguish surviving from conjectural work.",
+      "criteria": [
+        "One original Jerusalem reconstruction anchored in a dated archaeological or survey horizon. Map the extent of settlement and surrounding land, streets and public architecture in metres.",
+        "No demographic modeling, people, economics, weapons or operational security details. A model represents the fabric of a place.",
+        "Provide thorough primary and scholarly research, precise source locators, chronological comparisons, a geographic control table, explicit uncertainty, original code and tests, attribution and a pull request.",
+        "Use only the project’s native geometry writer and period schema. Keep historical assumptions visible."
+      ]
+    },
+    "status": "claimed",
+    "claimedAt": "2026-12-17T05:24:52.626Z"
   }
 ]
