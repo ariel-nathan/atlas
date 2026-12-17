@@ -1,0 +1,25 @@
+{
+  "id": "ATLAS-0007",
+  "owner": "damascus",
+  "branch": "history/jerusalem-damascus",
+  "brief": "docs/research/jerusalem-damascus.md",
+  "place": "Jerusalem · Damascus Gate · Northern approaches",
+  "period": "Present-day reconstruction, December 2026",
+  "from": "2026-12-01",
+  "until": "2027-01-01",
+  "bounds": [
+    [
+      35.219,
+      31.78085,
+      35.2383,
+      31.7855
+    ]
+  ],
+  "focus": "Historic Damascus Gate, descending public plaza and contemporary market life.",
+  "criteria": [
+    "Use an exclusive WGS 84 anchor inside the assigned box. This is an editing boundary, not a political or neighborhood boundary.",
+    "Research published civilian sources before implementation. Distinguish contemporary evidence, historical context, inferences and illustrative simulation. Date every underlying dataset.",
+    "Deliver the detailed stylized landmark, test, complete brief with source locators and attribution, issue JSON, and proposed PR body on the designated branch.",
+    "Verify dimensions, orientation, material choices, pedestrian scale, surrounding culture and plausible civilian routines. No real personal information or security infrastructure."
+  ]
+}
