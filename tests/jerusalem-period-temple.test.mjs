@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { MeshBuilder, VERTEX_STRIDE } from '../src/mesh.ts'
 import { ll } from '../src/jerusalem/period.ts'
 import period from '../src/jerusalem/periods/temple.ts'
-import { bearing, deck, frame, mount, plateau, rock, southPool, stoaAt, west } from '../src/jerusalem/periods/temple/controls.ts'
+import { bearing, deck, frame, mount, plateau, rock, southPool, southwest, stoaAt, west } from '../src/jerusalem/periods/temple/controls.ts'
 import { grade, valley } from '../src/jerusalem/periods/temple/valley.ts'
 
 const issue = JSON.parse(readFileSync(new URL('../docs/issues/ATLAS-0011.json',import.meta.url),'utf8'))
@@ -41,7 +41,7 @@ test('Temple period belongs to the accepted year and geographic box',()=>{
   assert.ok(period.name.length<=30)
   for (const points of allPoints) for (const [x,z] of points)
     assert.ok(x>=left && x<right && z<=bottom && z>top, 'outside the claim '+[x,z])
-  assert.equal(period.landmarks.length,11)
+  assert.equal(period.landmarks.length,12)
   assert.equal(new Set(period.landmarks.map(l=>l.id)).size,period.landmarks.length)
   assert.equal(new Set(period.routes.map(r=>r.name)).size,period.routes.length)
   for (const l of period.landmarks) {
@@ -170,6 +170,61 @@ function gradeAt(l,at) {
     return l.footing(a-x,b-z)
   }
 }
+
+test('Mount Zion places the lower sill within the Protestant Cemetery excavation and keeps both southern controls',()=>{
+  const street=site('zion')
+  const [x,z]=local(street)
+  const east=221972+x,north=631591-z
+  assert.ok(east>=221724 && east<=221820 && north>=630809 && north<=630843)
+  const turn=route('First Wall · above Hinnom').points
+  const west=route('First Wall · west of the upper city').points
+  near(distance(west.at(-1),southwest(-19,0)),0)
+  near(distance(turn[0],southwest(19,0)),0)
+  assert.ok(turn.some(([x,z])=>x>=-224 && x<=-138 && z>=827 && z<=849))
+  assert.ok(turn.some(p=>distance(p,[-181,838])<5))
+  const limits=period.routes.filter(q=>q.kind==='wall')
+  const circuit=northern=>[
+    ...route('First Wall · transverse valley').points,
+    ...northern.flatMap(name=>route(name).points),...plateau.slice(0,2).map(p=>mount(...p)),
+    ...[...west,...turn,...route('First Wall · along the eastern spur').points].reverse()
+  ]
+  const first=['First Wall · towards the bridge','First Wall · upper terraces']
+  const second=['Second Wall · proposed western turn','Second Wall · proposed eastern turn']
+  near(area(circuit(first))/10000,75,.3)
+  near(area(circuit(second))/10000,87.2,.3)
+  for (const edge of limits.flatMap(q=>edges(q.points).slice(0,-1))) {
+    for (const q of period.routes.filter(q=>q.kind!=='wall'))
+      assert.ok(!edges(q.points).slice(0,-1).some(seg=>intersect(seg,edge)),q.name)
+  }
+})
+
+test('Pavement runs northeast across a 6.7 m street and a narrower sill on a continuous grade',()=>{
+  const street=site('zion')
+  const up=route('Mount Zion street · towards the ridge')
+  const out=route('South through the hills')
+  const foot=gradeAt(street,southwest)
+  near(up.width,6.7)
+  near(distance(up.points[0],southwest(0,-34.04)),0)
+  near(distance(out.points[0],southwest(0,8.06)),0)
+  const [x,z]=local(street)
+  assert.ok(up.points[0][0]>x && up.points[0][1]<z)
+  for (const x of [-3.35,0,3.35]) {
+    near(foot(x,0),0)
+    near(foot(x,-34),34*.221)
+    near(foot(x,8),-8*.221)
+  }
+  const m=new MeshBuilder()
+  street.build(m)
+  const v=m.build().vertices
+  const kerbs=[]
+  for (let i=0;i<v.length;i+=VERTEX_STRIDE)
+    if (v[i+4]>.94) kerbs.push([x+v[i],z+v[i+2],v[i+1]])
+  for (const sign of [-1,1]) {
+    const corner=southwest(sign*3.35,-34)
+    assert.ok(kerbs.some(t=>distance(t,corner)<.05 && Math.abs(t[2]-foot(0,-34))<.2))
+    assert.ok(kerbs.some(t=>distance(t,southwest(sign*1.335,2.4))<.03))
+  }
+})
 
 test('The valley grade follows both kerbs and levels off beyond the paving',()=>{
   const ground = gradeAt(site('ascent'),frame(valley,grade))

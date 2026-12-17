@@ -1,6 +1,6 @@
 import { ll, type Trace } from '../../period.ts'
 import type { Point } from '../../types.ts'
-import { frame, mount, plateau, southPool, stairHeads } from './controls.ts'
+import { frame, mount, plateau, southPool, southwest, stairHeads } from './controls.ts'
 import { grade, valley } from './valley.ts'
 
 const rise = frame(valley,grade)
@@ -15,10 +15,12 @@ const wall = (name: string, width: number, height: number, ...points: Point[]): 
 export const routes: Trace[] = [
   // The eastern platform supplies the masonry between these outlines.
   wall('First Wall · transverse valley',5.2,8.6,[-330,48],[-238,43],[-153,49]),
-  wall('First Wall · west of the upper city',6,9,[-330,48],[-326,185],[-317,355],[-290,429],
-    [-255,482],[-223,514]),
-  wall('First Wall · above Hinnom',5.1,8.4,[-214,524],[-179,624],[-133,643],[-64,656],
-    [8,671],[98,696],[180,730],[264,769],[328,783],[372,785]),
+  // Continue down the western slope to the Early Roman threshold. The
+  // street model supplies the dressed masonry between these two traces.
+  wall('First Wall · west of the upper city',6,9,[-330,48],[-326,185],[-317,355],
+    [-323,475],[-313,566],[-295,633],[-278,697],[-269,737],southwest(-24,0),southwest(-19,0)),
+  wall('First Wall · above Hinnom',5.1,8.4,southwest(19,0),southwest(25,0),[-207,812],
+    [-181,839],[-137,846],[-58,835],[38,834],[131,817],[205,800],[264,784],[328,783],[372,785]),
   // Follow the shoulder above Gihon. The retaining courses beside the
   // stream are separate structures. The bends between controls are inferred.
   wall('First Wall · along the eastern spur',4.8,7.6,[387,784],[428,783],[459,751],[468,684],
@@ -60,6 +62,15 @@ export const routes: Trace[] = [
   lane('Southwest spur',[-261,445],[-204,428],[-162,440],[-97,430],[-70,426],[15,438],
     [53,468],[102,489],[147,478],[216,451],[274,433],[330,429]),
   lane('Hilltop turn',[-218,518],[-139,533],[-103,518],[-58,500],[-8,492],[53,468],[99,366]),
+  street('Mount Zion street · towards the ridge',6.7,southwest(0,-34.04),[-202,705],[-184,667],
+    [-147,600],[-117,558],[-103,518]),
+  lane('West of the southern ridge',[-261,445],[-277,505],[-253,548],[-239,603],[-226,665],[-202,705]),
+  lane('South of the palace',[-277,505],[-218,518],[-197,566],[-147,600]),
+  lane('Above the southern turn',[-239,603],[-202,585],[-147,600],[-121,636],[-112,683],[-103,738]),
+  lane('Mount Zion court lane',[-184,667],[-112,683],[-57,679],[10,638]),
+  lane('South facing terraces',[-174,753],[-103,738],[-62,732],[14,744],[84,758],[137,736],[198,696]),
+  lane('Lower slope passage',[-202,705],[-153,698],[-103,738],[-98,801]),
+  lane('Gardens inside the southern wall',[44,651],[32,699],[14,744],[47,800]),
   lane('Hinnom descent',[-147,600],[-106,578],[-49,564],[17,563],[67,558],[139,564],
     [201,550],[238,501],[280,478],rise(0,-40)),
   lane('South ridge walk',[16,370],[15,438],[5,469],[-8,492],[17,563],[10,638],[44,651],
@@ -108,11 +119,11 @@ export const routes: Trace[] = [
   path('Western spring path',[-593,6],[-827,214],[-1088,374],[-1498,379],[-1945,595],
     [-2496,771],[-2915,667],[-3388,767],[-3753,957],[-4118,1034],[-4746,942],
     [-5322,1037],[-5684,884],[-5941,935],[-6279,856],ll(35.16189,31.76818)),
-  path('South through the hills',[-218,518],[-339,595],[-465,672],[-596,798],[-680,1012],
+  path('South through the hills',southwest(0,8.06),[-293,802],[-364,844],[-465,853],[-596,798],[-680,1012],
     [-774,1283],[-819,1615],[-993,2041],[-1111,2455],[-1317,2901],[-1347,3364],
     [-1264,3748],ll(35.21889,31.74),[-1196,4610],[-1467,5050],[-1690,5513],[-1740,6107],[-1860,6633],[-1818,7440]),
   path('Valley of Hinnom',[-493,55],[-470,178],[-475,329],[-481,470],[-445,558],[-424,640],
-    [-332,720],[-197,787],[-6,851],[209,872],[379,785]),
+    [-364,844],[-250,920],[-128,965],[36,952],[209,872],[379,785]),
   { name:'Lower aqueduct · south of Ramat Rahel',kind:'aqueduct',width:1.22,height:.86,
     points:[[-1429,4637],[-1329,4702],[-1187,4824],[-1093,4881],[-986,4819]] },
   { name:'Lower aqueduct · Hinnom crossing',kind:'aqueduct',width:1.22,height:1.09,

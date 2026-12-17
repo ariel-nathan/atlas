@@ -1,6 +1,6 @@
 import type { Period, Zone } from '../../period.ts'
 import type { Point } from '../../types.ts'
-import { frame, houses, kidron, mount, northPool, quarry, southPool, west } from './controls.ts'
+import { frame, houses, kidron, mount, northPool, quarry, southPool, southwest, west } from './controls.ts'
 import { grade, ledge, valley } from './valley.ts'
 
 type Frame = ReturnType<typeof frame>
@@ -63,7 +63,14 @@ export const zones: Zone[] = [
     [44,78],[112,73],[148,48],[200,34],[191,158],[201,262],[171,351],[23,362],[43,242]
   ]),
   ward('Southwestern hill · above Hinnom',.74,.22,1.65,[
-    [-301,367],[-98,375],[-96,605],[-151,617],[-187,564],[-210,512],[-251,470],[-286,419]
+    [-301,367],[-98,375],[-96,605],[-151,617],[-261,606],[-291,530],[-300,450]
+  ],'residential'),
+  ward('Mount Zion · houses above the street',.79,.006,1.62,[
+    [-266,624],[-169,630],[-101,621],[-102,681],[-63,727],[-74,784],
+    [-110,809],[-178,790],[-225,757],[-250,720]
+  ],'residential'),
+  ward('Mount Zion · lower slope',.71,.134,1.44,[
+    [-63,685],[15,664],[105,690],[166,727],[85,791],[4,793],[-49,753]
   ],'residential'),
   ward('Southwestern hill · ridge',.83,-.021,1.82,[
     [-88,376],[90,373],[94,483],[60,565],[44,653],[-50,643],[-85,628]
@@ -126,6 +133,12 @@ export const zones: Zone[] = [
   ]),
   land('Benei Hezir cliff','open',[hezir(-20,-15),hezir(30,-15),hezir(30,16),hezir(-20,16)]),
   land('Open court west of the bridge','square',[[129,16],[196,-4],[214,12],[190,37],[144,53]]),
+  land('The early sill and paved approach','open',[
+    southwest(-21,9),southwest(-21,-7),southwest(-15,-36),
+    southwest(17,-36),southwest(21,-5),southwest(21,9)
+  ]),
+  land('Orchard below the southern rooms','garden',[[-52,779],[14,794],[36,815],[-19,819],[-64,805]]),
+  land('Southern ledge','garden',[[141,770],[180,744],[223,767],[201,787],[146,804]]),
   land('Southern slope garden','garden',[[-162,493],[-105,482],[-112,535],[-165,547]]),
   land('Upper City garden','garden',[[-181,205],[-132,198],[-121,241],[-151,274],[-182,246]]),
   land('Pool of the Towers','water',[[-207,-54],[-163,-58],[-157,12],[-201,17]]),
