@@ -85,10 +85,10 @@ test('separate grading for the lane and the elevated court',()=>{
   const grade=p=>period.pads.find(y=>inside(p,y.outline))?.altitude
   assert.equal(grade(xy(byId('dome'))),739)
   assert.equal(grade(xy(byId('aqsa'))),739)
-  assert.equal(grade(xy(byId('maghrebi'))),721)
+  assert.equal(grade(xy(byId('maghrebi'))),729)
   for(const along of [-13,0,13]){
-    assert.equal(grade(wallPoint(-1.9,along)),721)
-    assert.equal(grade(wallPoint(7,along)),739)
+    assert.equal(grade(wallPoint(-1.9,along)),729)
+    assert.equal(grade(wallPoint(8,along)),739)
   }
 })
 
@@ -184,4 +184,73 @@ test('the 1965 hill suburbs and two Shu’fat settlements are geographically dis
   assert.ok(housing.some(b=>b.points.every(([x,z])=>x< -4800&&z>1000)))
   assert.ok(period.zones.some(z=>z.name.includes('Silwan')&&z.use==='village'))
   assert.ok(period.routes.some(t=>t.name.includes('Salah al-Din')))
+})
+
+function segmentDistance(p,a,b){
+  const dx=b[0]-a[0],dz=b[1]-a[1]
+  const t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dz)/(dx*dx+dz*dz||1)))
+  return Math.hypot(p[0]-a[0]-dx*t,p[1]-a[1]-dz*t)
+}
+
+test('both legs of the Jaffa passage remain open at walking height',()=>{
+  const [x,z]=xy(byId('jaffa')), c=Math.cos(.82),s=Math.sin(.82)
+  const local=([east,south])=>[(east-x)*c-(south-z)*s,(east-x)*s+(south-z)*c]
+  const wall=period.routes.find(r=>r.name.includes('Jaffa to New Gate'))
+  const [join,away]=wall.points.map(local)
+  assert.ok(join[0]>3.7&&join[0]<5.4&&Math.abs(join[1])<.5,'wall meets corner')
+  for(let t=-24;t<=0;t+=.5)assert.ok(segmentDistance([0,t],join,away)>wall.width/2+1.42)
+  // Intersect triangles with each horizontal plane and test the cross
+  // sections against a corridor through the turn. A vertex-only check
+  // misses a solid wall or a face stretched across the entrance.
+  const {vertices:v,indices}=meshes.get('jaffa')
+  for(const level of [.53,1.72,3.01]){
+    const cut=[]
+    for(let i=0;i<indices.length;i+=3){
+      const hits=[]
+      for(let j=0;j<3;j++){
+        const a=indices[i+j]*stride,b=indices[i+(j+1)%3]*stride
+        if((v[a+1]<level)===(v[b+1]<level))continue
+        const u=(level-v[a+1])/(v[b+1]-v[a+1])
+        const X=v[a]+(v[b]-v[a])*u,Z=v[a+2]+(v[b+2]-v[a+2])*u
+        hits.push([X*c-Z*s,X*s+Z*c])
+      }
+      if(hits.length===2)cut.push(hits)
+    }
+    assert.ok(cut.length>0)
+    for(let t=-12;t<=14;t+=.25){
+      const p=t<=5.4?[0,t]:[t-5.4,5.4]
+      for(const [a,b] of cut)if(segmentDistance(p,a,b)<1.44)assert.fail('blocked gate at '+p)
+    }
+  }
+})
+
+test('the railway approaches the western platform and clears the station',()=>{
+  const [x,z]=xy(byId('station'))
+  assert.ok(Math.hypot(x+604,z-1101)<1)
+  const rail=period.routes.find(r=>r.kind==='rail')
+  const [a,b]=rail.points
+  assert.ok(a[1]<z-20&&b[1]>z+20&&a[0]<x&&b[0]<x)
+  const gap=segmentDistance([x,z],a,b)-rail.width/2-9.41
+  assert.ok(gap>0&&gap<3,'platform and track spacing')
+  for(const road of period.routes.filter(r=>r.kind==='street'||r.kind==='lane')){
+    for(let j=1;j<road.points.length;j++){
+      assert.ok(segmentDistance([x,z],road.points[j-1],road.points[j])>road.width/2+12,road.name)
+    }
+  }
+})
+
+test('retained Old City control points remain on their historic buildings',()=>{
+  for(const [id,lon,lat,limit] of [
+    ['hurva',35.231377,31.775321,2],['redeemer',35.23056,31.77789,3],
+    ['dormition',35.228991,31.772155,2],['damascus',35.230408,31.781619,2],
+    ['jaffa',35.2275435,31.7766282,1]
+  ]){
+    const [x,z]=xy(byId(id)),[u,v]=ll(lon,lat)
+    assert.ok(Math.hypot(x-u,z-v)<limit,id)
+  }
+  const [x,z]=xy(byId('dormition')),[u,w]=ll(35.228662,31.77189)
+  const {vertices:v}=meshes.get('dormition')
+  let peak=0
+  for(let j=0;j<v.length;j+=stride)if(Math.hypot(v[j]+x-u,v[j+2]+z-w)<2)peak=Math.max(peak,v[j+1])
+  assert.ok(peak>42,'detached tower southwest of the abbey')
 })
