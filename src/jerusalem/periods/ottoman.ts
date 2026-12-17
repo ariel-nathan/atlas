@@ -1,4 +1,5 @@
 import { ll } from '../period.ts'
+import type { Ground } from '../types.ts'
 import type { Period } from '../period.ts'
 import { place, survey } from './ottoman/survey.ts'
 import { podium, routes, zones } from './ottoman/plan.ts'
@@ -6,11 +7,13 @@ import { shrine, rock } from './ottoman/rock.ts'
 import { courts, western, southCourt, qibli, cotton, cottonHall, cottonFooting, cottonPads } from './ottoman/haram.ts'
 import { aqueductBridge, nazir, southernFountain } from './ottoman/water.ts'
 import { church, muristan } from './ottoman/church.ts'
-import { damascus, eastern, jaffa, sahira, southOpening, westCourt, zion } from './ottoman/gates.ts'
+import { damascus } from './ottoman/damascus.ts'
+import { threshold, bearing, gateFooting, valleyGrade } from './ottoman/north.ts'
+import { eastern, jaffa, sahira, southOpening, westCourt, zion } from './ottoman/gates.ts'
 import { ascent, james, kidron, mary, nabiDaud, prayerHall, salahiyya } from './ottoman/town.ts'
 import { cross } from './ottoman/cross.ts'
 
-const ottoman: Period = {
+const ottoman: Period & { grade: (base: Ground) => Ground } = {
   id: 'ottoman', issue: 'ATLAS-0015', year: 1541, style: 'ottoman',
   name: 'Süleyman’s Jerusalem',
   summary: 'A new limestone circuit encloses the city and leaves Mount Zion outside. Six public fountains mark the road from Bethlehem and streets around the eastern sanctuary.',
@@ -31,7 +34,7 @@ const ottoman: Period = {
     { outline: [[199,-114],[208,-115],[212,-99],[212,-80],[203,-79],[201,-97]], altitude: 732.6 },
     { outline: [[193,-96],[198,-97],[199,-89],[194,-88]], altitude: 733.58 }
   ],
-  routes, zones,
+  routes, zones, grade: valleyGrade,
   landmarks: [
     place('rock','Dome of the Rock',rock,34,116,.56,
       'Mosaics still cover the upper walls below a lead roof. The first dated Ottoman tile band belongs to 1545–46. The glass colors and pattern are estimates.',
@@ -48,9 +51,9 @@ const ottoman: Period = {
     place('pool-fountain','Fountain of the Sultan’s Pool',survey(664,3088),4.8,14,.35,
       'This 1536 fountain on the Bethlehem road stood outside the city. Carved roundels flank the niche above a stone basin.',
       southernFountain,.08),
-    place('damascus','Bab al-Amud • Damascus Gate',survey(1249,1362),17.3,63,-2.25,
-      'Built in 1538, the northern portal faces the road to Nablus. Inside it the street forks towards Khan al-Zayt and the valley of al-Wad.',
-      damascus,-2.43),
+    Object.assign(place('damascus','Bab al-Amud • Damascus Gate',threshold,21.2,63,-2.25,
+      'Beyond the newly carved façade of 1537–38, two turns lead down to a fork in the street. The paving levels follow a later survey.',
+      damascus,bearing), { footing: gateFooting }),
     Object.assign(place('cotton','Cotton Merchants’ street',cotton,10,51,1.24,
       'Two flights descend from the court to thirty skylit bays. A new fountain stands by the four steps up from the valley street. The exact step heights are estimates.',
       cottonHall), { footing: cottonFooting }),
