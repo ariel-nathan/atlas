@@ -1,0 +1,45 @@
+{
+  "modes": [
+    {
+      "mode": "normal",
+      "transitions": 120,
+      "frozenUniforms": 0,
+      "frozenSimTime": 76,
+      "medianMs": 6.099999999999454,
+      "p95Ms": 6.199999999999818,
+      "maxMs": 6.300000000000182,
+      "maxErrorMs": 0.00032142400687007466
+    },
+    {
+      "mode": "paused",
+      "transitions": 120,
+      "frozenUniforms": 0,
+      "frozenSimTime": 120,
+      "medianMs": 6.099999999999454,
+      "p95Ms": 6.199999999999818,
+      "maxMs": 6.200000000000728,
+      "maxErrorMs": 0.00032142400777956937
+    },
+    {
+      "mode": "accelerated",
+      "transitions": 120,
+      "frozenUniforms": 0,
+      "frozenSimTime": 102,
+      "medianMs": 6.099999999998545,
+      "p95Ms": 6.199999999998909,
+      "maxMs": 6.300000000001091,
+      "maxErrorMs": 0.00032142400777956937
+    },
+    {
+      "mode": "seeking",
+      "transitions": 120,
+      "frozenUniforms": 0,
+      "frozenSimTime": 119,
+      "medianMs": 6.099999999998545,
+      "p95Ms": 6.199999999998909,
+      "maxMs": 12.100000000000364,
+      "maxErrorMs": 0.0005966901790088741
+    }
+  ],
+  "errors": []
+}

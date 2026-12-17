@@ -1,6 +1,8 @@
 /** A unit-radius, analytically intersected Earth. Y is north. Longitude zero faces Z.
- * Orbital imagery is local, unmodified and credited in public/globe/credits.txt.
+ * Orbital maps and their sources are credited in public/globe/credits.txt.
  */
+import {CloudClock} from './clouds.ts'
+
 type V3 = [number, number, number]
 
 const triangle = /* wgsl */ `
@@ -29,12 +31,14 @@ fn sourcePixel(pixel: Pixel) -> vec2u {
 }
 @fragment fn masks(pixel: Pixel) -> @location(0) vec2f {
   let p = sourcePixel(pixel);
-  // Adjacent swaths at the Pacific date line were observed hours apart.
-  // Continue a second cloud sample across this seam to avoid a visible cut.
+  // Only the legacy 4k map has an untreated cut at the Pacific date line.
   let width = textureDimensions(source).x;
-  let u = (f32(p.x) + 0.5) / f32(width);
-  let alt = textureLoad(source, vec2u((p.x + width / 4u) % width, p.y), 0).r;
-  let cloud = mix(alt, textureLoad(source, p, 0).r, smoothstep(0.002, 0.024, min(u, 1.0-u)));
+  var cloud = textureLoad(source, p, 0).r;
+  if (width == 4096u) {
+    let u = (f32(p.x) + 0.5) / f32(width);
+    let alt = textureLoad(source, vec2u((p.x + width / 4u) % width, p.y), 0).r;
+    cloud = mix(alt, cloud, smoothstep(0.002, 0.024, min(u, 1.0-u)));
+  }
   return vec2f(cloud, textureLoad(auxiliary, p, 0).r);
 }
 @fragment fn reduce(pixel: Pixel) -> @location(0) vec4f {
@@ -44,7 +48,7 @@ fn sourcePixel(pixel: Pixel) -> vec2u {
 
 const planetShader = triangle + /* wgsl */ `
 struct Camera {
-  eye: vec3f, time: f32,
+  eye: vec3f, cloudTurn: f32,
   focus: vec3f, halfHeight: f32,
   up: vec3f, aspect: f32,
   sun: vec3f, year: f32,
@@ -115,7 +119,7 @@ fn noise(q: vec2f) -> vec3f {
   ) - 0.5;
 }
 fn localDetail(n: vec3f, dx: vec2f, dy: vec2f) -> vec3f {
-  let grid = vec2f(8192.0, 4096.0);
+  let grid = vec2f(textureDimensions(earth));
   let footprint = max(length(dx * grid), length(dy * grid));
   let q = vec2f(n.x + n.z * 0.54, n.y - n.z * 0.73) * 1400.0;
   let coarse = noise(q);
@@ -128,82 +132,168 @@ fn localDetail(n: vec3f, dx: vec2f, dy: vec2f) -> vec3f {
        + grain * 0.32 * (1.0 - smoothstep(0.025, 0.13, footprint));
 }
 
+// Relative path length through a shallow spherical shell, normalized at
+// zenith. Unlike a plane-parallel secant, this has a finite horizon limit.
+fn column(cosine: f32) -> f32 {
+  return 2.0 / (sqrt(cosine * cosine + 0.0035) + cosine);
+}
+
+fn aerial(scene: vec3f, mu: f32, alignment: f32, mass: f32) -> vec3f {
+  // Approximate single scattering. The short wavelengths are attenuated most
+  // strongly and illumination at grazing incidence warms the lower limb.
+  let through = exp(-vec3f(0.038, 0.073, 0.142) * mass);
+  let rayleigh = 0.78 + 0.22 * alignment * alignment;
+  let forward = pow(saturate(alignment), 9.0);
+  let day = smoothstep(-0.16, 0.37, mu);
+  let blue = vec3f(0.25, 0.54, 1.04) * rayleigh * (0.006 + day * 0.92);
+  let haze = vec3f(0.40, 0.36, 0.27) * forward * day;
+  let sunset = vec3f(0.78, 0.24, 0.056) * (0.24 + forward) * exp(-abs(mu + 0.018) * 24.0);
+  return scene * through + (blue + haze + sunset) * (1.0 - through);
+}
+
+// The ocean mask comes from the blue excess in the composite. Preserve a
+// muted tint on shallow shelves without projecting seabed relief onto waves.
+fn waterLight(n: vec3f, view: vec3f, sun: vec3f, water: f32, mu: f32) -> vec3f {
+  let halfVector = (view + sun) / max(length(view + sun), 1e-6);
+  let cosine = saturate(dot(halfVector, n));
+  if (cosine < 0.82 || water <= 0.0 || mu <= 0.0) { return vec3f(0); }
+
+  // A rough glint has a tight core with a much broader tail. Coherent
+  // patches of different roughness modulate both its width and its energy.
+  let q = vec2f(n.x + 0.48 * n.z, n.y - 0.78 * n.z);
+  let currents = noise(q * 45.0);
+  let wind = currents.x + 0.48 * noise(q * 172.0 + currents.yz * 3.2).y;
+  let variance = clamp(0.014 + wind * 0.017, 0.005, 0.029);
+  let slope2 = 1.0 / (cosine * cosine) - 1.0;
+  let core = exp(-slope2 / variance) * (0.0036 / variance);
+  let halo = exp(-slope2 * 18.0) * 0.043;
+  let fresnel = 1.0 + 32.0 * pow(1.0 - saturate(dot(halfVector, view)), 5.0);
+  return vec3f(1.0, 0.969, 0.908) * (core + halo) * fresnel * water * smoothstep(0.0, 0.14, mu);
+}
+
+// Distance along an upward ray from the surface to a concentric shell.
+// Rationalize the positive root to preserve short paths near the zenith.
+fn shell(cosine: f32, height: f32) -> f32 {
+  let dh = height * (2.0 + height);
+  return dh / (sqrt(cosine * cosine + dh) + cosine);
+}
+
+struct Weather {
+  cover: f32,
+  shadow: f32,
+  cloudLight: vec3f,
+}
+
+// Near either pole a small surface displacement can span most of a row.
+// Sample a planar patch from the same hemisphere for the central cap and
+// turn that patch about the polar axis with the rest of its weather layer.
+fn cloudMask(p: vec3f, turn: f32, dx: vec2f, dy: vec2f) -> f32 {
+  let uv = lonLat(p) - vec2f(turn, 0);
+  let mapped = textureSampleGrad(atmosphere, filtering, uv, dx, dy).r;
+  if (abs(p.y) <= 0.977) { return mapped; }
+  let angle = turn * 6.2831853;
+  let c = cos(angle);
+  let s = sin(angle);
+  let plane = vec2f(p.x * c - p.z * s, p.z * c + p.x * s);
+  let anchor = select(vec2f(0.55, 0.78), vec2f(0.38, 0.20), p.y > 0.0);
+  let scale = vec2f(2.0 * length(p.xz), 1);
+  let footprint = max(length(dx * scale), length(dy * scale));
+  let lod = log2(max(1.0, footprint * f32(textureDimensions(atmosphere).y)));
+  let polar = textureSampleLevel(atmosphere, filtering, anchor + plane * vec2f(0.25, 0.318), lod).r;
+  return mix(mapped, polar, smoothstep(0.977, 0.996, abs(p.y)));
+}
+
+fn clouds(n: vec3f, view: vec3f, sun: vec3f, facing: f32, mu: f32, fade: f32,
+          dx: vec2f, dy: vec2f) -> Weather {
+  if (fade <= 0.0) { return Weather(0, 0, vec3f(0)); }
+  // Keep both decks periodic over one turn. A small shear varies by latitude.
+  // The same wind is applied to the sun trace and the camera trace.
+  let phase = camera.cloudTurn * 6.2831853;
+  let wind = camera.cloudTurn + 0.004 * sin(8.0 * phase + n.y * 11.0);
+  let shear = wind + 0.0013 * sin(13.0 * phase + n.y * 17.0);
+  let low = 0.00095;  // effective height about 6 km
+  let high = 0.00186; // about 12 km
+  let deck = (n + view * shell(facing, low)) / (1.0 + low);
+  let highDeck = (n + view * shell(facing, high)) / (1.0 + high);
+  let lowShadow = (n + sun * shell(abs(mu), low)) / (1.0 + low);
+  let highShadow = (n + sun * shell(abs(mu), high)) / (1.0 + high);
+  let scale = vec2f(2.0 * length(n.xz), 1);
+  let footprint = max(length(dx * scale), length(dy * scale));
+  let texel = 1.0 / f32(textureDimensions(atmosphere).y);
+  let step = 3.14159265 * max(texel * 1.7, footprint * 0.72);
+  let body = cloudMask(deck, wind, dx, dy);
+  let sunward = cloudMask(normalize(deck + sun * step), wind, dx, dy);
+  let thin = cloudMask(highDeck, shear, dx, dy);
+  let shade = cloudMask(lowShadow, wind, dx * 1.15, dy * 1.15);
+  let upper = cloudMask(highShadow, shear, dx * 1.6, dy * 1.6);
+
+  // Optical depth along the line of sight. Wisps remain translucent while
+  // denser systems obscure both the ground and the city lights beneath.
+  let density = saturate((body - 0.079) * 1.08);
+  let veil = saturate((thin - 0.085) * 1.09);
+  let depth = 1.42 * density * density + 0.19 * veil * veil;
+  let cover = (1.0 - exp(-depth * (1.0 + 0.34 * (1.0 - facing)))) * fade;
+  let shadow = (1.0 - exp(-2.02 * shade * shade - 0.32 * upper * upper)) * fade * smoothstep(0.0, 0.18, mu);
+  let relief = clamp((body - sunward) * 0.84, -0.28, 0.18);
+  let cloudColor = mix(vec3f(1.0, 0.46, 0.27), vec3f(0.93, 0.973, 1.0), smoothstep(-0.025, 0.24, mu));
+  let lit = smoothstep(-0.10, 0.075, mu) * (0.25 + 0.85 * sqrt(saturate(mu + 0.018)));
+  let brightness = (0.62 + 0.29 * body + relief) * lit;
+  return Weather(cover, shadow, brightness * cloudColor + vec3f(0.004, 0.009, 0.018));
+}
+
 fn shade(n: vec3f, view: vec3f, uv: vec2f, dx: vec2f, dy: vec2f, sun: vec3f) -> vec3f {
   let facing = saturate(dot(n, view));
   let mu = dot(n, sun);
-  let daylight = smoothstep(-0.16, 0.23, mu);
-  let energy = (0.28 + 0.88 * sqrt(saturate(mu))) * daylight;
-
-  // The map is sampled as data. The blue excess distinguishes open water,
-  // making the specular response and bathymetric tint specific to oceans.
-  let altitude = length(camera.eye) - 1.0;
-  let detail = 1.0 - smoothstep(0.07, 0.68, altitude);
+  let altitude = length(camera.eye * vec3f(1, polarScale, 1)) - 1.0;
+  let detail = 1.0 - smoothstep(0.06, 0.36, altitude);
   var micro = vec3f(0);
-  if (detail > 0.0) {
-    micro = localDetail(n, dx, dy) * detail;
-  }
+  if (detail > 0.0) { micro = localDetail(n, dx, dy) * detail; }
+
   let texel = 1.0 / vec2f(textureDimensions(earth));
-  let terrainUV = uv + micro.xy * texel * 0.87;
+  let terrainUV = uv + micro.xy * texel * 0.55;
   let atlas = textureSampleGrad(earth, filtering, terrainUV, dx, dy);
-  let water = smoothstep(0.012, 0.058, atlas.b - atlas.g) * (1.0 - smoothstep(0.31, 0.70, atlas.r));
-  let shelf = min(0.55, atlas.b * 0.58 + atlas.g * 0.78);
-  let ocean = vec3f(0.018, 0.09, 0.205) + vec3f(0.09, 0.70, 0.72) * shelf;
-  let land = pow(atlas.rgb, vec3f(0.69, 0.63, 0.72)) * vec3f(1.02, 1.04, 0.98);
+  let water = smoothstep(0.014, 0.055, atlas.b - atlas.g) * (1.0 - smoothstep(0.26, 0.56, atlas.r));
+  let shelf = smoothstep(0.23, 0.54, atlas.b);
+  let ocean = vec3f(0.0018, 0.012, 0.050) + vec3f(0.002, 0.021, 0.032) * shelf;
+  let land = pow(atlas.rgb, vec3f(1.68, 1.69, 1.74)) * vec3f(1.025, 0.99, 0.95);
+
+  // Equal distances on a parallel span more longitude toward the poles.
   let east = normalize(vec3f(n.z, 1e-7, -n.x));
   let north = cross(n, east);
-  let slopeUV = texel * vec2f(dot(sun, east), -dot(sun, north));
-  let nextHeight = textureSampleGrad(earth, filtering, terrainUV + slopeUV, dx, dy).a;
-  let slope = clamp((atlas.a - nextHeight) * 4.1, -0.45, 0.45);
-  let textureRelief = 1.0 + slope + micro.z * 0.42 + micro.x * 0.12;
-  let albedo = pow(mix(land, ocean, water), vec3f(2.15)) * mix(textureRelief, 1.0 + micro.z * 0.08, water);
+  let slopeUV = vec2f(0.5 * dot(sun, east) / max(length(n.xz), 0.21), -dot(sun, north));
+  let shift = texel.y * slopeUV;
+  let h0 = textureSampleGrad(earth, filtering, terrainUV - shift, dx, dy).a;
+  let h1 = textureSampleGrad(earth, filtering, terrainUV + shift, dx, dy).a;
+  let slope = clamp((h0 - h1) * 1.9, -0.40, 0.34);
+  let relief = 1.0 + slope + micro.z * 0.35 + micro.x * 0.1;
+  let albedo = mix(land * relief, ocean, water);
+  let glint = waterLight(n, view, sun, water, mu);
 
-  // Intersections of ground-to-eye and ground-to-sun rays with the cloud
-  // shell give real parallax and displaced shadows on the surface.
-  let cloudAltitude = 0.0025;
-  let radiusDelta = cloudAltitude * (2.0 + cloudAltitude);
-  let parallax = sqrt(facing * facing + radiusDelta) - facing;
-  let shadePath = sqrt(mu * mu + radiusDelta) - abs(mu);
-  let wind = vec2f(fract(camera.time * 0.00026), 0.0);
-  let deckUV = lonLat((n + view * parallax) / (1.0 + cloudAltitude)) - wind;
-  let shadowUV = lonLat((n + sun * shadePath) / (1.0 + cloudAltitude)) - wind;
-  let cloudOpacity = smoothstep(0.055, 0.63, altitude);
-  var density = textureSampleGrad(atmosphere, filtering, deckUV, dx, dy).r;
-  var shadow = textureSampleGrad(atmosphere, filtering, shadowUV, dx, dy).r * cloudOpacity;
-  if (abs(n.y) > 0.977) {
-    // Change projection on the final polar cap to avoid pinched texels.
-    let pole = smoothstep(0.977, 0.998, abs(n.y));
-    let polarClouds = textureSampleLevel(atmosphere, filtering, n.xz * 0.76 + vec2f(0.56, 0.23) - wind,
-                                        log2(max(1.0, altitude * 2.1))).r;
-    density = mix(density, polarClouds, pole);
-    shadow = mix(shadow, polarClouds * cloudOpacity, pole);
-  }
-  let cover = density * (0.55 * density + 0.14) * cloudOpacity;
-  let cloudColor = mix(vec3f(1.1, 0.63, 0.38), vec3f(0.92, 0.97, 1.0), smoothstep(0.0, 0.28, mu));
+  // Clear the orbital shells before handing off to regional terrain.
+  let weather = clouds(n, view, sun, facing, mu, smoothstep(0.06, 0.40, altitude), dx, dy);
+  let cover = weather.cover;
+  let irradiance = (0.16 + 0.95 * pow(saturate(mu), 0.62)) * smoothstep(-0.087, 0.12, mu);
+  let direct = mix(vec3f(1.0, 0.48, 0.26), vec3f(1.0, 0.995, 0.985), smoothstep(0.0, 0.30, mu));
+  let ground = (albedo * irradiance + glint) * direct * (1.0 - weather.shadow * 0.69);
+  let moonlit = albedo * vec3f(0.008, 0.014, 0.029) + vec3f(0.00046, 0.0013, 0.0034);
 
-  let alignment = saturate(dot(view + sun, n) / max(length(view + sun), 1e-6));
-  let sparkle = pow(alignment, 250.0) * 0.55 + pow(alignment, 34.0) * 0.115;
-  let glint = vec3f(1.0, 0.93, 0.82) * sparkle * water;
-  let ground = (albedo + glint) * (1.0 - shadow * 0.49);
-  let sunlit = mix(ground, cloudColor, cover) * energy;
-  let moonlit = albedo * vec3f(0.009, 0.018, 0.042) + vec3f(0.001, 0.003, 0.009);
-
-  // Use the brightest metropolitan cores first, then fill out smaller
-  // settlements as the power grid expands. This is a visual approximation.
+  // Preserve the historical cutoff. Direct emissions are occluded by clouds
+  // while scattered city light can still reach a diffuse cloud base.
   let electrified = smoothstep(1878.0, 2020.0, camera.year);
   var night = vec3f(0.0);
   if (electrified > 0.0 && mu < 0.08) {
-    let city = textureSampleGrad(atmosphere, filtering, uv, dx * 0.86, dy * 0.86).g;
-    let glow = textureSampleGrad(atmosphere, filtering, uv, dx * 3.75, dy * 3.75).g;
-    let light = pow(max(0.0, city - 0.012), 1.95 - electrified) + max(0.0, glow - 0.019) * 0.22;
-    let strength = smoothstep(-0.08, 0.20, -mu) * electrified * (1.0 - 0.72 * cover);
-    night = vec3f(1.64, 0.715, 0.155) * light * strength;
+    let city = textureSampleGrad(atmosphere, filtering, uv, dx * 0.91, dy * 0.91).g;
+    let glow = textureSampleGrad(atmosphere, filtering, uv, dx * 4.0, dy * 4.0).g;
+    let light = pow(max(0.0, city - 0.011), 2.10 - electrified) * (1.0 - 0.82 * cover);
+    let bloom = max(0.0, glow - 0.014) * (0.20 + 0.20 * cover);
+    let strength = smoothstep(-0.08, 0.18, -mu) * electrified;
+    let lamps = mix(vec3f(1.0, 0.412, 0.105), vec3f(1.0, 0.705, 0.384), smoothstep(0.33, 1.0, city));
+    night = lamps * (light + bloom) * strength;
   }
-  let limb = 1.0 - facing;
-  let haze = pow(limb, 2.9) * 0.46 + pow(limb, 14.0) * 0.6;
-  let airLight = smoothstep(-0.31, 0.42, mu);
-  let air = vec3f(0.13, 0.495, 1.0) * (airLight * 0.93 + 0.07);
-  let globe = mix(sunlit + moonlit + night, air, saturate(haze));
-  return globe + vec3f(0.004, 0.018, 0.045) * energy;
+
+  let scene = mix(ground + moonlit, weather.cloudLight, cover) + night;
+  let mass = max(column(facing) - 0.69, 0.0) * (1.0 - 0.38 * cover * facing);
+  return aerial(scene, mu, -dot(view, sun), mass);
 }
 
 @fragment fn orbit(pixel: Pixel) -> @location(0) vec4f {
@@ -231,13 +321,11 @@ fn shade(n: vec3f, view: vec3f, uv: vec2f, dx: vec2f, dy: vec2f, sun: vec3f) -> 
   var color = vec3f(0);
   if (coverage < 1.0) {
     color = sky(ray, rayWidth, b);
-    // Two scale heights approximate the bright lower atmosphere and the
-    // wider, softer glow of the upper atmosphere along grazing rays.
+    // The tangent path begins at the same optical mass as the inside
+    // horizon. A thin exponential tail replaces the broad outer halo.
     let h = max(b - 1.0, 0.0);
-    let illumination = smoothstep(-0.30, 0.50, dot(normalize(closest), sun));
-    let inner = vec3f(0.15, 0.60, 1.16) * exp(-h * 126.0);
-    let outer = vec3f(0.013, 0.095, 0.285) * exp(-h * 35.0);
-    color += (inner + outer) * (illumination * 0.94 + 0.06);
+    let mass = (column(0.0) - 0.69) * exp(-h * 420.0);
+    color = aerial(color, dot(normalize(closest * axis), sun), dot(ray, sun), mass);
   }
   if (coverage > 0.0) {
     color = mix(color, shade(n, -ray, uv, dx, dy, sun), coverage);
@@ -247,15 +335,14 @@ fn shade(n: vec3f, view: vec3f, uv: vec2f, dx: vec2f, dy: vec2f, sun: vec3f) -> 
 }
 `
 
-async function decode(name: string) {
+async function fetchMap(name: string) {
   const result = await fetch(`./globe/${name}.jpg`)
   if (!result.ok) throw new Error(`Orbital map ${name} returned ${result.status}`)
-  const size = name === 'night' ? {resizeWidth: 4096, resizeHeight: 2048} : {}
-  return createImageBitmap(await result.blob(), {colorSpaceConversion: 'none', ...size})
+  return result.blob()
 }
 
 /** Pack four source maps into two GPU textures, then downsample every mip on
- * the GPU. Reusing small staging strips keeps texture allocations under 110 MB.
+ * the GPU. At 8192 × 4096 the two mip chains occupy 256 MiB in total.
  */
 function packMap(device: GPUDevice, sampler: GPUSampler,
   pack: GPURenderPipeline, reduce: GPURenderPipeline, format: GPUTextureFormat,
@@ -269,7 +356,7 @@ function packMap(device: GPUDevice, sampler: GPUSampler,
     label: pack.label, size: [width, height], format, mipLevelCount,
     usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.RENDER_ATTACHMENT,
   })
-  const stripHeight = format === 'rgba8unorm' ? 448 : 192
+  const stripHeight = Math.min(256, height)
   const staging = () => device.createTexture({
     label: 'Orbital upload strip', size: [width, stripHeight], format: 'rgba8unorm',
     usage: GPUTextureUsage.COPY_DST | GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.RENDER_ATTACHMENT,
@@ -339,32 +426,51 @@ export async function createGlobe(device: GPUDevice, format: GPUTextureFormat, s
   const sampler = device.createSampler({
     minFilter: 'linear', magFilter: 'linear', mipmapFilter: 'linear', addressModeU: 'repeat', maxAnisotropy: 4,
   })
-  const maps = ['earth', 'relief', 'clouds', 'night'].map(decode)
-  const [orbit, terrain, masks, reduceRGBA, reduceRG, images] = await Promise.all([
+  const [orbit, terrain, masks, reduceRGBA, reduceRG, maps] = await Promise.all([
     pipeline('Earth', 'orbit', format),
     pipeline('Terrain', 'terrain', 'rgba8unorm'),
     pipeline('Clouds and lights', 'masks', 'rg8unorm'),
     pipeline('Terrain mips', 'reduce', 'rgba8unorm'),
     pipeline('Mask mips', 'reduce', 'rg8unorm'),
-    Promise.all(maps),
-  ]).catch(async error => {
-    for (const result of await Promise.allSettled(maps)) {
-      if (result.status === 'fulfilled') result.value.close()
+    Promise.all(['earth', 'relief', 'clouds', 'night'].map(fetchMap)),
+  ])
+
+  // Fetch concurrently, but never hold all four decoded 8k maps (512 MiB
+  // as RGBA) at once. Release the first pair before decoding the second.
+  async function upload(primary: Blob, secondary: Blob, pack: GPURenderPipeline,
+    reduce: GPURenderPipeline, textureFormat: GPUTextureFormat) {
+    const pair = await Promise.allSettled([primary, secondary].map(
+      blob => createImageBitmap(blob, {colorSpaceConversion: 'none'})))
+    const [first, second] = pair
+    let resized: ImageBitmap | undefined
+    try {
+      if (first.status === 'rejected') throw first.reason
+      if (second.status === 'rejected') throw second.reason
+      const image = first.value
+      const auxiliary = second.value
+      // Only the original lights need resampling to match the cloud map.
+      // Matched 8k sources pass through at native resolution.
+      if (textureFormat === 'rg8unorm' && (image.width !== auxiliary.width || image.height !== auxiliary.height)) {
+        resized = await createImageBitmap(auxiliary, {
+          resizeWidth: image.width, resizeHeight: image.height, colorSpaceConversion: 'none',
+        })
+      }
+      return packMap(device, sampler, pack, reduce, textureFormat, image, resized ?? auxiliary)
+    } finally {
+      resized?.close()
+      for (const result of pair) if (result.status === 'fulfilled') result.value.close()
     }
-    throw error
-  })
-  let surface: GPUTexture | undefined
+  }
+  const surface = await upload(maps[0], maps[1], terrain, reduceRGBA, 'rgba8unorm')
   let atmosphere: GPUTexture
   try {
-    surface = packMap(device, sampler, terrain, reduceRGBA, 'rgba8unorm', images[0], images[1])
-    atmosphere = packMap(device, sampler, masks, reduceRG, 'rg8unorm', images[2], images[3])
+    atmosphere = await upload(maps[2], maps[3], masks, reduceRG, 'rg8unorm')
   } catch (error) {
-    surface?.destroy()
+    surface.destroy()
     throw error
-  } finally {
-    for (const source of images) source.close()
   }
   const data = new Float32Array(16)
+  const clouds = new CloudClock()
   const camera = device.createBuffer({
     label: 'Orbital camera', size: data.byteLength,
     usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
@@ -378,10 +484,13 @@ export async function createGlobe(device: GPUDevice, format: GPUTextureFormat, s
     ],
   })
   return {
-    draw(pass: GPURenderPassEncoder, seconds: number, eye: V3, target: V3, up: V3,
+    get cloudSeconds() { return clouds.seconds },
+    // Keep the old positional API. Simulation dates and rates can change
+    // discontinuously, including while the camera is in flight.
+    draw(pass: GPURenderPassEncoder, _simulationSeconds: number, eye: V3, target: V3, up: V3,
       fovY: number, aspect: number, sunDir: V3, year = 0) {
       data.set(eye, 0)
-      data[3] = seconds
+      data[3] = clouds.advance()
       data.set(target, 4)
       data[7] = Math.tan(fovY * 0.5)
       data.set(up, 8)
@@ -395,7 +504,7 @@ export async function createGlobe(device: GPUDevice, format: GPUTextureFormat, s
     },
     dispose() {
       camera.destroy()
-      surface?.destroy()
+      surface.destroy()
       atmosphere.destroy()
     },
   }
