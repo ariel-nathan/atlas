@@ -70,6 +70,11 @@
 .j-tick{position:absolute;top:50%;display:flex;flex-direction:column;align-items:center;transform:translateX(-50%);color:var(--muted)}
 .j-tick span{display:flex;font:13px var(--mono);line-height:17px;white-space:nowrap;gap:4px;margin-top:10px;align-items:baseline}
 .j-tick small{font-size:10px}
+.j-minus{display:none;font:inherit;margin-right:-4px}
+@media(max-width:1000px){
+  .j-tick small{display:none}
+  .j-minus{display:inline}
+}
 .j-tick i{width:9px;height:9px;background:#7b8b8c;border:2px solid #17282c;border-radius:50%;margin-top:-4.5px}
 .j-tick.past i{background:#e5c282}
 .j-tick.paired i{background:#fff3d6;box-shadow:0 0 0 1px #faf4e6}
@@ -201,10 +206,13 @@
 }
 @media(max-width:370px){
   #reader .j-actions [data-action=labels]{display:none}
+  .j-preview{bottom:30px}
+}
+@media(max-width:620px){
   #reader .j-track{height:52px}
   .j-ruler{top:25px}
   .j-tick:nth-child(odd) span{position:absolute;bottom:13px;margin-top:0}
-  .j-preview{bottom:30px}
+  .j-preview{bottom:29px}
 }
 @media(max-height:620px){
   #reader{--inset:9px;--bottom:23px}

@@ -22,7 +22,9 @@ const setup=(params)=>{
 }
 
 test('All chapters have two available layers, one anchor and corresponding research',()=>{
-  assert.deepEqual(list.map(e=>e.year),[30,570,740,1149,1541,1865,1912,1945,1965,2026])
+  const years=list.map(e=>e.year)
+  assert.deepEqual(years,[...new Set([...years,30,570,740,1149,1541,1865,1912,1945,1965,2026])].sort((a,b)=>a-b))
+  assert.ok(years.every(y=>Number.isInteger(y)&&y!==0))
   assert.deepEqual(available(list),journeys)
   assert.equal(new Set(journeys.map(j=>j.id)).size,journeys.length)
   for(const j of journeys){
@@ -79,4 +81,15 @@ test('Switch sides without changing geography, including comparing a survey agai
     assert.equal(switched.active,1-active)
     assert.deepEqual(compare(r,list),{left:primary(r),active:0})
   }
+})
+
+test('BCE and CE can be paired in either direction with the same registered coordinates',()=>{
+  const dates=[-1700,-701,30,200,2026].map(year=>({year}))
+  for(const y of [-1700,-701]){
+    const read=readQuery(new URLSearchParams('year='+y+'&compare=30&side=right'),dates)
+    assert.deepEqual(read,{left:{year:y,map:false},right:{year:30,map:false},active:1})
+    assert.deepEqual(readQuery(writeQuery(read),dates),read)
+    assert.equal(primary(read).year,30)
+  }
+  assert.equal(readQuery(new URLSearchParams('year=0'),dates).left.year,2026)
 })

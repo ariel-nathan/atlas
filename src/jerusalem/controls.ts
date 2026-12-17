@@ -21,7 +21,12 @@ export const escape=(text:string)=>text.replaceAll('&','&amp;').replaceAll('<','
 export const button=(id:string,key:string,hint:string,label='',size=18)=>`<button type="button" data-action="${id}" title="${escape(hint)}" aria-label="${escape(hint)}">${glyph(key,size)}${label?'<span>'+escape(label)+'</span>':''}</button>`
 export const link=(href:string,text:string)=>`<a href="${escape(href)}" target="_blank" rel="noopener noreferrer">${escape(text)}${glyph('arrow',13)}</a>`
 export function interfaceHTML(list:Entry[]){
-  const dates=list.map((s,i)=>`<div class="j-tick" style="left:${100*i/(list.length-1)}%" data-index="${i}"><i></i><span>${s.year}${i===0&&s.year<1000?'<small> CE</small>':''}</span></div>`).join('')
+  const dates=list.map(({year},i)=>{
+    const unit=year<0?'BCE':year<1000&&(i===0||list[i-1].year<0)?'CE':''
+    const num=(year<0?'<b class="j-minus">−</b>':'')+Math.abs(year)
+    const label=num+(unit?'<small>'+unit+'</small>':'')
+    return `<div class="j-tick" style="left:${100*i/(list.length-1)}%" data-index="${i}" aria-hidden="true"><i></i><span>${label}</span></div>`
+  }).join('')
   return `<header class="j-top">
     <div class="j-glass j-brand">
       <button data-action="home" title="Jerusalem overview" aria-label="Jerusalem overview"><img src="/atlas.svg" width="31" height="31" alt=""><b>ATLAS</b></button>

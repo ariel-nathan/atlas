@@ -215,3 +215,22 @@ test('yearly research returns to the correct Jerusalem snapshot and sorts by tim
     assert.throws(f.generate,/Expected Jerusalem/)
   }
 })
+
+test('BCE briefs sort before CE, keep signed links and cross from 1 BCE to 1 CE without a year zero',t=>{
+  const f=fixture(t)
+  const add=(id,owner,from,until)=>f.add({...district,id:'ATLAS-'+id,owner,brief:'docs/research/jerusalem-'+owner+'.md',
+    from:from+'-01-01',until:until+'-01-01'},'# Historic view')
+  add('0031','temple','0030','0031')
+  add('0032','iron','-0701','-0700')
+  add('0033','bronze','-1700','-1699')
+  add('0034','crossing','-0001','0001')
+  f.generate()
+  assert.match(f.read('index'),/1700 BCE · Garden[\s\S]+701 BCE · Garden[\s\S]+1 BCE · Garden[\s\S]+30 CE · Garden/)
+  assert.match(f.read('bronze'),/href="\/\?site=jerusalem&amp;year=-1700"/)
+  assert.match(f.read('iron'),/Visit 701 BCE/)
+  assert.doesNotMatch(f.read('iron'),/-701 CE|<time>-/)
+  for(const [from,until] of [['0000','0001'],['-0001','0000'],['-701','-700'],['-0701','-0699']]){
+    add('0035','invalid',from,until)
+    assert.throws(f.generate,/valid dated interval/)
+  }
+})

@@ -1,3 +1,4 @@
+import {formatYear} from './chronology.ts'
 import type {Period} from './period.ts'
 import type {Destination} from './modern.ts'
 import {project} from './projection.ts'
@@ -10,7 +11,7 @@ export type Entry=Pick<Period,'id'|'year'|'name'|'summary'|'changes'|'evidence'>
 }
 export type Frame={year:number,map:boolean}
 export type Reading={left:Frame,right?:Frame,active:0|1}
-export const date=(year:number)=>year<1000?year+' CE':String(year)
+export const date=formatYear
 export const title=(frame:Frame)=>date(frame.year)+(frame.map?' · Map':'')
 export const contemporary=2026
 const archive:Record<number,NonNullable<Entry['plate']>>={
