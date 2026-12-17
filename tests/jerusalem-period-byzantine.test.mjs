@@ -80,7 +80,7 @@ test('simple boundaries, separate developed districts and flat foundations',()=>
   for(const [i,pad] of city.pads.entries()) for(const b of city.pads.slice(i+1))
     assert.ok(!overlap(pad.outline,b.outline),city.landmarks[i].name)
   assert.ok(built.some(z=>inside([346,614],z.points)),'southeastern ridge occupied')
-  assert.ok(built.some(z=>inside([2944,558],z.points)),'Bethany')
+  assert.ok(built.some(z=>z.name==='Bethany' && z.use==='village'))
   assert.ok(!built.some(z=>inside([417,-111],z.points)),'no houses at the old summit')
 })
 
@@ -104,6 +104,75 @@ test('the two streets align with the courts, the older esplanade and the souther
     if(r.kind==='wall') assert.ok(r.height>0 && r.height<15)
     assert.ok(!['rail','aqueduct'].includes(r.kind))
   }
+})
+
+const zone=name=>city.zones.find(z=>z.name===name).points
+const mean=points=>[0,1].map(i=>points.reduce((a,p)=>a+p[i],0)/points.length)
+function toSegment([x,z],a,b){
+  const u=b[0]-a[0],v=b[1]-a[1]
+  const t=Math.max(0,Math.min(1,((x-a[0])*u+(z-a[1])*v)/(u*u+v*v)))
+  return dist([x,z],[a[0]+t*u,a[1]+t*v])
+}
+// Both ends of every segment and the full road half-width must clear the bank.
+function offRoad(polygon) {
+  const bank=edges(polygon)
+  for(const {points,width,name} of city.routes){
+    assert.ok(!points.some(p=>inside(p,polygon)),name)
+    for(let i=1;i<points.length;i++){
+      const a=points[i-1],b=points[i]
+      for(const [c,d] of bank) {
+        const gap=Math.min(toSegment(a,c,d),toSegment(b,c,d),toSegment(c,a,b),toSegment(d,a,b))
+        assert.ok(!cross(a,b,c,d) && gap>width/2,name)
+      }
+    }
+  }
+}
+
+test('Mamilla follows the measured taper, with a dry approach and separate burial ground',()=>{
+  const pool=zone('Mamilla pool'),tombs=zone('Possible tombs at Mamilla')
+  const [nw,ne,se,sw]=pool,east=mean([ne,se]),west=mean([nw,sw])
+  assert.ok(dist(mean(pool),[-983,-109])<8)
+  // ADAJ 3 (1956), p. 8. Length is east to west. The opposite ends differ.
+  for(const [a,b,feet] of [[east,west,316],[ne,se,218],[nw,sw,200]])
+    assert.ok(Math.abs(dist(a,b)-feet*.3048)<1)
+  assert.ok(east[0]>west[0] && east[1]-west[1]>4 && east[1]-west[1]<10)
+  assert.ok(!overlap(pool,tombs))
+  const approach=city.routes.find(r=>r.name==='Mamilla pool approach')
+  assert.ok(dist(approach.points.at(-1),east)<10)
+  assert.ok(city.routes.find(r=>r.name==='West road to the coastal plain').points.some(p=>dist(p,approach.points[0])<.1))
+  offRoad(pool)
+  offRoad(tombs)
+})
+
+test('the inner pools match the surveyed banks and leave room for their streets',()=>{
+  const pool=zone('Western pool')
+  assert.ok(dist(mean(pool),[-191,-23])<6)
+  assert.ok(Math.abs(dist(pool[0],pool[1])-41)<4 && Math.abs(dist(pool[1],pool[2])-77)<5)
+  offRoad(pool)
+  const [x,z]=point(named('siloam'))
+  assert.ok(dist([x+5.91,z+6.97],[339,687])<6,'small pool by the tunnel mouth')
+  assert.ok(z+20<Math.min(...zone('Lower basin').map(p=>p[1])))
+  offRoad([[x-25.5,z-17.5],[x+25.5,z-17.5],[x+25.5,z+17.5],[x-25.5,z+17.5]])
+  const [u,v]=point(named('probatica'))
+  assert.ok(dist([u+24.25,v],[478,-479])<6,'basilica east of the double pool')
+  for(const sign of [-1,1]) {
+    const mid=v+sign*16.39
+    offRoad([[u-37,mid-14],[u+9.6,mid-14],[u+9.6,mid+14],[u-37,mid+14]])
+  }
+})
+
+test('outer churches and Bethany stay near the archaeological controls',()=>{
+  const [x,z]=point(named('stephen'))
+  assert.ok(dist([x+8,z],[-108,-853])<15)
+  const north=city.routes.find(r=>r.name==='Road north to Neapolis').points
+  assert.ok(north.filter(p=>Math.abs(p[1]-z)<100).some(p=>p[0]>x+40))
+  assert.ok(dist(point(named('imbomon')),[1319,-211])<14)
+  const [u,v]=point(named('eleona'))
+  assert.ok(dist([u+26.75,v],[1328,-129])<16,'raised east end over the cave')
+  assert.ok(dist(point(named('west-monastery')),[-2692,-949])<18)
+  assert.ok(dist(point(named('kathisma')),[-1712,4191])<18)
+  const village=zone('Bethany')
+  assert.ok(inside([2338,606],village) && inside([2416,595],village))
 })
 
 test('finite, correctly wound deterministic meshes and complete 43 degree camera views',()=>{

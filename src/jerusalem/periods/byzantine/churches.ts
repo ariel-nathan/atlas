@@ -320,11 +320,11 @@ export function stephen(m:MeshBuilder) {
 
 export function eleona(m:MeshBuilder) {
   base(m,65.6,25.5,1.2,c.wall)
-  m.push(9.5,1.2,0,-right)
-  basilica(m,{width:19,length:34,nave:8.37,height:12.69,bays:6,roofColor:c.tile,external:3.68})
+  m.push(11.5,1.2,0,-right)
+  basilica(m,{width:19,length:30.5,nave:8.37,height:12.69,bays:6,roofColor:c.tile,external:4.5})
   m.pop()
-  m.push(-18,1.2,0)
-  forecourt(m,19.2,21,5,3.94,'bands')
+  m.push(-16.25,1.2,0)
+  forecourt(m,19,25,5,3.94,'bands')
   m.pop()
   for(let i=0;i<7;i++) {
     const h=1.16-i*.162
