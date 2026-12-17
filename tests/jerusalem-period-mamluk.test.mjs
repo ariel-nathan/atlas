@@ -100,7 +100,7 @@ test('All polygons are simple and the developed districts have disjoint interior
 test('A broken town perimeter coexists with the long Haram retaining walls',()=>{
   const [court]=p.pads
   assert.equal(court.altitude,739)
-  for(const id of ['rock','qibli','chain','iron','cotton','ashrafiyya','qaytbay','northwest','northeast']){
+  for(const id of ['rock','qibli','chain','iron','ashrafiyya','qaytbay','northwest','northeast']){
     assert.ok(interior(anchor(id),court.outline),id)
   }
   let long=0,fragments=0
@@ -203,7 +203,7 @@ test('Meshes restore the drawing state and stay deterministic, finite and within
 
 // Intersect vertical rays with the actual triangles. A dark panel drawn on
 // top of a solid roof would fail the daylight checks.
-function highest(mesh,x,z) {
+function highest(mesh,x,z,below=Infinity) {
   const {vertices:v,indices:i}=mesh
   let y=-Infinity
   for(let j=0;j<i.length;j+=3){
@@ -212,7 +212,10 @@ function highest(mesh,x,z) {
     const d=ux*vz-uz*vx
     if(Math.abs(d)<1e-9)continue
     const A=((x-v[a])*vz-(z-v[a+2])*vx)/d,B=((z-v[a+2])*ux-(x-v[a])*uz)/d
-    if(A>=-1e-6&&B>=-1e-6&&A+B<=1.000001)y=Math.max(y,v[a+1]+A*(v[b+1]-v[a+1])+B*(v[c+1]-v[a+1]))
+    if(A>=-1e-6&&B>=-1e-6&&A+B<=1.000001){
+      const h=v[a+1]+A*(v[b+1]-v[a+1])+B*(v[c+1]-v[a+1])
+      if(h<=below)y=Math.max(y,h)
+    }
   }
   return y
 }
@@ -292,12 +295,52 @@ test('The medieval crossing stays over the church and the valley roads stop outs
   }
 })
 
+test('The Cotton Gate has two ten-step flights, side returns and four steps up from al-Wad',()=>{
+  const gate=anchor('cotton'),[court]=p.pads
+  assert.ok(dist(gate,[307.1,-110.54])<.1)
+  const at=(x,z)=>[gate[0]-x*Math.sin(.106)+z*Math.cos(.106),gate[1]-x*Math.cos(.106)-z*Math.sin(.106)]
+  assert.ok(!interior(gate,court.outline)&&interior(at(0,8),court.outline))
+  const support=p.pads.find(q=>interior(gate,q.outline))
+  assert.equal(support.altitude,736.67)
+  const hall=local(cotton)
+  // Vertical rays stop below the vault. Probe the actual mesh on both
+  // sides of the passage as well as down its axis.
+  const check=(x,z,expected)=>{
+    const ground=expected-support.altitude
+    assert.ok(Math.abs(highest(hall,x,z,ground+1.7)-ground)<.003,'paving at '+x+', '+z)
+  }
+  for(const x of [-2.1,0,2.1]){
+    for(let i=0;i<4;i++)check(x,-98.14+(i+.5)*.36,732.92+.18*(i+1))
+    check(x,-95,733.64)
+    for(let i=0;i<65;i++){
+      const t=i/65
+      check(x,-94.2+79.35*t,733.64+1.26*t)
+    }
+    for(let i=0;i<10;i++){
+      check(x,-14.85+(i+.5)*.48,734.9+.205*(i+1))
+      check(x,1.21+(i+.5)*.44,736.95+.205*(i+1))
+    }
+    check(x,-9,736.95)
+    check(x,.52,736.95)
+    check(x,8,739.048)
+  }
+  for(const side of [-1,1])for(let i=0;i<10;i++){
+    check(side*(3.845+(i+.5)*.385),1.12,736.95+.205*(i+1))
+  }
+  const road=p.routes.find(q=>q.name==='Al-Wad'),west=p.routes.find(q=>q.name==='The cotton passage')
+  assert.ok(road.points.some(point=>dist(point,west.points[0])<.01))
+  assert.ok(dist(west.points[0],[206.4,-99.8])<.2)
+  assert.equal(p.pads.find(q=>interior(west.points[0],q.outline)).altitude,732.92)
+  assert.ok(dist(west.points[1],at(0,-98.14))<.31)
+  assert.deepEqual(west.points.at(-1),p.routes.find(q=>q.name==='From Bab al-Qattanin').points[0])
+})
+
 test('The thirty roof lights, the open Anastasis cone and raised court are physical geometry',()=>{
   const hall=local(cotton)
   for(let i=0;i<30;i++){
-    const z=-4-3*i
-    assert.ok(highest(hall,.05,z)<.25,'roof light '+i)
-    assert.ok(highest(hall,.05,z-.876)>7.1,'vault '+i)
+    const z=-14.85-(i+.5)*79.35/30,ground=734.9-(i+.5)*1.26/30-736.67
+    assert.ok(Math.abs(highest(hall,.05,z)-ground)<.003,'roof light '+i)
+    assert.ok(highest(hall,.05,z-.816)>ground+7.1,'vault '+i)
   }
   const church=local(sepulchre)
   assert.ok(highest(church,-16.43,-.42)<22.5)

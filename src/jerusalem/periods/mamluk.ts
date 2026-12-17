@@ -1,5 +1,5 @@
 import {ll,type Period} from '../period.ts'
-import {crossing,pick,site} from './mamluk/survey.ts'
+import {cottonFooting,cottonGate,cottonTurn,crossing,pick,site} from './mamluk/survey.ts'
 import {pi} from './mamluk/stone.ts'
 import {ashrafiyya,sabil} from './mamluk/qaytbay.ts'
 import {upperCourt} from './mamluk/rock.ts'
@@ -32,8 +32,9 @@ const city:Period={
       'The striped porch belongs to Qaytbay’s school of 1482. Above it a lost upper hall looks into the court through three arches. The timber roof and lantern are inferred.',pi/2+.17),
     site('qaytbay','Sabil of Qaytbay',pick(1853,2050),4.2,27,1.08,sabil,
       'The inscription runs around all four faces. Three grilled windows and an eastern door sit beneath a carved stone dome. The square Naranj basin lies nearby.',.17),
-    site('cotton','Cotton Hall · Suq al-Qattanin',pick(1805,1975),10,43,1.29,cotton,
-      'Five tiers of stone cells rise above the doorway. Behind it, thirty openings light the covered street that runs west to al-Wad. An inscription dates the renewal to 1336–37.',pi/2+.146),
+    Object.assign(site('cotton','Cotton Hall · Suq al-Qattanin',cottonGate,10,40,1.29,cotton,
+      'From the court, ten steps lead down to the striped gate. A second flight reaches the covered street, lit by thirty roof openings. The step heights and the gentle slope to al-Wad are estimates.',cottonTurn),
+      {footing:cottonFooting}),
     site('qibli','Al-Aqsa · southern hall',pick(2006,2269),30,143,-2.62,qibli,
       'Seven porch arches lead to seven doors. The high timber roof and the two adjoining aisles were covered in lead. The four outer aisles had masonry vaults.',.143),
     site('western-court','West court and Tower of David',pick(916,2300),40,154,2.426,westCourt,
