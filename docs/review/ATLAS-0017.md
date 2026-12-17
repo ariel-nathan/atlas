@@ -27,6 +27,8 @@ The new `clocktower-mamilla` stop in `mamilla.ts` replaces the draped outline. [
 
 The [labelled photograph and Baedeker plate, figs. 5–6](https://www.zobbel.de/mepb/MEP-Bulletin_016.pdf#page=11) and [surviving frontage](https://www.openstreetmap.org/way/290812336) place the Grand New Hotel at (−278, 20), west of the adjoining lane. The five bays, cut corner and paired columns frame an open passage. Wilson’s 2,537 and 2,540 ft marks guide the uphill approach. Heights and rear wings are estimated. The street grade blends back into modern terrain, which is several metres higher farther north.
 
+The [1900–1907 gate view, matpc.06539](https://www.loc.gov/resource/matpc.06539/) shows two awnings at the hotel. [Bruining and Zywietz, p. 14](https://www.zobbel.de/mepb/MEP-Bulletin_016.pdf#page=14) identify it as the source of fig. 5. I used the [separate close-up, matpc.15155, approximately 1920–1933](https://www.loc.gov/pictures/item/2019705935/) to check the paired columns and shop openings. Showing shades over all four shop bays in 1912 is an inference.
+
 ## Implementation and tests
 
 The module `src/jerusalem/periods/clocktower.ts` and its sibling directory supply 33 original MeshBuilder sites, 139 zones, 197 traces, 108 additional footprints and eight grading polygons. A central pad and a local ground profile support the pool and the slope toward the dome. The origin is 35.231° E, 31.777° N, with coordinates in east and south metres. No external assets, additional runtime packages or shared module changes are included. Research images were references only.
