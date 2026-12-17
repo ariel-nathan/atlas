@@ -1,0 +1,8 @@
+{
+  "id": "CORE-GAZETTEER",
+  "owner": "gazetteer",
+  "branch": "core/gazetteer",
+  "brief": "docs/research/core-gazetteer.md",
+  "title": "A georeferenced metropolitan index",
+  "focus": "Source public, culturally significant metropolitan place names and positions for camera navigation, with local Hebrew and Arabic names and dated references."
+}
