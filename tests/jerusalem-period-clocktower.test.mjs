@@ -270,7 +270,8 @@ test('each landmark builds repeatable indexed surfaces with stone, a skirt and b
     if(['station','shed','assembly','khan','houses'].includes(l.id.slice(11)))terminal+=n
     bytes+=v.byteLength+f.byteLength
   }
-  assert.ok(count-terminal<300000&&terminal<55000)
+  const north=['damascus','shurbaji','paulus','lot'].reduce((n,id)=>n+mesh(site(id)).vertices.length/stride,0)
+  assert.ok(count-terminal-north<300000&&terminal<55000&&north<46000)
   t.diagnostic(scene.landmarks.length+' landmarks, '+count+' vertices, '+triangles+' triangles, '+bytes+' bytes')
 })
 
@@ -529,4 +530,116 @@ test('the five front bays span an open passage in the Grand New Hotel',()=>{
     const pad=scene.pads.find(p=>contains([a,b],p.outline))
     assert.ok(Math.abs(pad.altitude-feet*.3048)<.02)
   }
+})
+
+test('the recessed façade and both turns at Bab al-Amud match the historical street axes',()=>{
+  const gate=site('damascus'),[x,z]=anchor(gate),v=mesh(gate).vertices
+  const c=Math.cos(.73),s=Math.sin(.73)
+  const local=([x,z])=>[c*(x+61.6)-s*(z+517),s*(x+61.6)+c*(z+517)]
+  const at=(u,w)=>[-61.6+c*u+s*w,-517-s*u+c*w]
+  const outer=route('Apron below the Nablus road'),passage=route('Damascus Gate passage'),city=route('Inside Bab al-Amud')
+  assert.deepEqual(outer.points.at(-1),passage.points[0])
+  assert.deepEqual(city.points[0],passage.points.at(-1))
+  for(const name of ['Valley street','Damascus Gate to the bazaars'])assert.deepEqual(city.points.at(-1),route(name).points[0])
+  for(const [i,[u,w]] of [[0,0],[0,3.33],[2.8,3.31],[2.95,11.2]].entries()){
+    const [a,b]=local(passage.points[i+1])
+    assert.ok(Math.hypot(a-u,b-w)<.09)
+  }
+  // Test the full width, including the caps, at both portal levels and
+  // throughout the stepped drop. A line straight ahead hits the far wall.
+  for(const [t,lo,hi] of [[outer,.08,2.6],[passage,-2.56,3.45],[city,-8.74,2.37]]){
+    for(let y=lo;y<=hi;y+=.33)assert.ok(clearance('damascus',[t],y)>Math.hypot(t.width/2,.4),t.name+' at '+y)
+  }
+  assert.equal(clearance('damascus',[{points:[at(0,-1),at(0,8)]}],1.6),0)
+  const corners=new Set()
+  let limestone=0,crest=-Infinity
+  for(let i=0;i<v.length;i+=stride){
+    const [u,w]=local([x+v[i],z+v[i+2]])
+    crest=Math.max(crest,v[i+1])
+    if(v[i+9]===14&&Math.abs(v[i+1]-16.49)<.003){
+      const d=-(u<0?6.15:6.27)*Math.cos(Math.PI/9)
+      if(Math.abs(Math.abs(u)-20.925)<.01&&Math.abs(w-d)<.01)corners.add(Math.sign(u))
+      if(Math.abs(Math.abs(u)-9.975)<.01&&Math.abs(w)<.01)corners.add(2*Math.sign(u))
+    }
+    if(v[i+9]===14&&Math.abs(v[i+6]*255-200)<2&&Math.abs(v[i+8]*255-155)<3)limestone++
+  }
+  assert.equal(corners.size,4)
+  assert.ok(crest>18.65&&crest<19.2&&limestone>150)
+  const pad=scene.pads.find(q=>q.altitude===754.02)
+  for(const p of [[x,z],...passage.points.slice(0,4)])assert.ok(contains(p,pad.outline))
+  assert.ok(Math.abs(pad.altitude-2473.3*.3048)<.18)
+  const cornersOfRoad=['The street of hospitals','Nablus Road','From the hotels along the northern wall']
+  for(const name of cornersOfRoad)assert.ok(route(name).points.some(p=>p.every((a,i)=>a===outer.points[0][i])))
+})
+
+test('the surveyed depression descends along al-Wad to the Cotton Market',()=>{
+  const g=scene.grade(()=>9)
+  const grades=[[-17,-457,2442.1],[39,-396,2429],[50.5,-382,2427],[63,-367,2424],
+    [93,-332,2418],[120,-300,2413],[134,-286,2412],[180,-227,2407],
+    [197,-156,2402],[203.5,-115,2400],[207.5,-89,2399]]
+  for(const [x,z,feet] of grades){
+    const h=feet*.3048+1.26*(z+457)/368
+    const p=scene.pads.find(q=>contains([x,z],q.outline))
+    assert.ok(Math.abs((p?.altitude??g(x,z)+750)-h)<.035,[x,z].join())
+  }
+  assert.ok(Math.abs(g(-101,-615)+750-2491*.3048)<.02)
+  assert.ok(Math.abs(g(-93,-574)+750-2481*.3048)<.02)
+  for(const p of [[-327.4,41.2],[-617,1059],[407,-113],[-983,-109]])assert.equal(g(...p),9)
+  const street=route('Valley street').points
+  let previous=Infinity
+  for(let i=1;i<street.length;i++){
+    const [x,z]=street[i-1],[u,w]=street[i]
+    for(let k=0;k<10;k++){
+      const a=x+(u-x)*k/10,b=z+(w-z)*k/10
+      if(b< -440||b> -89)continue
+      const h=g(a,b)
+      assert.ok(h<=previous+.013&&h>previous-1||previous===Infinity,[a,b].join())
+      previous=h
+    }
+  }
+  for(const road of ['Bab al-Nazir','Iron Gate lane','Cotton merchants']){
+    const [a,b]=route(road).points[0]
+    assert.ok(street.some(([x,z])=>a===x&&b===z),road)
+  }
+  const fountain=anchor(site('shurbaji'))
+  assert.ok(Math.hypot(fountain[0]+19.4,fountain[1]+449.2)<.05)
+  for(const name of ['Inside Bab al-Amud','Damascus Gate to the bazaars','Valley street']){
+    const t=route(name)
+    for(const y of [.09,.61,1.7,2.4])assert.ok(clearance('shurbaji',[t],y)>Math.hypot(t.width/2,.4),name)
+  }
+})
+
+test('the approach west of the hotel rises gradually to the 2544 ft point',()=>{
+  const [a,b]=route('Upper Christian Quarter').points.slice(0,2)
+  const yAt=p=>scene.pads.find(q=>contains(p,q.outline))?.altitude
+  let previous=770.58
+  for(const z of [17.5,15,12.5,10,7.5,5,2.5,0,-2.5,-7]){
+    const x=z>=4?a[0]+(b[0]-a[0])*(z-a[1])/(b[1]-a[1]):-311+(z-4)*15/16
+    const h=yAt([x,z])
+    assert.ok(h>previous&&h-previous<.65,JSON.stringify([x,z,h]))
+    previous=h
+  }
+  assert.ok(Math.abs(yAt([-314.5,-7])-2544*.3048)<.02)
+  assert.equal(yAt([-327.4,41.2]),770.58)
+  assert.equal(yAt([-278,20]),770.58)
+})
+test('the completed hospice wing and the row of tiled shops stand off both roads',()=>{
+  for(const [id,x,z] of [['paulus',-62.1,-632.8],['lot',-57.8,-580.4]]){
+    const p=site(id),[u,w]=anchor(p)
+    assert.ok(Math.hypot(x-u,z-w)<.01)
+    assert.ok(scene.pads.some(t=>contains([u,w],t.outline)))
+    for(const name of ['From the hotels along the northern wall','Nablus Road','The street of hospitals','Apron below the Nablus road']){
+      const t=route(name)
+      for(const y of [-1,.07,1.7,2.8])assert.ok(clearance(id,[t],y)>Math.hypot(t.width/2,.4),name)
+    }
+  }
+  const v=mesh(site('paulus')).vertices
+  const c=Math.cos(.395),s=Math.sin(.395)
+  let a=Infinity,b=-Infinity
+  for(let i=0;i<v.length;i+=stride)if(Math.abs(v[i+1]-14.29)<.005&&v[i+9]===14){
+    const x=v[i]*c-v[i+2]*s
+    a=Math.min(x,a)
+    b=Math.max(x,b)
+  }
+  assert.ok(Math.abs(b-a-52.4)<.03)
 })
