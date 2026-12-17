@@ -192,13 +192,13 @@ function synagogue(m:M,high:boolean){
 }
 
 export const oldCity=[
-  at('sepulchre','Church of the Holy Sepulchre',-118,-160,30,116,.13,
+  at('sepulchre','Church of the Holy Sepulchre',-122,-165,30,116,.13,
     'Two arches face the forecourt. One is closed. The western dome has a small glazed opening above its lead roof.',holy),
-  at('redeemer','Church of the Redeemer',-42,-86,20,133,-1.13,
+  at('redeemer','Church of the Redeemer',-42,-99,20,133,-1.13,
     'The tall Lutheran belfry beside the Muristan opened with the church in 1898. Two tiers of arcades rise over the roofs.',redeemer),
-  at('hurva','Hurva Synagogue',33,211,15,78,-.56,
+  at('hurva','Hurva Synagogue',36,186,15,78,-.56,
     'The large dome of the 1864 synagogue stood west of Tiferet Yisrael. The roof finish is inferred.',m=>synagogue(m,false)),
-  at('tiferet','Tiferet Yisrael Synagogue',127,181,14,79,.61,
+  at('tiferet','Tiferet Yisrael Synagogue',125,180,14,79,.61,
     'The 1872 synagogue rises in stages to the dome seen in the 1914 roofscape. The window tracery and proportions are approximate.',m=>synagogue(m,true))
 ]
 
@@ -242,7 +242,7 @@ function muristan(m:M){
 }
 
 function damascus(m:M){
-  m.push(0,0,0,pi+.61)
+  m.push(0,0,0,pi+.728)
   stone(m,0,0,8.09,13.53,17.84,8.07,honey)
   for(const s of sides){
     stone(m,s*6.05,0,-3.77,9,6.04,8.07,honey)
@@ -277,9 +277,9 @@ function damascus(m:M){
 }
 
 oldCity.push(
-  at('muristan','Muristan fountain',-112,-70,22,57,-.19,
+  at('muristan','Muristan fountain',-101,-53,22,57,-.19,
     'The new square and its fountain date to the 1903 market. Only the inner shop fronts are drawn individually.',muristan),
-  at('damascus','Damascus Gate',-47,-514,18,66,-2.68,
+  at('damascus','Damascus Gate',-59,-514,18,68,-2.56,
     'Four roads meet on the open ground outside Bab al-Amud. The streets inside divide toward the central lanes and the valley.',damascus)
 )
 
@@ -288,7 +288,7 @@ oldCity.push(
 function neighborhoodGate(yaw:number,span:number,h:number,form:'new'|'flower'|'lions'|'zion'|'dung'){
   return (m:M)=>{
     m.push(0,0,0,yaw)
-    const depth=form==='new' ? 3.2 : 5.76
+    const depth=form==='dung' ? 2.62 : form==='new' ? 3.2 : 5.76
     const spring=form==='dung' ? 2.52 : 3.54
     const top=spring+span*.76
     const width=12.65
@@ -306,10 +306,20 @@ function neighborhoodGate(yaw:number,span:number,h:number,form:'new'|'flower'|'l
       m.box(i*2.55,h+.81,front-.38,1.19,.22,.73,bone)
     }
     if(form==='dung'){
-      // Outer mass in Khalil Ra‘d’s photographs, before the later enlargements.
-      stone(m,-2.92,4.68,-4,9.72,2.78,3.8,buff)
-      stone(m,-.78,6.08,-4,9.72,6.94,1.72,buff)
-      m.box(-.78,9.72,5.02,7.24,.35,4.12,lime)
+      // The 1936 street plan shows an opening in the west face of this
+      // projecting stone porch. Keep a continuous elbow under the vaulted roof.
+      stone(m,2.47,3.33,-4,8.3,1.32,4.16,buff)
+      stone(m,0,5.05,-4,8.3,6.26,1.18,buff)
+      stone(m,0,3.1,4.27,8.31,6.22,4.2,honey)
+      // Shadow inside both returns, without closing the corner between them.
+      stone(m,1.81,2.82,-.32,4.21,.078,3.08,0x79654d)
+      stone(m,-.26,4.43,-.32,4.21,4.22,.085,0x826e55)
+      m.push(-2.57,0,2.89,-pi/2)
+      arcade(m,1,3.02,-2.16,2.44,4.35,1.21,.75,1.16,true,buff,10)
+      m.box(0,4.57,.62,1.51,.54,.19,lime)
+      m.pop()
+      m.box(0,8.32,3.37,6.56,.32,4.91,lime)
+      m.box(0,8.56,3.37,6.26,.16,4.52,honey)
     }else if(form==='new'){
       m.box(0,top+.59,front+.05,3.32,.88,.25,buff)
       m.box(0,top+.59,front+.2,3.01,.59,.08,bone)
@@ -355,16 +365,16 @@ function goldenGate(m:M){
 }
 
 oldCity.push(
-  at('new','New Gate',-447,-256,8,53,-2.55,
+  at('new','New Gate',-456,-256,8,53,-2.55,
     'A late Ottoman arch breaks the northwestern wall across from the pilgrims’ hostels.',neighborhoodGate(pi+.49,4.6,10.99,'new')),
-  at('flower','Herod’s Gate',262,-666,8,54,-2.6,
+  at('flower','Herod’s Gate',254,-661,8,54,-2.6,
     'A short street climbs to this small gate near the gardens along the north wall.',neighborhoodGate(pi+.24,3.46,11.77,'flower')),
-  at('lions','St Stephen’s Gate',562,-425,8,54,1.18,
+  at('lions','St Stephen’s Gate',561,-426,8,54,1.18,
     'Two pairs of reliefs flank the arch. The road leads down to Gethsemane.',neighborhoodGate(pi/2-.07,4.31,12.81,'lions')),
-  at('zion','Zion Gate',-141,459,8,58,.34,
+  at('zion','Zion Gate',-129,459.5,8,58,.34,
     'The southern lane continues outside the wall onto Mount Zion. Only the outward elevation is suggested.',neighborhoodGate(.024,3.96,12.13,'zion')),
-  at('dung','Dung Gate',274,253,8,54,1.38,
-    'Photographs show a small projecting gatehouse here before the passage was widened.',neighborhoodGate(.46,2.09,10.37,'dung')),
-  at('golden','Golden Gate',579,-202,12,61,1.29,
+  at('dung','Dung Gate',301,240,8,42,-1.19,
+    'A narrow west arch led around a corner under the outer porch. The maps and photographs predate the later widening.',neighborhoodGate(.17,2.09,10.37,'dung')),
+  at('golden','Golden Gate',581,-217,12,61,1.29,
     'Two filled arches face the valley. The paired openings and the raised corner piers follow the 1912 guide.',goldenGate)
 )

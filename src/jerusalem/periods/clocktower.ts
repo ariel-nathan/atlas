@@ -12,7 +12,7 @@ const clocktower:Period={
   style:'late-ottoman',
   name:'Jerusalem under the clock',
   summary:'A four-faced clock rises over Jaffa Gate. Close streets inside the walls give way to new quarters along Jaffa Road and a railway terminus south of the valley.',
-  evidence:'The 1905 Schick map, a 1912 guide and period photographs establish the main outlines. The small houses, roof colours, gardens and outer lanes are estimates.',
+  evidence:'The 1905 map, 1912 guide and photographs establish the main outlines. Surveys of 1865 and 1945 help locate surviving landmarks. The ordinary houses and outer lanes are estimates.',
   changes:[
     'Carriages have a separate opening beside Jaffa Gate.',
     'A line of new neighborhoods follows Jaffa Road northwest.',
@@ -22,7 +22,7 @@ const clocktower:Period={
   zones,buildings,routes,
   pads:[
     {outline:enclosure,altitude:739},
-    {outline:[[-636,1080],[-581,1077],[-569,1195],[-628,1197]],altitude:747}
+    {outline:[[-641,1067],[-584,1065],[-576,1189],[-634,1191]],altitude:747}
   ]
 }
 

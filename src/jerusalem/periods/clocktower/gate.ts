@@ -121,7 +121,9 @@ function lantern(m:M,x:number,z:number){
 }
 
 function jaffa(m:M){
-  // North porch, east exit and the separate road on the south.
+  // The control is the outer arch. The tower centre and the turn into the
+  // city are about six metres further along the diagonal street.
+  m.push(4.15,0,4.15,pi/4)
   stone(m,-4.6,0,-2.9,10.39,3.2,11.8,ashlar)
   // The sunlit jambs frame a shadowed return. Keep the L-shaped arch open in both directions.
   stone(m,.49,3.24,-1.4,7.29,6.88,.08,0x8b765d)
@@ -175,11 +177,12 @@ function jaffa(m:M){
   m.box(0,2.68,.73,8.3,.13,4.6,0x966c48,0,.14)
   for(let i=-1;i<=1;i++)panel(m,i*2.54,0,1.52,2.11,2.3,ebony)
   m.pop()
-  m.push(-16,0,19)
+  m.pop()
+  m.push(3,0,30.8)
   sabil(m)
   m.pop()
   // A narrow timber frontage along the north-west approach.
-  m.push(-11,0,-27,-.86)
+  m.push(-26.6,0,-30.8,-.76)
   body(m,0,0,7.02,18,7.4,lime)
   for(let k=-2;k<=2;k++){
     windowBay(m,k*3.44,.02,3.76,2.47,2.19,.97,.14,cedar)
@@ -192,8 +195,8 @@ function jaffa(m:M){
   for(let i=-18;i<=18;i++)m.box(i*.494,4.19,4.91,.046,.81,.046,iron)
   hip(m,0,0,7.23,18.63,8,1.9,red)
   m.pop()
-  lantern(m,-15,-11)
-  lantern(m,15,6.75)
+  lantern(m,-17.5,-4.3)
+  lantern(m,18,-.8)
 }
 
 function shopBlock(m:M,w:number,d:number,bays:number){
@@ -245,12 +248,12 @@ function hotel(m:M){
   m.push(0,0,0,.073)
   shopBlock(m,28,15,8)
   m.pop()
-  m.push(10,0,-15.8,.073)
+  m.push(6,0,-15.8,.073)
   body(m,0,0,10.9,12,19,honey)
   m.pop()
   // Shorter frontage beyond the galleries in the photograph looking back to the clock.
-  m.push(-21,0,-.52,-.21)
-  body(m,0,0,7.28,10.31,7.8,honey)
+  m.push(-31,0,5.51,.108)
+  body(m,0,0,7.28,15.93,7.8,honey)
   facades(m,10.31,7.8,(width,i)=>{
     if(i===1||i===2)return
     for(const k of [-1,0,1]){
@@ -262,7 +265,7 @@ function hotel(m:M){
     }
     m.box(0,3.44,.51,width+.63,.2,1.4,buff)
   })
-  hip(m,0,0,7.46,11.38,8.85,1.48,0x8b7963,.41)
+  hip(m,0,0,7.46,16.84,8.85,1.48,0x8b7963,.41)
   m.pop()
   lantern(m,-13,9)
   lantern(m,14,9)
@@ -290,17 +293,21 @@ function court(m:M){
     })
     m.pop()
   }
-  wing(-28,-34,23,16,11)
-  wing(-8,-34,22,10,9)
-  wing(13,-30,23,21,14)
-  wing(14,-30,15,14,18)
-  wing(29,-10,11,39,10,.27)
-  wing(22,16,22,20,10,.28)
-  wing(4,32,30,10,8,.51)
-  wing(-20,33,26,14,9,-.27)
-  wing(-34,8,12,41,10,-.08)
-  wing(-38,-17,15,18,9)
-  m.push(-16,0,29)
+  // Broad masses and the inner court after Wilson and the 1936 street sheet.
+  wing(-27,-36,16,14,11,-.51)
+  wing(-21,-27,13,15,10,.55)
+  wing(4,-47,51,10,10,.43)
+  wing(35,-44,20,21,14,.4)
+  wing(35,-44,15,14,18,.4)
+  wing(42,-18,11,37,10,.02)
+  wing(31,8,17,27,10,.27)
+  wing(19,25,15,14,9,.19)
+  wing(0,27,27,10,8,-.12)
+  wing(-15,38,13,19,11)
+  wing(-27,43,20,10,8,-.07)
+  wing(-34,15,10,52,10,.09)
+  wing(-29,-14,14,13,10)
+  m.push(-14,0,35)
   m.cylinder(0,14.1,0,1.68,2.03,12.8,12,honey)
   m.cylinder(0,20.55,0,2.52,1.68,1.49,12,bone)
   m.cylinder(0,21.6,0,2.52,2.52,.85,12,ashlar)
@@ -311,10 +318,10 @@ function court(m:M){
 }
 
 export const gates=[
-  at('jaffa','Jaffa Gate and the four dials',-313,52,15,69,-2.26,
+  at('jaffa','Jaffa Gate and the four dials',-327.4,41.2,15,74,-1.98,
     'The clock stands on the gate. Below it, a separate road beside the arched passage passes a domed fountain. Tower dates differ by a year, 1907 or 1908.',jaffa),
-  at('hotel','Grand New Hotel frontage',-259,46,19,64,-.77,
+  at('hotel','Grand New Hotel frontage',-249,15,22,78,-.62,
     'An arcaded ground floor, fabric shades and projecting iron balconies face David Street. The exact shop widths are inferred.',hotel),
-  at('court','Courtyard by the west gate',-291,121,45,171,-.98,
+  at('court','Courtyard by the west gate',-278,103,48,179,-.98,
     'The old masonry and a slender minaret rise south of the approach. The outline simplifies the different building phases.',court)
 ]
