@@ -826,5 +826,34 @@
     },
     "status": "claimed",
     "claimedAt": "2026-12-17T05:24:49.400Z"
+  },
+  {
+    "issue": {
+      "id": "ATLAS-0027",
+      "owner": "constantine",
+      "branch": "history/jerusalem-constantine",
+      "brief": "docs/research/jerusalem-constantine.md",
+      "place": "Jerusalem · The fourth-century city",
+      "period": "Circa 350 CE",
+      "from": "0350-01-01",
+      "until": "0351-01-01",
+      "bounds": [
+        [
+          35.146,
+          31.705,
+          35.316,
+          31.849
+        ]
+      ],
+      "focus": "Study Aelia and the changing urban fabric by 350 CE. Reconstruct the first Holy Sepulchre complex, surviving Roman street patterns, early Christian foundations outside the city and the eastern precinct with explicit uncertainty. Exclude later Byzantine works.",
+      "criteria": [
+        "One original Jerusalem reconstruction anchored in a dated archaeological or survey horizon. Map the extent of settlement and surrounding land, streets and public architecture in metres.",
+        "No demographic modeling, people, economics, weapons or operational security details. A model represents the fabric of a place.",
+        "Provide thorough primary and scholarly research, precise source locators, chronological comparisons, a geographic control table, explicit uncertainty, original code and tests, attribution and a pull request.",
+        "Use only the project’s native geometry writer and period schema. Keep historical assumptions visible."
+      ]
+    },
+    "status": "claimed",
+    "claimedAt": "2026-12-17T05:24:51.038Z"
   }
 ]
