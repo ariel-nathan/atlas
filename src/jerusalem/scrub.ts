@@ -2,6 +2,7 @@ import {clamp} from '../math'
 import {date,match,primary,title,type Reading} from './story'
 import type {Reader} from './reader'
 import {glyph} from './controls'
+import {timelineLayout} from './timeline'
 
 export function bindScrubber(root:HTMLElement,reader:Reader,visit:(index:number)=>void,modified:()=>void){
   const get=<T extends HTMLElement=HTMLElement>(s:string)=>root.querySelector<T>(s)!
@@ -40,9 +41,28 @@ export function bindScrubber(root:HTMLElement,reader:Reader,visit:(index:number)
     if(active()>=last)play(false)
     else visit(active()+1)
   }
+  let railWidth=0,selected=0,paired=-1
+  function layout(){
+    if(railWidth<=0)return
+    const {labels,stacked,compact,tiny}=timelineLayout(ticks.length,railWidth,selected,paired)
+    track.classList.toggle('stacked',stacked)
+    track.classList.toggle('compact',compact)
+    track.classList.toggle('tiny',tiny)
+    ticks.forEach((tick,k)=>{
+      tick.querySelector('span')!.hidden=labels[k]<0
+      tick.classList.toggle('above',labels[k]===1)
+    })
+  }
+  new ResizeObserver(([rect])=>{
+    railWidth=rect.contentRect.width
+    layout()
+  }).observe(rail)
   function picture(r:Reading){
     const i=pos(r)
     const other=r.active?r.left:r.right
+    selected=i
+    paired=other?list.indexOf(match(list,other)):-1
+    layout()
     played.style.width=100*i/last+'%'
     track.setAttribute('aria-valuenow',String(i))
     track.setAttribute('aria-valuetext',title(primary(r)))

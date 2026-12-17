@@ -1,13 +1,13 @@
 import {escape as e,glyph,link} from './controls'
 import {available,chapterOf,guideDates,type Guide} from './journeys'
-import {date,type Entry} from './story'
+import {date,type Entry,type Reading,primary} from './story'
 import type {Trail} from './locations'
 import {unproject} from './projection'
 import type {Navigator} from './navigator'
 
-export type Panel='stories'|'chapter'|'notes'|'settings'|'places'|'help'|'place'
+export type Panel='dates'|'stories'|'chapter'|'notes'|'settings'|'places'|'help'|'place'
 export const heading:Record<Panel,string>={
-  stories:'Jerusalem through time',chapter:'Place story',notes:'Historical notes',settings:'Light and camera',places:'Explore Jerusalem',help:'Using Atlas',place:'Place notes'
+  dates:'Choose a date',stories:'Jerusalem through time',chapter:'Place story',notes:'Historical notes',settings:'Light and camera',places:'Explore Jerusalem',help:'Using Atlas',place:'Place notes'
 }
 const brief=(owner:string,label='Read the research brief')=>link('/survey/jerusalem/library/'+owner+'.html',label)
 
@@ -31,6 +31,20 @@ function plateNotes(page:Entry,sheet:Sheet,map:boolean){
     <p>${e(wide.accuracy)}</p><p>${link(wide.source,'Outer sheets')}　${link('/survey/jerusalem/archive/'+page.year+'-wide.json','Registration')}</p>`:''}
     <p>${brief('atlas'+page.year,'How the maps were aligned')}</p>`
 }
+export function dateList(list:Entry[],reading:Reading){
+  const active=primary(reading)
+  const other=reading.active?reading.left:reading.right
+  const rows=list.map(({year,name,plate})=>{
+    const selected=year===active.year
+    const pair=year===other?.year
+    const label=plate?'<span title="Historical map available">'+glyph('sheet',14)+'</span>':''
+    return `<button data-pick="${year}" class="j-date-item"${selected?' aria-current="date"':''}>
+      <time>${date(year)}</time><span>${e(name)}</span>${pair?glyph('compare',15):label}</button>`
+  })
+  const hint=reading.right?'Change the '+(reading.active?'right':'left')+' side. The camera stays in place.':'Move through time at the same location.'
+  return `<p class="j-date-help">${hint}</p><div class="j-date-list">${rows.join('')}</div>`
+}
+
 export function placeNotes(trail:Trail,page:Entry,story?:string){
   const {here,chosen,entries}=trail
   const site=(here??chosen).site
@@ -98,6 +112,7 @@ export const usage=`<div class="j-keys">
   </div>
   <p>Drag the timeline to visit a dated reconstruction. The stops are evenly spaced for navigation. The years between them have no separate model.</p>
   <p>Find a place using a current or historical name. The linked dates in its notes keep the camera fixed. Dates without a separate site model show a location reference only.</p>
+  <p>Select the year or press <kbd>Y</kbd> to see every date. Each dot marks a reconstruction. Spacing follows the sequence of views, so the years between dots vary.</p>
   <p>In Compare, select either date at the top, then change it on the timeline. Drag the divider across a street. Both sides share one camera.</p>
   <p>On touchscreens, drag to pan and pinch to zoom. Use the sun button for tilt and bearing.</p>
   <h3>About the map</h3>

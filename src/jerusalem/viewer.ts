@@ -1,7 +1,7 @@
 import {clamp,project} from '../math'
 import {interfaceHTML,escape,glyph} from './controls'
 import {available,chapterOf,shows,viewpoint,type Guide} from './journeys'
-import {chapterNotes,storyList,coordinates,heading,lightPanel,notes,placeNotes,usage,type Panel} from './notes'
+import {dateList,chapterNotes,storyList,coordinates,heading,lightPanel,notes,placeNotes,usage,type Panel} from './notes'
 import {date,primary,compare,choose,frameFor,match,type Reading} from './story'
 import type {Reader} from './reader'
 import {locationIndex,type Labels,type SiteRef} from './locations'
@@ -140,11 +140,13 @@ export function viewer(camera:Navigator,reader:Reader,initial?:Destination,guide
     summarize()
   }
   function close(){
+    if(open==='dates'&&panel.contains(document.activeElement))action('dates').focus({preventScroll:true})
+    action('dates').setAttribute('aria-expanded','false')
     open=undefined
     panel.hidden=true
     locator?.dispose();locator=undefined
     body.replaceChildren()
-    for(const el of root.querySelectorAll('[data-action=places],[data-action=notes],[data-action=help],[data-action=settings],[data-action=stories]'))el.removeAttribute('aria-pressed')
+    for(const el of root.querySelectorAll('[data-action=dates],[data-action=places],[data-action=notes],[data-action=help],[data-action=settings],[data-action=stories]'))el.removeAttribute('aria-pressed')
     summarize()
   }
   function display(mode:Panel){
@@ -155,6 +157,7 @@ export function viewer(camera:Navigator,reader:Reader,initial?:Destination,guide
     get('.j-heading b').textContent=mode==='chapter'&&guide?guide.journey.place:heading[mode]
     for(const el of root.querySelectorAll('[data-action="'+mode+'"]'))el.setAttribute('aria-pressed','true')
     if(mode==='places')places()
+    else if(mode==='dates')body.innerHTML=dateList(list,state.selected)
     else if(mode==='settings')settings()
     else if(mode==='stories')body.innerHTML=storyList(list)
     else if(mode==='chapter'&&guide)body.innerHTML=chapterNotes(guide)
@@ -165,6 +168,12 @@ export function viewer(camera:Navigator,reader:Reader,initial?:Destination,guide
     }
     else body.innerHTML=usage
     body.scrollTop=0
+    if(mode==='dates'){
+      action('dates').setAttribute('aria-expanded','true')
+      const year=body.querySelector<HTMLButtonElement>('button[aria-current="date"]')
+      year?.scrollIntoView({block:'center'})
+      year?.focus({preventScroll:true})
+    }
   }
   function toggle(mode:Panel){if(open===mode)close();else display(mode)}
   function labelsFor(){
@@ -246,7 +255,7 @@ export function viewer(camera:Navigator,reader:Reader,initial?:Destination,guide
     scrub.refresh()
     summarize()
     if(open==='place'&&!mark)close()
-    else if(open==='places'||open==='notes'||open==='place')display(open)
+    else if(open==='places'||open==='notes'||open==='place'||open==='dates')display(open)
     labelsFor()
     address(!next||!camera.flight)
     return true
@@ -285,7 +294,7 @@ export function viewer(camera:Navigator,reader:Reader,initial?:Destination,guide
       case 'plan':planView();if(innerWidth<680)close();break
       case 'in':camera.zoom(.62);break
       case 'out':camera.zoom(1/.62);break
-      case 'places':case 'stories':case 'notes':case 'settings':case 'help':toggle(key);break
+      case 'dates':case 'places':case 'stories':case 'notes':case 'settings':case 'help':toggle(key);break
       case 'chapter':if(guide)toggle('chapter');else if(mark)toggle('place');break
       case 'chapter-back':case 'chapter-next':if(guide)jumpChapter(guide.journey.id,guide.index+(key==='chapter-next'?1:-1));break
       case 'reset-view':if(guide){fly(fit(viewpoint(guide)));if(innerWidth<=960)close()}break
@@ -315,6 +324,16 @@ export function viewer(camera:Navigator,reader:Reader,initial?:Destination,guide
       case 'labels':labels=!labels;labelsFor();break
     }
   }
+  body.addEventListener('keydown',e=>{
+    if(open!=='dates'||e.ctrlKey||e.altKey||e.metaKey)return
+    const items=[...body.querySelectorAll<HTMLButtonElement>('[data-pick]')]
+    const i=items.indexOf(e.target as HTMLButtonElement)
+    if(i<0)return
+    const next:Record<string,number>={ArrowUp:i-1,ArrowLeft:i-1,ArrowDown:i+1,ArrowRight:i+1,Home:0,End:items.length-1}
+    if(!Object.hasOwn(next,e.key))return
+    e.preventDefault();e.stopPropagation()
+    items[clamp(next[e.key],0,items.length-1)].focus()
+  })
   root.addEventListener('click',async e=>{
     const el=(e.target as HTMLElement).closest('button')
     if(!el)return
@@ -329,6 +348,15 @@ export function viewer(camera:Navigator,reader:Reader,initial?:Destination,guide
     }
     if(el.dataset.story){jumpChapter(el.dataset.story,0);return}
     if(el.dataset.mapPair){jumpChapter('maps',Number(el.dataset.mapPair)===1945?1:0);return}
+    if(el.dataset.pick){
+      const entry=list.find(p=>p.year===Number(el.dataset.pick))
+      if(!entry)return
+      close()
+      action('dates').focus({preventScroll:true})
+      scrub.play(false)
+      visit(list.indexOf(entry))
+      return
+    }
     if(el.dataset.visit){
       scrub.play(false)
       const i=list.findIndex(page=>page.year===Number(el.dataset.visit))
@@ -360,7 +388,7 @@ export function viewer(camera:Navigator,reader:Reader,initial?:Destination,guide
     if(e.target instanceof HTMLInputElement||e.target instanceof HTMLSelectElement)return
     if(key==='h'){root.hidden=!root.hidden;return}
     if(key==='['||key===']'){scrub.next(key==='['?-1:1);return}
-    const keys:Record<string,string>={t:'stories',c:'compare',l:'labels',g:'orbit',r:'home','+':'in','=':'in','-':'out','?':'help','/':'places'}
+    const keys:Record<string,string>={y:'dates',t:'stories',c:'compare',l:'labels',g:'orbit',r:'home','+':'in','=':'in','-':'out','?':'help','/':'places'}
     if(keys[key]){e.preventDefault();handle(keys[key])}
   })
   const scale=get('.j-scale'),scaleBar=get('.j-scale i'),scaleText=get('.j-scale span'),loc=get('.j-location')

@@ -55,7 +55,7 @@ export function interfaceHTML(list:Entry[]){
   </aside>
   <div class="j-names"></div>
   <button class="j-earth-pin" data-action="home" title="Fly to Jerusalem" aria-label="Fly to Jerusalem" hidden><span>Jerusalem</span><i></i></button>
-  <aside class="j-panel j-glass" hidden>
+  <aside class="j-panel j-glass" id="atlas-panel" hidden>
     <div class="j-heading"><b></b>${button('close','close','Close panel')}</div>
     <div class="j-body"></div>
   </aside>
@@ -81,7 +81,7 @@ export function interfaceHTML(list:Entry[]){
     </div>
     <section class="j-glass j-dates" aria-label="Jerusalem through time">
       <div class="j-context">
-        <button data-action="notes" title="Open historical notes"><strong></strong><span></span>${glyph('right',15)}</button>
+        <button data-action="dates" title="Choose a date (Y)" aria-controls="atlas-panel" aria-expanded="false"><strong></strong><span></span>${glyph('down',15)}</button>
         <div class="j-options">
           ${button('stories','stories','Explore a place through time','Stories')}
           ${button('paper','sheet','Show historical map','Survey map')}
