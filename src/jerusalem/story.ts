@@ -32,7 +32,7 @@ function passage(p:Period):Entry{
   const stops=p.landmarks.map(a=>{
     const [x,,z]=project(a.lon,a.lat)
     return {x,z,id:a.id,owner:p.id,area:p.name,name:a.name.split(' · ')[0],note:a.note,yaw:a.yaw,
-      range:a.range*1.16,pitch:.56,lift:Math.min(19,a.range*.12)}
+      range:a.range*(a.id==='byzantine-platform'?.37:1.16),pitch:.56,lift:a.id==='byzantine-platform'?2:Math.min(19,a.range*.12)}
   })
   return {...p,period:p,stops,plate:archive[p.year]}
 }

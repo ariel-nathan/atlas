@@ -1,3 +1,6 @@
+import {canopy} from './canopy'
+import {inFrame} from './visibility'
+import type {Grove} from './planting'
 import {Batch} from '../surface'
 import {MeshBuilder} from '../mesh'
 import {smooth} from '../math'
@@ -12,14 +15,6 @@ type Piece={mesh:Batch,paving:number,bytes:number,ready:number,recent:number}
 type Cell=CellInfo&{id:number;y:number;levels:Array<Piece|undefined>;loading:number}
 type RenderItem={part:Piece;code:number;casts:boolean}
 const sq=(x:number)=>x*x
-export function inFrame(v:View,x:number,y:number,z:number,r:number){
-  const m=v.vp
-  const w=m[3]*x+m[7]*y+m[11]*z+m[15]
-  if(w+r<0||w-r>v.far)return false
-  const t=r*2.8
-  return Math.abs(m[0]*x+m[4]*y+m[8]*z+m[12])<w+t/Math.min(1,v.aspect)
-    &&Math.abs(m[1]*x+m[5]*y+m[9]*z+m[13])<w+t
-}
 export function createUrban(device:GPUDevice,bytes:ArrayBuffer,rings:ReturnType<typeof makeTerrain>,sites:Anchor[],ground:Ground){
   const worker=new Worker(new URL('./urban.worker.ts',import.meta.url),{type:'module'})
   const gates:Point[]=sites.filter(s=>s.id.includes('gate')).map(s=>[s.x,s.z])
@@ -27,7 +22,8 @@ export function createUrban(device:GPUDevice,bytes:ArrayBuffer,rings:ReturnType<
   const input:Start={map:bytes,heights,sites:sites.map(({x,z,clear,hull,reach})=>({x,z,clear,hull,reach})),gates}
   worker.postMessage(input,[bytes,...heights.map(h=>h.buffer)])
   const blocks:Cell[]=[]
-  const status={ready:0,total:0,bytes:0,visible:0,queued:0,outstanding:0,error:''}
+  let growth:ReturnType<typeof canopy>|undefined
+  const status={trees:0,recorded:0,inView:0,ready:0,total:0,bytes:0,visible:0,queued:0,outstanding:0,error:''}
   const inbox:Result[]=[]
   const showing:RenderItem[]=[]
   const landmarks=sites.map(site=>{
@@ -36,10 +32,13 @@ export function createUrban(device:GPUDevice,bytes:ArrayBuffer,rings:ReturnType<
     return {mesh:new Batch(device,m.build(),site.name),site,show:false,cast:false}
   })
   worker.onerror=e=>{status.error=e.message;console.error('City worker',e.message)}
-  worker.onmessage=({data}:{data:CellInfo[]|Result})=>{
+  worker.onmessage=({data}:{data:CellInfo[]|Result|Grove})=>{
     if(Array.isArray(data)){
       for(const info of data)blocks.push({...info,id:blocks.length,levels:[],loading:0,y:ground(info.x,info.z)+13})
       status.total=blocks.length
+    }else if('items' in data){
+      growth=canopy(device,data)
+      status.trees=growth.count;status.recorded=growth.observed
     }else{inbox.push(data);status.outstanding--}
   }
   function receive(now:number){
@@ -91,6 +90,7 @@ export function createUrban(device:GPUDevice,bytes:ArrayBuffer,rings:ReturnType<
     if(blocks.length&&(frame++%5===0||status.outstanding<8&&status.ready<blocks.length))request(now,view)
     showing.length=0
     if(view.d>15600)return
+    if(growth){growth.update(view);status.inView=growth.visible}
     const [x,y,z]=view.eye,[tx,,tz]=view.target
     const shadowRadius=Math.min(1670,Math.max(75,view.d*1.55))
     for(const item of landmarks){
@@ -142,6 +142,7 @@ export function createUrban(device:GPUDevice,bytes:ArrayBuffer,rings:ReturnType<
       part.mesh.bind(p)
       p.drawIndexed(count,1,part.paving,0,code)
     }
+    growth?.draw(p,pipes,shadow)
     p.setPipeline(pipes.solid)
     for(const {mesh,show,cast} of landmarks)if(shadow?cast:show){mesh.bind(p);p.drawIndexed(mesh.count)}
   }

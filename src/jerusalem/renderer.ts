@@ -119,7 +119,7 @@ export async function makeRenderer(engine:Engine,rings:ReturnType<typeof makeTer
     params.set(sun,36);params[39]=daylight
     params.set([.22,.014,.32,0,span,0,d,1],40)
     params[51]=0
-    params[52]=.84
+    params[52]=0
     device.queue.writeBuffer(frame,0,params)
     const cmd=device.createCommandEncoder({label:'Atlas · Jerusalem'})
     // Two scissored views share the camera and depth convention. Render each

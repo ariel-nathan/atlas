@@ -18,14 +18,14 @@ export type Destination=Stop&{id:string,name:string,owner:string,area:string,not
 const framing:Record<string,Partial<Stop>>={
   'dome-of-the-rock':{range:141,lift:17,pitch:.47},
   'al-qibli':{range:155,lift:9,pitch:.55},
-  'mamilla-avenue':{range:39,lift:3,pitch:.42},
-  'jaffa-gate':{range:43,lift:6,pitch:.39},
+  'mamilla-avenue':{range:35,lift:2.9,pitch:.38},
+  'jaffa-gate':{range:41,lift:5.8,pitch:.49,yaw:-1.80},
   'damascus-gate':{range:71,lift:8,pitch:.38},
   'dormition-tower':{range:94,lift:23,pitch:.38},
   'dormition-abbey':{range:111,lift:14,pitch:.46},
   'hurva-synagogue':{range:64,lift:13,pitch:.58},
   'gethsemane':{range:69,lift:2},
-  'cardo':{range:32,lift:1.4},
+  'cardo':{range:34,lift:1.6,pitch:.73,yaw:2.48},
   'st-james':{range:84,lift:9,pitch:.62},
   'suq-al-qattanin':{range:115,lift:6,pitch:.68},
   'holy-sepulchre':{range:132,lift:14,pitch:.48}

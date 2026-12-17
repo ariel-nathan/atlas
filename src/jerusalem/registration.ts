@@ -65,7 +65,7 @@ export function mark(districts:District[],raw:Ground):Anchor[]{
   return anchors
 }
 const plateau:Point[]=[[268,-298],[562,-343],[597,106],[333,156]]
-function edgeDistance(x:number,z:number,poly:Point[]){
+export function edgeDistance(x:number,z:number,poly:Point[]){
   let d=Number.MAX_VALUE
   for(let j=poly.length-1,k=0;k<poly.length;j=k++){
     const [a,b]=poly[j],u=poly[k][0]-a,v=poly[k][1]-b
