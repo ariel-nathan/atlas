@@ -198,7 +198,68 @@ export const journeys:Journey[]=[
     {...pair(1800,2026,.49,'Where the street meets the court',
       'Find the striped arch, then trace the line of the covered street behind it. The vault and shopfronts have been repaired many times. A difference in the colours or position of a small opening may reflect how the model was made.',
       ['eighteenth','The eastern entrance'],['souk','The market today']),
-      framing:{range:52,yaw:1.38,pitch:.24,lift:7}}
+      framing:{range:52,yaw:1.38,pitch:.24,lift:7}},
+    {...pair(1865,2026,.5,'The width of a doorway',
+      'Look through the smaller opening inside the high recess. A published measurement gives the door a width of 2.5 metres and a height of 4 metres. The 1865 plan helps locate the threshold. It does not record every detail of the carved stone.',
+      ['wilson','The 1865 survey'],['souk','The covered street'],['integration','Door measurements and levels']),
+      framing:{range:31,yaw:1.75,pitch:.18,lift:5}}
+  ]},
+  {id:'cross',place:'Monastery of the Cross',anchor:{x:-2152,z:546,range:110,yaw:-.52,pitch:.55,lift:2},chapters:[
+    pair(1055,2026,.51,'A church inside a monastery',
+      'Find the large dome in the middle of the enclosure. A Georgian manuscript dates the work of the scribes here to 1055. Work on the church may still have been under way. The earliest roofs and the extent of the enclosure are uncertain.',
+      ['fatimid','The rebuilding in the eleventh century'],['cross','The surviving church']),
+    {...pair(1149,1490,.51,'The east end',
+      'Follow the line of the church towards its rounded east end. Surveyors later drew three apses here. On the middle one they saw writing dated 1493. The plan helps us reconstruct the church, but tells us less about the rooms along the outer walls.',
+      ['medieval','The Georgian monastery'],['mamluk','The church in 1490'],['cross','The nineteenth-century survey']),
+      framing:{range:73,yaw:1.96,pitch:.54,lift:3}},
+    {...pair(1541,1800,.45,'Two dates for a repair',
+      'An inscription in Georgian above the west door records repairs in 1643. Its Greek counterpart gives 1644. The dome was among the parts repaired. The models suggest its profile on either side of that work. Its exact covering is unknown.',
+      ['ottoman','Before the repairs'],['eighteenth','Inscriptions over the entrance']),
+      framing:{range:65,yaw:-1.44,pitch:.45,lift:4}},
+    {...pair(1800,2026,.46,'A tower beside the dome',
+      'Look for a tall, narrow belfry next to the church and the extra buildings around the courts. A school of theology opened here in the nineteenth century. The belfry and library also date to that century.',
+      ['eighteenth','The enclosed courts'],['cross','School, library and belfry']),
+      framing:{range:121,yaw:-.64,pitch:.62,lift:3}}
+  ]},
+  {id:'new-hotel',place:'Grand New Hotel',anchor:{x:-278,z:20,range:54,yaw:-.5,pitch:.27,lift:6},chapters:[
+    pair(1898,1912,.47,'Shades over the shops',
+      'Look below the balconies. Shop shades were taken down inside Jaffa Gate for the imperial visit in 1898. A photograph from the next decade shows two awnings here. Showing all four shops shaded in 1912 is an interpretation.',
+      ['railway','The 1898 visit'],['clocktower','The shop listings and photograph']),
+    {...pair(1912,1935,.51,'One entrance, two names',
+      'Follow the paired columns beside the hotel door. The Grand New Hotel appears on a later survey as Hotel Citadel. A photograph from about 1920–33 gives a close view of these columns. The shutters and awnings could change from day to day.',
+      ['clocktower','Grand New Hotel'],['thirties','Hotel Citadel and the shopfronts']),
+      framing:{range:26,yaw:-.17,pitch:.15,lift:4}},
+    {...pair(1945,1945,.50,'A lane through the hotel',
+      'Find the gate in the city wall, then move east along the street. A narrow lane runs north between the two wings of the hotel. Use the map to check the turn in the passage. The survey cannot resolve the details of the balconies overhead.',
+      ['atlas1945','The Old City sheet'],['mandate','The block inside Jaffa Gate']),
+      framing:{range:146,yaw:0,pitch:1.565,lift:0}}
+  ]},
+  {id:'book',place:'Shrine of the Book',anchor:{x:-2661,z:394,range:94,yaw:-.64,pitch:.45,lift:7},chapters:[
+    pair(1965,2026,.5,'A white dome and a black wall',
+      'The curved roof rises out of a square pool. Just east of it stands a dark wall of basalt. The architects paired these forms in 1965. Both surfaces have since been renewed, including the white tiles that catch the sun.',
+      ['midcentury','Kiesler and Bartos’s design'],['museum','The 2004 restoration']),
+    {...pair(1965,1980,.49,'Across the museum grounds',
+      'Start at the pool and follow the broad path uphill to the pale galleries. Look for the curved terraces next to the straight walls. Isamu Noguchi designed the sculpture garden for the museum’s opening. Plantings and individual paths are approximate.',
+      ['midcentury','The 1965 campus plan'],['eighties','The complex in 1980'],['museum','The art garden']),
+      framing:{range:448,yaw:-2.38,pitch:.81,lift:0}}
+  ]},
+  {id:'museum',place:'Israel Museum galleries',anchor:{x:-2550,z:532,range:396,yaw:.88,pitch:.94,lift:2},chapters:[
+    pair(1965,1980,.52,'Square roofs on a slope',
+      'Look for a cluster of square roofs climbing the hill. Each repeated unit shelters part of a gallery. The museum grew by adding more of them. The curving walls below the galleries belonged to the garden from the start.',
+      ['midcentury','First galleries and roof structure'],['eighties','Additions by 1980']),
+    {...pair(1995,2026,.46,'A new way up',
+      'Follow the long promenade towards the galleries. The 2010 renewal added glass pavilions and a second route beneath the promenade. Look for the closely spaced slats around the new buildings. The underground route is hidden from this view.',
+      ['nineties','The museum in 1995'],['museum','The new glass pavilions']),
+      framing:{range:350,yaw:-2.72,pitch:.68,lift:4}}
+  ]},
+  {id:'theatre',place:'Jerusalem Theatre',anchor:{x:-1459,z:898,range:211,yaw:-1.11,pitch:.72,lift:5},chapters:[
+    pair(1980,1995,.48,'From one hall to four',
+      'The Sherover opened in 1971 with one auditorium. Look west of the taller stage building. The wing completed in February 1986 added three halls and a second approach from Chopin Street.',
+      ['eighties','The original hall'],['nineties','The Crown wing'],['theatre','The two entrances']),
+    {...pair(1995,2026,.49,'Above the glass doors',
+      'Stand on the Marcus Street side. A concrete relief by Yehiel Shemi hangs over the entrance. The changing shadows help pick out its depth above the glass. The models simplify the sculpture and the joints in the façade.',
+      ['nineties','The public square'],['theatre','The entrance relief']),
+      framing:{range:135,yaw:.54,pitch:.34,lift:7}}
   ]},
   {id:'maps',place:'Old City surveys',anchor:{x:48,z:-18,range:1520,yaw:0,pitch:1.565,lift:0},chapters:[
     pair(1865,1865,.50,'Wilson’s Jerusalem',
