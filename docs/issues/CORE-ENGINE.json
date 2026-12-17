@@ -1,0 +1,8 @@
+{
+  "id": "CORE-ENGINE",
+  "owner": "engine",
+  "branch": "core/engine",
+  "brief": "docs/research/core-engine.md",
+  "title": "Native Rust and WASM resident simulation",
+  "focus": "Implement deterministic pedestrian simulation, graph routing, daily lives, replay, native/WASM parity and benchmarkable compact ABI. No crates or graphics framework."
+}
