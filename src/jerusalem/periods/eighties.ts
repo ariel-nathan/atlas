@@ -1,22 +1,24 @@
-import type {Landmark,Point} from '../types.ts'
+import type {Ground,Landmark,Point} from '../types.ts'
 import {ll,type Period} from '../period.ts'
 import {hurva,cardo} from './eighties/quarter.ts'
 import {western,porat,excavations} from './eighties/plaza.ts'
 import {dome,scales,aqsa,westWalk,qaytbay,fakhriyya,terrace,central} from './eighties/sanctuary.ts'
 import {sepulchre,omar,redeemer,dormition,magdalene,nations,ascension} from './eighties/churches.ts'
-import {jaffa,citadel,damascus,james} from './eighties/gates.ts'
+import {damascus} from './eighties/damascus.ts'
+import {jaffa,citadel,james} from './eighties/gates.ts'
 import {railway,freight,bus,ymca,kingDavid,notreDame,rockefeller,mill,mamilla} from './eighties/civic.ts'
 import {andrew,khan} from './eighties/stationRoad.ts'
 import {theatre} from './eighties/talbiya.ts'
 import {clal,plazaHotel,gilo,shrine,museum} from './eighties/modern.ts'
+import {angle,approach,gateFooting,grade} from './eighties/valley.ts'
 import {core,lanes,pads} from './eighties/plan.ts'
 import {districts} from './eighties/districts.ts'
 import {arteries} from './eighties/streets.ts'
 import {buildings} from './eighties/blocks.ts'
 
 function site(id:string,name:string,[x,z]:Point,clear:number,range:number,yaw:number,
-              build:Landmark['build'],note:string):Landmark{
-  return {id,name,lon:35.231+x/94735,lat:31.777-z/110896,clear,range,yaw,build,note}
+              build:Landmark['build'],note:string,footing?:Ground):Landmark & {footing?:Ground}{
+  return {id,name,lon:35.231+x/94735,lat:31.777-z/110896,clear,range,yaw,build,note,footing}
 }
 
 const landmarks:Landmark[]=[
@@ -52,8 +54,8 @@ const landmarks:Landmark[]=[
     'The Ottoman gateway turns through a right angle. The wider opening beside it carries the roadway cut in 1898. Beyond the walls, clearance has interrupted the approach through Mamilla.'),
   site('citadel','Jerusalem Citadel',ll(35.228,31.776),29,145,-1.06,citadel,
     'A tall Ottoman minaret marks the southern corner of this irregular group of stone towers. The inner court predates the museum that opened in 1989.'),
-  site('damascus','Damascus Gate · Bab al-Amud',ll(35.230408,31.781619),18,66,-2.7,damascus,
-    'The recessed entrance survives between two projecting towers. The semicircular stepped plaza belongs to the next phase of work in the early 1980s.'),
+  site('damascus','Damascus Gate · Bab al-Amud',approach,18,80,angle-Math.PI,damascus,
+    'Work has begun on the stepped square outside the gate. The extent finished by December is uncertain. Turn left inside, then right to follow the falling lane toward the fork.',gateFooting),
   site('james','Cathedral of Saint James',ll(35.22908,31.77455),16,67,-1.15,james,
     'The domed Armenian cathedral opens toward a west court. Its low arcade and tall drum separate the entrance from the surrounding convent roofs.'),
   site('dormition','Dormition Abbey',ll(35.228991,31.772155),20,108,-.93,dormition,
@@ -100,7 +102,7 @@ const landmarks:Landmark[]=[
     'Overlapping terraces and an external stair follow the hillside. This example interprets a 1973–76 housing design. Its position within Gilo is illustrative.')
 ]
 
-const eighties:Period={
+const eighties:Period & {grade:(base:Ground)=>Ground}={
   id:'eighties',issue:'ATLAS-0024',year:1980,style:'contemporary',
   name:'Jerusalem in December 1980',
   summary:'The new rotunda dome closes over the Holy Sepulchre while a single stone arch marks the ruined Hurva. Beyond the walls, tall hotels and stepped apartment blocks change the ridgelines.',
@@ -110,6 +112,6 @@ const eighties:Period={
     'New roofs overlook the unfinished Cardo. The Hurva arch still stands open to the sky.',
     'Low bus platforms and a working railway terminus mark two approaches to the city.'
   ],
-  landmarks,zones:[...core,...districts],routes:[...lanes,...arteries],buildings,pads
+  landmarks,zones:[...core,...districts],routes:[...lanes,...arteries],buildings,pads,grade
 }
 export default eighties

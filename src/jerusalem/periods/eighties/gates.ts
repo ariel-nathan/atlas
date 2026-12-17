@@ -2,13 +2,13 @@ import type {MeshBuilder as Mesh} from '../../../mesh.ts'
 import {arch,arcade,block,cap,cross,crown,finial,flags,glass,green,honey,iron,lead,light,
   lightwell,masonry,ochre,panel,pi,round,shade,shadow,shell,stone,terracotta,windows} from './workshop.ts'
 
-function medallion(m:Mesh,x:number,y:number,z:number,r:number){
+export function medallion(m:Mesh,x:number,y:number,z:number,r:number){
   m.cylinder(x,y,z,r,r,.16,10,honey,0,pi/2)
   m.cylinder(x,y,z+.087,r*.76,r*.76,.11,8,light,0,pi/2)
   m.cylinder(x,y,z+.13,r*.43,r*.43,.12,6,ochre,0,pi/2)
 }
 
-function corbels(m:Mesh,x:number,y:number,z:number){
+export function corbels(m:Mesh,x:number,y:number,z:number){
   for(let j=-1;j<=1;j++){
     for(let i=0;i<3;i++)block(m,x+j*.71,y+i*.36,z+.16+i*.15,.43,.38,.49+i*.21,honey)
   }
@@ -163,45 +163,6 @@ export const citadel=masonry(m=>{
   }
   for(let i=0;i<5;i++)block(m,-1.3,0,-22.2+i*5.13,12.3-i,1.08+.56*i,2.25,ochre)
 })
-
-export const damascus=masonry(m=>{
-  // Before the 1981 stepped plaza. Irregular retaining terraces on either
-  // side of the bare approach leave a continuous passage to the threshold.
-  block(m,0,-.91,11.7,16.52,.99,23.07,flags)
-  for(const e of [-1,1]){
-    block(m,e*12.57,-1.41,1.42,9.44,15.46,13.66,honey)
-    crown(m,e*12.57,14.04,1.42,9.44,13.66)
-    block(m,e*5.17,-1.32,-1.7,5.7,13.91,5.2,stone)
-    block(m,e*2.26,-.53,-1.73,.68,4.91,5.23,honey)
-    block(m,e*4.2,.09,2.56,.94,5.85,3.11,honey)
-    for(let j=0;j<4;j++){
-      block(m,e*(10.43+j*.55),-.51,11.24+j*3.4,3.49,2.09+j*.55,3.47,honey)
-      block(m,e*12.57,7.77+j*.84,8.33,9.67,.26,.42,light)
-    }
-    block(m,e*12.57,5.4,8.26,2.16,2.34,.39,light)
-    panel(m,e*12.57,5.74,8.48,.68,1.51,shadow)
-    corbels(m,e*12.57,10.76,8.33)
-    for(let j=0;j<4;j++){
-      const x=e*(8.85+j*2.45)
-      block(m,x,15.44,8.04,1.41,.55,.57,stone)
-      block(m,x,15.91,8.04,.94,.5,.53,flags)
-    }
-  }
-  block(m,0,4.19,-1.72,5.07,8.39,5.17,stone)
-  block(m,0,12.5,-1.72,16.53,.56,5.56,light)
-  arch(m,0,4.27,1.12,1.91,.23,.48,.73,honey)
-  arch(m,0,5.78,2.86,3.71,3.92,.94,2.48,light,18,10.85,.27)
-  for(let i=0;i<3;i++)corbels(m,(i-1)*5.52,10.63,i===1?3.4:1.46)
-  block(m,0,10.68,2.51,9.36,2.16,2.3,honey)
-  block(m,0,5.54,1.04,4.46,1.21,.36,flags)
-  for(const x of [-2.61,2.61])medallion(m,x,6.79,1.34,.64)
-  for(const x of [-6.2,6.2]){
-    lightwell(m,x,1.08,.95,1.85,4.7,shade)
-    arch(m,x,4.72,1.21,.97,1.21,.38,.65)
-  }
-  // A few isolated stones suggest exposed earlier masonry at the gate.
-  for(let i=0;i<10;i++)block(m,6.3+i%2*1.42,-.32,6.81+i*1.12,1.3,.92+i%3*.23,1.31,honey)
-},.7243-pi)
 
 export const james=masonry(m=>{
   block(m,0,-.67,0,29.6,12.46,25.5,honey)
