@@ -1,0 +1,178 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { MeshBuilder, VERTEX_STRIDE as stride } from '../src/mesh.ts'
+import { ll } from '../src/jerusalem/period.ts'
+import period from '../src/jerusalem/periods/ottoman.ts'
+
+const issue = JSON.parse(readFileSync(new URL('../docs/issues/ATLAS-0015.json', import.meta.url)))
+const [west,south,east,north] = issue.bounds[0]
+const [left,top] = ll(west,north), [right,bottom] = ll(east,south)
+const inScope = ([x,z]) => x >= left && x < right && z > top && z <= bottom
+const sites = new Map(period.landmarks.map(l => [l.id,l]))
+const site = id => sites.get('ottoman-'+id)
+const center = ({lon,lat}) => ll(lon,lat)
+const distance = ([x,z],[u,v]) => Math.hypot(x-u,z-v)
+const segments = pts => pts.slice(1).map((pt,i) => [pts[i],pt])
+const loop = pts => segments([...pts,pts[0]])
+const area = pts => loop(pts).reduce((a,[[x,z],[u,v]]) => a+(x*v-u*z)/2,0)
+const turn = ([x,z],[u,v],[s,t]) => (u-x)*(t-z)-(v-z)*(s-x)
+const crosses = ([a,b],[c,d]) =>
+  turn(a,b,c)*turn(a,b,d) < -1e-8 && turn(c,d,a)*turn(c,d,b) < -1e-8
+
+function inside(points, p) {
+  let hit = false
+  for (const [a,b] of loop(points)) {
+    if (Math.abs(turn(a,b,p)) < 1e-7 &&
+        distance(a,p)+distance(b,p)-distance(a,b) < 1e-7) return false
+    if ((a[1] > p[1]) !== (b[1] > p[1]) &&
+        p[0] < a[0]+(p[1]-a[1])*(b[0]-a[0])/(b[1]-a[1])) hit = !hit
+  }
+  return hit
+}
+
+function build(l) {
+  const m = new MeshBuilder()
+  m.material = 7
+  l.build(m)
+  assert.equal(m.material,7,l.id)
+  assert.throws(() => m.pop(), RangeError, l.id)
+  return m.build()
+}
+
+test('1541 belongs to the assigned place, year and owner', () => {
+  assert.equal(period.issue,issue.id)
+  assert.equal(period.id,issue.owner)
+  assert.equal(period.style,'ottoman')
+  assert.equal(period.year,1541)
+  assert.equal(issue.from,'1541-01-01')
+  assert.equal(issue.until,'1542-01-01')
+  assert.equal(period.changes.length,3)
+  assert.equal(sites.size,period.landmarks.length)
+  assert.ok(sites.size >= 20)
+  for (const l of sites.values()) {
+    assert.ok(inScope(center(l)) && l.clear > 0 && l.range > l.clear,l.id)
+    assert.ok(l.name && l.note && Number.isFinite(l.yaw),l.id)
+  }
+  assert.ok(distance(center(site('rock')),ll(35.23532,31.778)) < 8)
+  assert.ok(distance(center(site('james')),ll(35.229058,31.774616)) < 15)
+  assert.ok(distance(center(site('jaffa')),ll(35.2276,31.7766)) < 8)
+})
+
+test('streets stay in bounds and developed areas have disjoint interiors', () => {
+  const built = []
+  for (const zone of period.zones) {
+    const p = zone.points, edges = loop(p)
+    assert.ok(p.length >= 3 && p.every(inScope) && area(p) > 0,zone.name)
+    assert.ok(edges.every(e => distance(...e) > .1 && !edges.some(f => crosses(e,f))),zone.name)
+    if (['dense','residential','village','suburb'].includes(zone.use)) {
+      assert.ok(zone.density > 0 && zone.density <= 1 && zone.floors > 0)
+      for (const q of built) {
+        const context = zone.name+' / '+q.name
+        const other = loop(q.points)
+        assert.ok(!edges.some(e => other.some(f => crosses(e,f))),context)
+        assert.ok(!p.some(t => inside(q.points,t)) && !q.points.some(t => inside(p,t)),context)
+      }
+      built.push(zone)
+    }
+  }
+  for (const {name,points,width,kind} of period.routes) {
+    assert.ok(points.length >= 2 && points.every(inScope) && width > 0,name)
+    assert.ok(segments(points).every(e => distance(...e) > .1),name)
+    assert.notEqual(kind,'rail')
+  }
+  assert.ok(built.some(z => z.name.includes('Maghariba')))
+  assert.ok(built.filter(z => z.use === 'village').length >= 10)
+  assert.ok(period.zones.some(z => z.use === 'water' && z.name.includes('Siloam')))
+})
+
+test('six wall intervals meet the entrances and leave Mount Zion outside', () => {
+  const spans = period.routes.filter(r => r.kind === 'wall')
+  const gates = ['jaffa','damascus','sahira','asbat','maghariba','zion'].map(site)
+  assert.equal(spans.length,gates.length)
+  for (const [i,{points}] of spans.entries()) {
+    const a = gates[i], b = gates[(i+1)%gates.length]
+    assert.ok(distance(points[0],center(a)) < a.clear,a.id)
+    assert.ok(distance(points.at(-1),center(b)) < b.clear,b.id)
+  }
+  const outline = spans.flatMap(r => r.points)
+  assert.ok(area(outline) > 800000 && area(outline) < 920000)
+  const length = loop(outline).reduce((d,e) => d+distance(...e),0)
+  assert.ok(length > 3800 && length < 4350)
+  assert.ok(!loop(outline).some(e => loop(outline).some(f => crosses(e,f))))
+  for (const id of ['rock','qibli','james','sepulchre','synagogue','salahiyya']) {
+    assert.ok(inside(outline,center(site(id))),id)
+  }
+  for (const id of ['nabi-daud','bridge','pool-fountain','kidron','mary','ascent']) {
+    assert.ok(!inside(outline,center(site(id))),id)
+  }
+  const [pad] = period.pads
+  assert.equal(pad.altitude,739)
+  for (const id of ['rock','cotton','qaytbay','qibli']) assert.ok(inside(pad.outline,center(site(id))),id)
+})
+
+test('the aqueduct meets both sides of the bridge and branches to the fountain', () => {
+  const lines = period.routes.filter(r => r.kind === 'aqueduct')
+  const endpoints = lines.flatMap(r => [r.points[0],r.points.at(-1)])
+  const [x,z] = center(site('bridge'))
+  for (const side of [-1,1]) {
+    const end = [x+side*28.6,z-side*10.5]
+    assert.ok(endpoints.some(p => distance(p,end) < 2))
+  }
+  assert.ok(endpoints.some(p => distance(p,center(site('pool-fountain'))) < .1))
+})
+
+test('landmarks are deterministic, within budget and have valid indexed faces', () => {
+  let total = 0
+  for (const l of sites.values()) {
+    const mesh = build(l)
+    const { vertices:v, indices:f } = mesh
+    total += v.length/stride
+    assert.deepEqual(mesh,build(l),l.id)
+    assert.ok(f.length > 0 && f.length%3 === 0 && v.length%stride === 0,l.id)
+    const [x,z] = center(l)
+    let min = Infinity, max = -Infinity
+    for (let i = 0; i < v.length; i += stride) {
+      assert.ok(inScope([v[i]+x,v[i+2]+z]),l.id)
+      const n = Math.hypot(v[i+3],v[i+4],v[i+5])
+      assert.ok(Math.abs(n-1) < 1e-5,l.id)
+      for (let j = 6; j < 9; j++) assert.ok(v[i+j] >= 0 && v[i+j] <= 1,l.id)
+      assert.ok(v[i+9] === 0 || v[i+9] === 14,l.id)
+      min = Math.min(min,v[i+1])
+      max = Math.max(max,v[i+1])
+    }
+    assert.ok(min < 0 && min > -15 && max > 3 && max < 50,l.id)
+    for (let i = 0; i < f.length; i += 3) {
+      const a = f[i]*stride, b = f[i+1]*stride, c = f[i+2]*stride
+      assert.ok(a < v.length && b < v.length && c < v.length,l.id)
+      const x = v[b]-v[a], y = v[b+1]-v[a+1], z = v[b+2]-v[a+2]
+      const u = v[c]-v[a], w = v[c+1]-v[a+1], t = v[c+2]-v[a+2]
+      const dot = (y*t-z*w)*v[a+3]+(z*u-x*t)*v[a+4]+(x*w-y*u)*v[a+5]
+      assert.ok(dot > 1e-8,l.id)
+    }
+  }
+  assert.ok(total < 300000,'vertices '+total)
+})
+
+test('the two principal roofs preserve the period profiles', () => {
+  const rock = build(site('rock')).vertices
+  let metal = 0
+  for (let i = 0; i < rock.length; i += stride) {
+    if (rock[i+1] < 26 || rock[i+1] > 36) continue
+    assert.equal(rock[i+9],0)
+    assert.ok(rock[i+6] < rock[i+8],'grey lead with a cool cast')
+    metal++
+  }
+  assert.ok(metal > 500)
+  const church = build(site('sepulchre')).vertices
+  let high = 0, rim = 0
+  for (let i = 0; i < church.length; i += stride) {
+    const x = church[i]*Math.cos(.104)-church[i+2]*Math.sin(.104)+16.1
+    const z = church[i]*Math.sin(.104)+church[i+2]*Math.cos(.104)+4.19
+    const y = church[i+1], radius = Math.hypot(x,z)
+    if (y > 30) assert.ok(radius > 2.39,'open oculus')
+    if (y > 32 && radius < 2.71) rim++
+    high = Math.max(high,y)
+  }
+  assert.ok(rim > 64 && high > 40,'open cone below the lost upper tower')
+})
