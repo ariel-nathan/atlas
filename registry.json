@@ -459,5 +459,34 @@
     },
     "status": "claimed",
     "claimedAt": "2026-12-17T01:21:10.751Z"
+  },
+  {
+    "issue": {
+      "id": "ATLAS-0016",
+      "owner": "wilson",
+      "branch": "history/jerusalem-wilson",
+      "brief": "docs/research/jerusalem-wilson.md",
+      "place": "Jerusalem · The Ordnance Survey",
+      "period": "Circa 1865 CE",
+      "from": "1865-01-01",
+      "until": "1866-01-01",
+      "bounds": [
+        [
+          35.146,
+          31.705,
+          35.316,
+          31.849
+        ]
+      ],
+      "focus": "Use the 1864–65 Wilson survey as geographic control, including the first construction beyond the walls, historic quarters incl. Maghrebi, Jaffa Gate before the breach, Hurva and the earlier roofscape.",
+      "criteria": [
+        "Documented civilian built environment, topography, public architecture, roads and land use for a single historical time slice. The nominal year indexes a period reconstruction.",
+        "No gameplay, residents, market economics, personal data, weapons or security systems. No present-day facades projected into the past.",
+        "Own the place and year exclusively. Supply a cited historical and geographic brief, original period meshes and plan, tests, attribution and PR body. Use the shared historical interface.",
+        "Distinguish observations, reconstruction, geography of uncertain scope, absence of evidence and genuine change."
+      ]
+    },
+    "status": "claimed",
+    "claimedAt": "2026-12-17T01:21:11.209Z"
   }
 ]
