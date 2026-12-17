@@ -1,0 +1,35 @@
+{
+  "modes": [
+    {
+      "mode": "normal",
+      "transitions": 120,
+      "frozenUniforms": 0,
+      "frozenSimTime": 99,
+      "medianMs": 6.099999999999454,
+      "p95Ms": 6.199999999999818,
+      "maxMs": 6.200000000000728,
+      "maxErrorMs": 0.00015378594434878323
+    },
+    {
+      "mode": "paused",
+      "transitions": 120,
+      "frozenUniforms": 0,
+      "frozenSimTime": 120,
+      "medianMs": 6.099999999999454,
+      "p95Ms": 6.199999999999818,
+      "maxMs": 6.400000000000546,
+      "maxErrorMs": 0.00032142400687007466
+    },
+    {
+      "mode": "accelerated",
+      "transitions": 120,
+      "frozenUniforms": 0,
+      "frozenSimTime": 68,
+      "medianMs": 6.099999999999454,
+      "p95Ms": 6.199999999999818,
+      "maxMs": 6.5,
+      "maxErrorMs": 0.00032142400777956937
+    }
+  ],
+  "errors": []
+}
