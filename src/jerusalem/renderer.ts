@@ -65,19 +65,21 @@ export async function makeRenderer(engine:Engine,rings:ReturnType<typeof makeTer
       fragment:fragment?{module:light,entryPoint:fragment,targets:[{format,blend:tiles?transparency:undefined}]}:undefined,
       primitive:{topology:'triangle-list',cullMode:tiles?'back':'none'},
       multisample:{count:fragment?SAMPLES:1},
-      depthStencil:{format:'depth32float',depthWriteEnabled:true,depthCompare:'less-equal',
-        depthBias:fragment?bias:2,depthBiasSlopeScale:fragment?(bias?-.6:0):1.1}
+      // Only the perspective pass is reversed. Orthographic sun depth
+      // keeps its normal clear value, comparison sampler and caster bias.
+      depthStencil:{format:'depth32float',depthWriteEnabled:true,depthCompare:fragment?'greater-equal':'less-equal',
+        depthBias:fragment?bias:2,depthBiasSlopeScale:fragment ? (bias ? .6 : 0) : 1.1}
     })
   }
   const [globe,tiles,post,city,roads,model,depth,modelDepth,block,pavement,blocksDepth]=await Promise.all([
     globeReady,sheets,finishing,
-    pipe('Architecture','terrain',[solid],'light'),
-    pipe('Paving','terrain',[solid],'light',undefined,-6),
+    pipe('Architecture','architecture',[solid],'light'),
+    pipe('Paving','architecture',[solid],'light',undefined,6),
     pipe('Instanced details','model',[solid,pose,next],'light'),
     pipe('Building shadows','sunDepth',[solid],undefined),
     pipe('Moving shadows','modelDepth',[solid,pose,next],undefined),
     pipe('Masonry','footprint',[packed],'district'),
-    pipe('Streets','footprint',[packed],'district',undefined,-6),
+    pipe('Streets','footprint',[packed],'district',undefined,6),
     pipe('Block shadows','footprintDepth',[packed],undefined)
   ])
   const survey=await pipe('Geographic surface','land',[earth,heightField],'landscape',tiles.layout)
@@ -117,7 +119,7 @@ export async function makeRenderer(engine:Engine,rings:ReturnType<typeof makeTer
     sunView[12]=Math.round(sunView[12]/texel)*texel
     sunView[13]=Math.round(sunView[13]/texel)*texel
     const shadow=mm(ortho(span/2,.5,4650),sunView)
-    params.set(v.vp)
+    params.set(v.eyeVP)
     params.set(shadow,16)
     params.set(eye,32);params[35]=elapsed%65536
     params.set(sun,36);params[39]=daylight
@@ -149,7 +151,7 @@ export async function makeRenderer(engine:Engine,rings:ReturnType<typeof makeTer
       }
       const pass=cmd.beginRenderPass({colorAttachments:[{view:sceneView,resolveTarget:last?target:undefined,
         loadOp:first?'clear':'load',storeOp:last?'discard':'store',clearValue:[.03,.06,.1,1]}],
-        depthStencilAttachment:{view:depthView,depthLoadOp:first?'clear':'load',depthStoreOp:'store',depthClearValue:1}})
+        depthStencilAttachment:{view:depthView,depthLoadOp:first?'clear':'load',depthStoreOp:'store',depthClearValue:0}})
       if(first){
         if(d>=16500)globe.draw(pass,elapsed,v.planetEye,v.planetTarget,v.planetUp,fov,aspect,toEcef(sun),plane.orbitYear??sheet.year,
           v.screenShift,planes[1]?.orbitYear??planes[1]?.layer.year,plane.east)
@@ -174,7 +176,7 @@ export async function makeRenderer(engine:Engine,rings:ReturnType<typeof makeTer
       }
       pass.end()
     }
-    tone.set([0,elapsed%256,daylight,aspect,v.near,v.far,d,height])
+    tone.set([0,elapsed%256,daylight,aspect,v.far,v.near,d,height])
     device.queue.writeBuffer(exposure,0,tone)
     const output=cmd.beginRenderPass({colorAttachments:[{view:context.getCurrentTexture().createView(),loadOp:'clear',storeOp:'store',clearValue:[0,0,0,1]}]})
     output.setPipeline(post);output.setBindGroup(0,screen);output.draw(3);output.end()

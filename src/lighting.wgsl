@@ -125,10 +125,14 @@ fn paintSurface(v:Vary) -> vec4f {
     let delta=abs(fract(cells)-.5);
     let ashlar=(hash21(floor(cells))-.5)*.135;
     let age=noise2(board*.325)*.108+noise2(board*1.96)*.066-.089;
-    let joint=smoothstep(.42,.504,max(delta.x,delta.y));
+    // Average the thin mortar line over the projected pixel area. Once
+    // the line is narrower than a pixel, conserve its coverage as we move.
+    let edge=.5-max(delta.x,delta.y);
+    let radius=max(.042,pixelSize*.82);
+    let joint=clamp((.04+radius-edge)/(2.*radius),0.,min(1.,.04/radius));
     let strength=1.-smoothstep(.091,.43,pixelSize);
     base*=1.+age*(1.-smoothstep(.36,2.,pixelSize))+(ashlar-.19*joint)*strength;
-    base*=(1.-.062*max(0.,noise2(board*13.4)-.25)*detail);
+    base*=(1.-.062*max(0.,noise2(board*13.4)-.25)*detail*(1.-smoothstep(.035,.115,pixelSize)));
   }
   if (m==10) { base=roofColor(p,n,base,pixelSize,g.other.y); }
   if(m==15){
@@ -156,7 +160,9 @@ fn paintSurface(v:Vary) -> vec4f {
     foam=smoothstep(.173,.228,a)*(.36+.24*sheen);
   } else if (m==1 || m==2 || m==4 || m==5 || m==7) {
     let broad=noise2(uv*.28)+.55*noise2(uv*1.9);
-    let granules=noise2(uv*11.8)+.38*noise2(uv*29.);
+    let grain=(noise2(uv*11.8)-.5)*(1.-smoothstep(.045,.13,pixelSize));
+    let fine=(noise2(uv*29.)-.5)*(1.-smoothstep(.018,.05,pixelSize));
+    let granules=.69+grain+.38*fine;
     let gravel=select(.15,.27,m==1);
     base*=1.+(broad-.74)*gravel+(granules-.68)*.22*detail;
     if (m==7) {
@@ -170,10 +176,13 @@ fn paintSurface(v:Vary) -> vec4f {
     base=mix(base,vec3f(.91,.95,1.),g.other.y*.74);
     gloss=wet*.22*pow(saturate(dot(reflect(-view,n),lightRay)),20.);
   } else if (m==0 && dist<120.){
-    let wallUV=select(vec2f(p.x+p.z,p.y),p.xz,abs(n.y)>.72);
-    let stone=noise2(wallUV*4.)-.5;
-    let grit=noise2(wallUV*23.)-.5;
-    base*=1.+(stone*.078+grit*.095)*detail;
+    // x + z collapses to a constant on diagonal façades such as Jaffa
+    // Gate. Use the dominant plane and fade each band before it aliases.
+    let along=select(p.x,p.z,abs(n.x)>abs(n.z));
+    let wallUV=select(vec2f(along,p.y),p.xz,abs(n.y)>.72);
+    let stone=(noise2(wallUV*4.)-.5)*(1.-smoothstep(.12,.35,pixelSize));
+    let grit=(noise2(wallUV*23.)-.5)*(1.-smoothstep(.02,.065,pixelSize));
+    base*=1.+(stone*.078+grit*.095)*detail*(1.-smoothstep(110.,120.,dist));
   }
   if(m==6&&g.other.w>0.){
     let rust=smoothstep(0.,.56,g.season.x);

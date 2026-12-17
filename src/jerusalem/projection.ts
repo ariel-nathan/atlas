@@ -54,12 +54,19 @@ export function viewAt(focus:V3,d:number,yaw:number,pitch:number,aspect:number,l
   const near=Math.max(.035,d*Math.min(.13,.002+d*.000005))
   const far=Math.min(52e6,Math.max(5800,d*5.5+8000))
   const {fov,shift:screenShift}=orbitFrame(d,aspect,height)
-  const lens=perspective(fov,aspect,near,far)
+  // Swap the clipping planes for floating-point reversed Z. Build the
+  // matrix directly (subtracting a rounded forward depth loses detail).
+  const lens=perspective(fov,aspect,far,near)
   lens[9]=-screenShift
-  const vp=mm(lens,look(eye,target,toLocal(n)))
+  const camera=look(eye,target,toLocal(n))
+  const vp=mm(lens,camera)
+  // Picking and culling use world coordinates. On the GPU subtract the eye
+  // before rotation so centimetre-scale trim survives away from the origin.
+  camera.fill(0,12,15)
+  const eyeVP=mm(lens,camera)
   const world=(p:V3)=>mul(p,1/WGS84.a)
   const {lat:latitude,lon:longitude}=geodetic(aim)
-  return {vp,eye,target,d,yaw,pitch,aspect,near,far,fov,screenShift,latitude,longitude,
+  return {vp,eyeVP,eye,target,d,yaw,pitch,aspect,near,far,fov,screenShift,latitude,longitude,
     planetEye:world(observer),planetTarget:world(aim),planetUp:vertical,
     forward:toLocal(mul(offset,-1/d)),right:toLocal(right),vertical:toLocal(vertical)}
 }

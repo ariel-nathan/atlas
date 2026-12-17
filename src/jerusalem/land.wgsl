@@ -19,9 +19,17 @@ struct Tile {
   @builtin(position) clip:vec4f, @location(0) p:vec3f,
   @location(1) n:vec3f, @location(2) ll:vec2f
 }
+// Lighting and the sun pass still need absolute world positions.
+fn cameraClip(world:vec3f) -> vec4f {
+  return g.vp * vec4f(world-g.eye,1.);
+}
+@vertex fn architecture(v:Vertex) -> Vary {
+  let p=windAt(v.position,v.material);
+  return Vary(cameraClip(p),p,v.normal,v.color,v.material);
+}
 @vertex fn land(v:SurveyVertex) -> Tile{
   let p=vec3f(v.coords.x,v.height,v.coords.y);
-  return Tile(g.vp*vec4f(p,1),p,v.n.xyz,v.coords.zw);
+  return Tile(cameraClip(p),p,v.n.xyz,v.coords.zw);
 }
 fn mask(uv:vec2f) -> f32{
   let b=abs(uv-.5);
@@ -168,7 +176,7 @@ fn poseAt(i:Pose,v:vec3f)->vec3f{
 @vertex fn model(v:Vertex,i:Pose,w:NextPose)->Vary{
   let p=poseAt(i,mix(v.position,w.p,i.size.w));
   let n=rotatePose(i,mix(v.normal,w.n,i.size.w));
-  return Vary(g.vp*vec4f(p,1),p,n,v.color,v.material);
+  return Vary(cameraClip(p),p,n,v.color,v.material);
 }
 @vertex fn modelDepth(v:Vertex,i:Pose,w:NextPose)->@builtin(position)vec4f{
   return g.shadow*vec4f(poseAt(i,mix(v.position,w.p,i.size.w)),1);
@@ -187,7 +195,7 @@ struct Packed {
   @location(2) color:vec4f, @location(3) material:f32
 }
 @vertex fn footprint(v:Packed,@builtin(instance_index) maskID:u32)->Block{
-  return Block(g.vp*vec4f(v.p,1.),v.p,v.n.xyz,v.color.rgb,v.material,maskID);
+  return Block(cameraClip(v.p),v.p,v.n.xyz,v.color.rgb,v.material,maskID);
 }
 @vertex fn footprintDepth(v:Packed)->@builtin(position)vec4f{
   return g.shadow*vec4f(v.p,1.);
