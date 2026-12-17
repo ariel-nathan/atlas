@@ -415,3 +415,81 @@ test('the al-Wad approaches retain the fall to the market and no wall blocks eit
     assert.ok(walls.filter(edge=>crosses(across,edge)).length>=2,key)
   }
 })
+
+// Wilson city sheet, with the 2473.3-foot jamb mark used as the threshold
+// proxy. The 738 m court datum is phased in at the bottom of al-Wad.
+test('the 1865 descent follows the survey to both forks and the Cotton opening',()=>{
+  const floor=period.grade(()=>17)
+  const measured=(x,z)=>period.pads.find(p=>inside([x,z],p.outline))?.altitude??floor(x,z)+750
+  for(const [x,z,feet,offset=0] of [
+    [-100,-618,2491],[-87,-574,2481],[-92,-554,2479],[-63.1,-517.2,2473.3],
+    [-44.3,-509.1,2462],[-21,-477,2449],[-17,-457,2442.1],
+    [-24.5,-420,2440],[-20,-359.5,2453],[-16.4,-315,2467],[-11.8,-256,2464.9],
+    [39,-396,2429],[50.5,-382,2427],[63,-367,2424],[93,-332,2418],
+    [120,-300,2413,.12],[134,-286,2412,.15],[180,-227,2406.8,.262],
+    [196,-163,2402.3,.262],[203.55,-114.6,2400,.262],[206.22,-94.85,2399.4,.262],
+  ])assert.ok(Math.abs(measured(x,z)-feet*.3048-offset)<.23,'Level at '+[x,z])
+  for(const p of [[-340,0],[-983.5,-108],[306,-110],[0,-860],[380,710]])assert.equal(floor(...p),17)
+  const path=name=>period.routes.find(r=>r.name===name).points
+  const fork=path('Damascus Gate').at(-1)
+  for(const name of ['North–south market street','Valley street','Upper cross street']){
+    assert.deepEqual(path(name)[0],fork)
+  }
+  const valley=path('Valley street')
+  assert.ok(valley.some(p=>Math.hypot(p[0]-93,p[1]+332)<1))
+  assert.ok(valley.some(p=>p.every((v,i)=>v===path('The road to Saint Stephen’s Gate')[0][i])))
+  assert.deepEqual(path('Western approach to Damascus Gate').at(-1),path('Damascus Gate')[0])
+  for(const name of ['Damascus Gate','Upper lane west of the square','Below the northern rock face',
+    'Valley street','North–south market street','Street by the Austrian Hospice','Lane of the Hospice']){
+    const road=path(name)
+    for(let i=1;i<road.length;i++){
+      const [x,z]=road[i-1],[a,b]=road[i],d=Math.hypot(a-x,b-z),n=Math.ceil(d/.25)
+      let y=floor(x,z)
+      for(let j=1;j<=n;j++){
+        const u=x+(a-x)*j/n,v=z+(b-z)*j/n,k=floor(u,v),grade=(k-y)*n/d
+        y=k
+        if(v> -282||v< -550||u>86)continue
+        assert.ok(Math.abs(grade)<.30,name+' grade near '+[u,v])
+        if(name==='Damascus Gate'||name==='Valley street')assert.ok(grade<.015,name+' uphill')
+      }
+    }
+  }
+})
+
+test('the Damascus Gate chamber blocks a direct crossing and clears both turns at street height',()=>{
+  const s=site('damascus'),[x,z]=anchor(s),ground=period.grade(()=>0)
+  assert.ok(Math.hypot(x+63.1,z+517.2)<.05)
+  const c=Math.cos(.709),sin=Math.sin(.709)
+  const local=(u,v)=>[x+c*u+sin*v,z-sin*u+c*v]
+  const across=section(s,1.6)
+  assert.ok(across.some(e=>crosses(e,[local(0,-2),local(0,12)])))
+  for(const name of ['Damascus Gate','Upper lane west of the square','Below the northern rock face']){
+    const road=period.routes.find(r=>r.name===name)
+    for(let i=1;i<road.points.length;i++){
+      const [u,v]=road.points[i-1],[a,b]=road.points[i],d=Math.hypot(a-u,b-v)
+      const n=Math.ceil(d/.75)
+      for(let j=0;j<=n;j++){
+        const px=u+(a-u)*j/n,pz=v+(b-v)*j/n
+        if(Math.hypot(px-x,pz-z)>57)continue
+        const base=ground(px,pz)-ground(x,z)
+        // The ordinary flat landmark bench must not override this fall.
+        assert.ok(Math.abs(s.footing(px-x,pz-z)-base)<.012)
+        const r=road.width*.5/d,dx=(b-v)*r,dz=(u-a)*r
+        const cut=[[px-dx,pz-dz],[px+dx,pz+dz]]
+        for(const y of [.55,1.62,2.25]){
+          const walls=section(s,base+y)
+          assert.ok(!walls.some(e=>crosses(e,cut)),name+' at '+[px,pz,y])
+        }
+      }
+    }
+  }
+})
+
+test('the hospice, its east return and the smaller block clear the roads around the junction',()=>{
+  const near=buildings.filter(b=>b.points.every(([x,z])=>x>45&&x<170&&z> -419&&z< -315))
+  assert.equal(near.length,3)
+  for(const b of near)for(const road of period.routes)for(let i=1;i<road.points.length;i++){
+    const segment=[road.points[i-1],road.points[i]]
+    assert.ok(edges(b.points).every(e=>separation(e,segment)>road.width/2+1.5),road.name)
+  }
+})
