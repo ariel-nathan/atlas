@@ -1,6 +1,6 @@
 import {ll,type Zone,type Trace,type Stroke,type Use} from '../../period.ts'
 import type {Point} from '../../types.ts'
-import {pick} from './survey.ts'
+import {crossing,pick} from './survey.ts'
 import {turba,waterline} from './mamilla.ts'
 
 // Old street axes on the rectified survey, then broader routes in WGS 84.
@@ -31,7 +31,9 @@ export const pads=[{altitude:739,outline:sheet([
 // This deliberately puts all nine bays on the same bedding plane.
 {altitude:732,outline:sheet([588,2818, 716,2770, 745,2872, 743,3084, 598,3096, 600,2962])},
 {altitude:771.15,outline:waterline},
-{altitude:775.2,outline:[[-10,-10],[10,-10],[10,10],[-10,10]].map(([x,z]):Point=>[turba[0]+x,turba[1]+z])}]
+{altitude:775.2,outline:[[-10,-10],[10,-10],[10,10],[-10,10]].map(([x,z]):Point=>[turba[0]+x,turba[1]+z])},
+// A grading apron allows for the coarse terrain grid in the western valley.
+{altitude:749,outline:[[-42,-31],[30,-31],[30,36],[-42,36]].map(([x,z]):Point=>[crossing[0]+x,crossing[1]+z])}]
 
 district('Northwest ridge','residential',.65,.128,1.49,[
   625,1770, 740,1725, 855,1703, 980,1603, 1170,1420, 1249,1362, 1306,1444,
@@ -313,12 +315,17 @@ path('Cemetery path by al-Kubakiyya',2.19,ll(35.2215,31.77956),[
   35.22151,31.7783, 35.22149,31.7779, 35.22162,31.7775, 35.22197,31.77694, 35.22243,31.7768])
 path('Approach to Mamilla Pool',1.832,ll(35.22162,31.7775),[
   35.22146,31.77756, 35.221299,31.777648, 35.221166,31.777663])
-path('The western monastery road',2.971,pick(145,1990),[
-  35.22243,31.7768, 35.2196,31.7763, 35.2159,31.7746, 35.2116,31.7742,
-  35.2084,31.77173, 35.20815,31.77206])
-path('The way to Ayn Karim',2.936,ll(35.2084,31.77173),[
-  35.2051,31.7715, 35.1991,31.7716, 35.1925,31.7699, 35.1859,31.7706,
-  35.1772,31.7703, 35.1697,31.7681, 35.16189,31.76781, 35.1553,31.7668, 35.1497,31.7682])
+// The valley road bends around the eastern and southern walls. Wilson's
+// environs map and the later Palestine sheets give broad approaches only.
+const valley=(x:number,z:number):Point=>[crossing[0]+x,crossing[1]+z]
+const junction=valley(33,20.5)
+routes.push({name:'The western monastery road',kind:'path',width:2.971,points:[
+  pick(145,1990),...rural([35.22243,31.7768, 35.2196,31.7763, 35.2159,31.7746, 35.2116,31.7742]),
+  valley(168,-94),valley(92,-23),valley(57,4),junction,valley(25.8,20.5)]})
+routes.push({name:'The way to Ayn Karim',kind:'path',width:2.936,points:[
+  junction,valley(33,31),valley(21,39),valley(-18,43),
+  ...rural([35.2051,31.7715, 35.1991,31.7716, 35.1925,31.7699, 35.1859,31.7706,
+  35.1772,31.7703, 35.1697,31.7681, 35.16189,31.76781, 35.1553,31.7668, 35.1497,31.7682])]})
 path('Old track between the western valleys',2.201,ll(35.16189,31.76781),[
   35.1632,31.7638, 35.1679,31.7592, 35.1754,31.7579, 35.18224,31.75434, 35.19,31.7494, 35.20168,31.74209])
 path('To Bethlehem and Hebron',3.836,pick(599,3094),[

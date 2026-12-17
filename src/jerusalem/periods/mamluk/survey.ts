@@ -1,4 +1,9 @@
 import {ORIGIN,type Landmark,type Point} from '../../types.ts'
+import {ll} from '../../period.ts'
+
+// Estimated church crossing. The surveyed enclosure centre is about
+// 2.6 m west and 4.8 m south. See the independent map checks in the brief.
+export const crossing=ll(35.20828,31.772073)
 
 // Hand readings on a 2656 x 3787 view of the project's rectified Wilson sheet.
 // Charles Wilson 1864–65, public domain. Registration © OpenStreetMap

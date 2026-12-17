@@ -149,27 +149,41 @@ export function zion(m:M) {
 }
 
 export function cross(m:M) {
-  rooms(m,0,0,24.059,18.743,10.219,almond)
+  // The crossing is the registration point. Three apses close the east end.
+  // No school floors or bell tower. The low court wings are conjectural.
+  rooms(m,-1.46,0,24.059,18.743,10.219,almond)
   drum(m,0,10.342,0,4.914,5.478)
-  for(const [x,z] of [[6.833,5.886],[-6.833,5.886],[-6.833,-5.886]]){
-    m.cylinder(x,11.341,z,2.989,2.989,2.296,10,cream)
-    dome(m,x,12.469,z,3.026,2.557,lead,14,4)
+  for(const [x,z] of [[6.833,5.886],[-7.833,5.886],[-7.833,-5.886]]){
+    m.cylinder(x,11.341,z,2.989,2.989,2.296,8,cream,pi/8)
+    dome(m,x,12.469,z,3.026,2.557,lead,12,4)
   }
   for(let j=-1;j<=1;j++){
-    eastEnd(m,11.748,5.893*j,j?2.458:3.631,j?8.273:10.254)
-    light(m,j*6.619,4.798,9.406,1.328,3.121)
+    eastEnd(m,10.288,5.893*j,j?2.458:3.631,j?8.273:10.254)
+    light(m,j*6.619-1.46,4.798,9.406,1.328,3.121)
   }
-  door(m,-6.624,0,9.429,1.845,2.676)
-  rooms(m,-22.724,2.753,9.021,48.195,9.458,sand)
-  rooms(m,1.059,-17.452,38.871,10.685,8.187,almond)
-  rooms(m,23.021,.349,8.364,45.656,8.167,cream)
-  rooms(m,3.787,21.735,46.855,10.261,7.638,almond)
-  for(let j=-4;j<=4;j++){
-    if(j===-3){
-      door(m,-14.234,.08,26.922,2.412,3.229)
-      arch(m,-14.234,3.302,27.184,2.497,1.583,.286,.409,stone)
-    }else light(m,1.869+j*5.368,3.559,26.916,1.082,2.214,ink)
+  m.push(-13.53,0,0,-pi/2)
+  door(m,0,0,0,1.845,2.676)
+  block(m,0,2.712,.039,2.258,.345,.231,cream)
+  m.pop()
+  rooms(m,-25.724,2.753,9.021,48.195,9.458,sand)
+  rooms(m,-2.682,-17.452,37.25,10.685,8.187,almond)
+  rooms(m,19.371,.349,8.364,45.656,8.167,cream)
+  rooms(m,-2.241,21.735,42.492,10.261,7.638,almond)
+  for(let j=-3;j<=3;j++)light(m,-1.715+j*5.938,3.559,26.916,1.082,2.214,ink)
+  // The east approach and small gate continue the broad arrangement seen
+  // much later. The threshold here is south of the central church.
+  m.push(23.585,0,20.5,pi/2)
+  block(m,0,-.56,.607,2.441,.718,1.478,sand)
+  door(m,0,.148,0,1.644,2.014)
+  shade(m,0,2.125,.023,1.645,.032,.863,amber,.45,8)
+  block(m,0,2.037,.092,1.926,.156,.273,cream)
+  for(const s of [-1,1])block(m,s*.968,-.25,.029,.296,2.409,.41,almond)
+  arch(m,0,2.153,.231,1.638,.861,.298,.409,stone,0,8)
+  for(let j=1;j<=7;j++){
+    panel(m,j*5.364,4.571,.015,.496,1.352,ink)
+    panel(m,j*5.364,5.924,.026,.843,.187,sand)
   }
+  m.pop()
 }
 
 export function mary(m:M) {
