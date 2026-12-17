@@ -213,3 +213,71 @@ test('public road centrelines clear the landmark walls at 1.71 metres',()=>{
     }
   }
 })
+
+const model=id=>models.find(m=>m.site.id==='medieval-'+id)
+function ceilingAt({vertices:v,indices:ix},x,z){
+  let roof=-Infinity
+  for(let i=0;i<ix.length;i+=3){
+    const a=ix[i]*stride,b=ix[i+1]*stride,c=ix[i+2]*stride
+    const u=v[b]-v[a],t=v[b+2]-v[a+2],p=v[c]-v[a],r=v[c+2]-v[a+2]
+    const det=u*r-t*p
+    if(Math.abs(det)<1e-8)continue
+    const s=((x-v[a])*r-(z-v[a+2])*p)/det,f=((z-v[a+2])*u-(x-v[a])*t)/det
+    if(s>=0&&f>=0&&s+f<=1)roof=Math.max(roof,v[a+1]+s*(v[b+1]-v[a+1])+f*(v[c+1]-v[a+1]))
+  }
+  return roof
+}
+
+test('surviving roof centres, St Anne and the hilltop church match the survey controls',()=>{
+  for(const [id,x,z] of [['temple',407,-113],['aqsa',441,113],['anne',521.8,-489.8]]) {
+    const {site,vertices:v}=model(id)
+    let peak=0
+    for(let i=stride;i<v.length;i+=stride)if(v[i+1]>v[peak+1])peak=i
+    const [u,t]=centre(site)
+    assert.ok(Math.hypot(u+v[peak]-x,t+v[peak+2]-z)<1,id)
+  }
+  for(const [id,lon,lat] of [['anne',35.23643,31.78139],['samuel',35.18021,31.83281]]) {
+    const [x,z]=centre(model(id).site),[u,t]=ll(lon,lat)
+    assert.ok(Math.hypot(x-u,z-t)<1)
+    const grade=pads.find(p=>inside([x,z],p.outline)).altitude
+    assert.ok(Math.abs(grade-(id==='anne'?739:872))<1)
+  }
+  const road=roads.find(r=>r.name==='Northwestern ridge road')
+  const [x,z]=centre(model('samuel').site),[a,b]=road.points.at(-1)
+  assert.ok(Math.hypot(x-a,z-b)<40)
+})
+
+test('the transverse roof spans the raised south bay and leaves the lower aisle exposed',()=>{
+  const hall=model('aqsa'),[x,z]=centre(hall.site)
+  assert.ok(Math.hypot(x-438,z-90)<1)
+  const section=(u,t)=>ceilingAt(hall,u*Math.cos(.14)+t*Math.sin(.14),t*Math.cos(.14)-u*Math.sin(.14))
+  for(const side of [-1,1]) {
+    assert.ok(section(21.28*side,23.15)>14.7)
+    assert.ok(section(21.28*side,0)<11)
+  }
+})
+
+test('the full widths of the revised approaches clear walls and raised masonry',()=>{
+  const checks=[
+    ['temple','Temple Street','Along the base of the court','Southeast market','Tanners’ lane'],
+    ['aqsa','Eastern court and southern return','Lower court approach'],
+    ['anne','Northern circuit','Approach to St Anne','East cloister path'],
+    ['samuel','Northwestern ridge road'],
+    ['karem','Road to the western monastery','Western valley path']
+  ]
+  for(const [id,...names] of checks) {
+    const {site,vertices:v,indices:ix}=model(id)
+    const [x,z]=centre(site)
+    const traces=names.map(name=>routes.find(r=>r.name===name))
+    for(let i=0;i<ix.length;i+=3) {
+      const tri=[ix[i]*stride,ix[i+1]*stride,ix[i+2]*stride]
+      if(tri.every(j=>v[j+1]<.18))continue
+      const outline=tri.map(j=>[x+v[j],z+v[j+2]])
+      for(const trace of traces)assert.ok(clearance(trace,outline)>.5,trace.name+' / '+id)
+    }
+  }
+  const wall=routes.find(r=>r.name==='Eastern court and southern return')
+  const valley=roads.find(r=>r.name==='Kidron valley road')
+  for(const [a,b] of segments(wall.points))
+    assert.ok(clearance(valley,[a,b])>wall.width/2+15)
+})

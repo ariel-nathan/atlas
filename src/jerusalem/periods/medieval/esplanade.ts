@@ -6,7 +6,7 @@ import {
 import type {M} from './stone.ts'
 
 const green=0x526f65, tessera=0x91784e, marble=0xcac0ab
-const incline=.177
+const incline=.14
 const upper=4
 
 // Eight facets, with five glazed bays and two blind ends to each side.
@@ -173,7 +173,8 @@ export const temple=limestone(m=>{
   chapter(m)
   m.pop()
   // Fragments of the earlier marble colonnades. The central street enters in the gap.
-  for(const [x,z,bays] of [[-133,-89,29],[-82,106,31]]) {
+  // These ranges follow the lower western edge, independently of the upper court axis.
+  for(const [x,z,bays] of [[-123.1,-86.9,29],[-72.1,108.1,31]]) {
     m.push(x,0,z,pi/2+.266)
     arcade(m,5.12*bays,bays,5.33,.72,.93,true,marble)
     m.box(0,5.57,-3.37,5.12*bays+.92,.48,8.02,sand)
@@ -206,7 +207,9 @@ function hall(m:M) {
     m.pop()
   }
   m.box(0,11.52,23.15,58.02,3.14,18.62,honey)
+  m.push(0,0,23.15)
   ridge(m,58.36,18.67,13.1,1.59)
+  m.pop()
   m.push(0,0,22.62)
   m.cylinder(0,16.69,0,9.01,9.01,5.91,16,ashlar,pi/16)
   clerestory(m,8.846,16,16.27,1.33,1.74,.69,.15)
@@ -231,7 +234,7 @@ function hall(m:M) {
 }
 
 export const southern=limestone(m=>{
-  m.push(0,0,0,.202)
+  m.push(0,0,0,incline)
   hall(m)
   // Older eastern court, and modest domestic wings to the west.
   m.push(57,0,0)

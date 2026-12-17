@@ -54,7 +54,7 @@ function crossing(m:M,x:number,z:number,r:number,y:number,colour:number) {
 }
 
 export const anne=limestone(m=>{
-  m.push(0,0,0,-.087)
+  m.push(0,0,0,.384)
   plinth(m,-2,-6,46,46,.081)
   m.box(-1.85,4.45,0,29.84,9.6,19.5,sand)
   m.box(-1.85,9.31,0,30.21,.34,19.86,chalk)
@@ -346,7 +346,7 @@ export const village=limestone(m=>{
 })
 
 export const samuel=limestone(m=>{
-  m.push(0,0,0,.16)
+  m.push(0,0,0,.27)
   plinth(m,0,0,51,44,.11)
   // A low, open nave acknowledges the gap between foundation and attestation.
   m.box(-.1,1.22,9.86,34.79,2.79,1.58,honey)
