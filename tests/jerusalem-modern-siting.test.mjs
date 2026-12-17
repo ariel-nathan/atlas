@@ -1,7 +1,7 @@
 import test from 'node:test'
 import {strict as assert} from 'node:assert'
 import {readFileSync} from 'node:fs'
-import {audit} from '../tools/jerusalem-alignment.mjs'
+import {audit,controls} from '../tools/jerusalem-alignment.mjs'
 import {mark,center,covered,alignMarket,upperCourt} from '../src/jerusalem/registration.ts'
 import {modern} from '../src/jerusalem/modern.ts'
 import {decodePlan} from '../src/jerusalem/map.ts'
@@ -38,7 +38,10 @@ test('Surviving mapped roofs clear the landmark masses above their respective pa
       m.pop()
     }}
   })}))
-  const {clearance,sites}=audit(onGround,keep,{fine:true})
+  const surveyed=d=>controls.some(c=>c.district===d.id)
+  const {clearance,sites}=audit(onGround.filter(surveyed),keep,{
+    fine:true,supplementary:onGround.filter(d=>!surveyed(d))
+  })
   assert.equal(sites.length,9)
   const conflicts=clearance.overlaps.filter(b=>b.percent>30||b.overlapM2>100)
   assert.deepEqual(conflicts,[])
@@ -61,4 +64,23 @@ test('New west court stonework replaces its mapped buildings and preserves adjac
   }
   for(const id of [291836730,748953242,748953247,158080740])assert.ok(ids.has(id),String(id))
   for(const id of [4719565,72592416,580617631])assert.ok(roads.some(r=>r.id===id),String(id))
+})
+
+test('Outlying models clear only their own footprints and preserve mapped approaches',()=>{
+  const expected=new Map([
+    ['station',[44718669,44718669]], // two parts share one way
+    ['cross',[20216954]],
+    ['theatre',[44285817]],
+    ['museum',[136009895,136009906,158934535]],
+    ['hakawati',[275617413,375109302]]
+  ])
+  const original=buildings.filter(b=>!covered(b,[],...center(b.points)))
+  for(const [owner,wanted] of expected){
+    const targets=sites.filter(s=>s.district.id===owner)
+    assert.ok(targets.length,owner)
+    const actual=original.filter(b=>covered(b,targets,...center(b.points))).map(b=>b.id)
+    assert.deepEqual(actual.sort((a,b)=>a-b),wanted,owner)
+  }
+  for(const id of [1431819630,161067731,161036227,216664148,216664421])assert.ok(ids.has(id),String(id))
+  for(const id of [88825675,1176522526,157294877,44307892])assert.ok(roads.some(r=>r.id===id),String(id))
 })

@@ -64,12 +64,12 @@ export function mark(districts:District[],raw:Ground):Anchor[]{
     kidron:['church-of-all-nations','gethsemane'],
     jaffa:['jaffa-gate','mamilla-avenue'],
     zion:['dormition-abbey','dormition-tower'],
-    dome:[]
+    dome:[],museum:[]
   }
   for(const [id,ids] of Object.entries(groups)){
     const shared=anchors.filter(a=>a.district.id===id&&(!ids.length||ids.includes(a.id)))
     if(!shared.length)continue
-    const elevation=id==='dome'?-11:shared.reduce((sum,p)=>sum+p.y,0)/shared.length
+    const elevation=id==='dome'?-11:id==='museum'?25:shared.reduce((sum,p)=>sum+p.y,0)/shared.length
     for(const a of shared)a.y=elevation
   }
   return anchors

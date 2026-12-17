@@ -12,10 +12,22 @@ import james from './districts/james.ts'
 import damascus from './districts/damascus.ts'
 import zion from './districts/zion.ts'
 import kidron from './districts/kidron.ts'
+import station from './districts/station.ts'
+import cross from './districts/cross.ts'
+import theatre from './districts/theatre.ts'
+import museum from './districts/museum.ts'
+import hakawati from './districts/hakawati.ts'
 
-export const modern:District[]=[dome,jaffa,sepulchre,souk,hurva,james,damascus,zion,kidron]
+export const modern:District[]=[dome,jaffa,sepulchre,souk,hurva,james,damascus,zion,kidron,station,cross,theatre,museum,hakawati]
 export type Destination=Stop&{id:string,name:string,owner:string,area:string,note:string,he?:string,ar?:string,observations?:string[],alias?:string}
 const framing:Record<string,Partial<Stop>>={
+  'first-station':{range:83,yaw:1.8273,pitch:.38,lift:4.9},
+  'monastery-of-the-cross':{range:132,yaw:-.52,pitch:.53,lift:7.4},
+  'jerusalem-theatre':{range:214,yaw:.58,pitch:.56,lift:8},
+  'el-hakawati':{range:68,yaw:-.905,pitch:.32,lift:1.8},
+  'american-colony-hotel':{range:82,yaw:-.58},
+  'israel-museum':{range:424,yaw:-1.77,pitch:.45,lift:13},
+  'shrine-of-the-book':{range:53,yaw:-.64,pitch:.39,lift:8.2},
   'lutheran-redeemer':{range:109,lift:20,pitch:.46},
   'mosque-of-omar':{range:76,lift:12,pitch:.5},
   'western-wall':{range:79,lift:6,pitch:.38,yaw:-1.19},
@@ -59,6 +71,14 @@ export function stops(sites:Anchor[]):Destination[]{
     note:'The wooden bridge rises beside the remnant of an older approach. It leads to the gate at the southwest of the raised precinct. Heights and timber details are illustrative.'
   })
   for(const place of places){
+    // A detailed survey replaces the broad gazetteer pin. Keep all search names.
+    const site=points.find(s=>s.id===place.id)
+    if(site){
+      site.he??=place.he
+      site.ar??=place.ar
+      site.alias=[site.alias,place.name!==site.name?place.name:''].filter(Boolean).join(' · ')
+      continue
+    }
     const [x,,z]=project(place.lon,place.lat)
     points.push({...place,owner:'gazetteer',area:'Metropolitan Jerusalem',x,z,pitch:.83})
   }

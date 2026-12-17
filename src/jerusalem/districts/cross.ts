@@ -709,7 +709,7 @@ function monastery(m:M) {
 const cross:District={
   id:'cross',issue:'ATLAS-0040',name:'Valley of the Cross',
   summary:'A domed Georgian church stands in a fold of the Rehavia valley. The Greek Orthodox school added upper rooms and a bell tower to the monastery in the nineteenth century.',
-  activities:[
+  observations:[
     'The church dome rises above three lower roof caps.',
     'An open stone belfry stands over the west church door.',
     'A narrow arch leads from the east path to the paved courts.'

@@ -59,7 +59,7 @@ test('cross owns the December 2026 stop and fits within the assigned bounds',()=
   assert.ok(dateIndex('2026-12-17')<dateIndex(claim.until))
   assert.deepEqual(district.landmarks.map(l=>l.id),['monastery-of-the-cross'])
   assert.ok(district.summary.length<=240)
-  assert.equal(district.activities.length,3)
+  assert.equal(district.observations.length,3)
   const [[w,s,e,n]]=claim.bounds
   const [x0,z0]=project(w,n),[x1,z1]=project(e,s)
   for (const [x,,z] of points) {
