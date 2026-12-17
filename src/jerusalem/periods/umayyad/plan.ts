@@ -2,12 +2,18 @@ import type {Point} from '../../types.ts'
 import {ll, type Period, type Trace, type Zone} from '../../period.ts'
 
 // All dimensions are in metres. Axes of the shrine and hall share this frame.
-export const bearing=.18
-const rock=ll(35.2354,31.778)
-export function east(u:number,v:number):Point {
+export const bearing=.154
+const rock:Point=[407,-113]
+export function summit(u:number,v:number):Point {
   return [rock[0]+u*Math.cos(bearing)+v*Math.sin(bearing),
           rock[1]-u*Math.sin(bearing)+v*Math.cos(bearing)]
 }
+// The court plan uses separate stations. Its southwest terrace corner
+// (-142,236) meets the surviving return at (-104,242) from the Rock.
+export function east(u:number,v:number):Point {return summit(u+38,v+6)}
+export const rim:Point[]=[[-123,-212],[196,-220],[176,242],[-104,242],[-104,-150]]
+export const inset:Point[]=[[-117,-206],[189,-214],[170,236],[-98,236],[-98,-150]]
+
 export function rect([x,z]:Point,w:number,d:number,a=0):Point[] {
   return [[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>[
     x+(u*w*Math.cos(a)+v*d*Math.sin(a))/2,
@@ -22,8 +28,8 @@ export const stephen:Point=[-109,-848], bethesda:Point=[466,-485]
 export const olives=ll(35.24505,31.7789), gethsemane=ll(35.23963,31.77923)
 export const kathisma=ll(35.2128,31.7392), lazarus=ll(35.25594,31.7717)
 export const arcade:Point=[6,214]
-const NW=east(-143,-253), NE=east(172,-232), SE=east(138,236), SW=east(-142,236)
-const forecourt=[NW,NE,SE,SW]
+const forecourt=rim.map(([u,v])=>summit(u,v))
+const [NW,NE,SE]=forecourt
 const palacePad=[east(-218,138),east(-143,138),east(-143,236),east(47,236),
   east(47,335),east(-218,335)]
 const southwest:Point=[-217,716], southern:Point=[164,714], siloam:Point=[339,685]
@@ -44,31 +50,40 @@ const entrance:Point=[-309,28.35]
  * These are terrain controls only. The street elevations are approximate. */
 function westSlope() {
   const contours=[]
-  for (let i=1; i<=19; i++) {
-    const u=-225-i*5
-    const path=[[u,344],[u,250]]
-    if (i>4) path.push([u+20,212],[u+20,128])
-    else path.push([-227,250-(i*5-2)*38/20])
-    const outline=[...path.map(([u,v])=>east(u-.5,v)),
-      ...path.reverse().map(([u,v])=>east(u+.5,v))]
-    contours.push({outline,altitude:722+i*2})
+  // A metre of rise per 2.5 m across the slope. Let the turn between
+  // levels broaden towards the ridge. Clip each line at the court road.
+  for (let i=1; i<=39; i++) {
+    const u=-225-i*2.5, spread=Math.max(0,i-9)
+    const path=[[u,344],[u,239+spread]]
+    const stations=[[20,222-spread],[20,138],[30,128],[30,121],[37.5,111],[37.5,102]]
+    for (const [shift,v] of stations) {
+      if (u+shift< -225.2) path.push([u+shift,v])
+      else {
+        const [x,z]=path[path.length-1]
+        path.push([-225.2,z+(-225.2-x)*(v-z)/(u+shift-x)])
+        break
+      }
+    }
+    const outline=[...path.map(([u,v])=>east(u-.05,v)),
+      ...path.reverse().map(([u,v])=>east(u+.05,v))]
+    contours.push({outline,altitude:722+i})
   }
   // Short parallel descents between the two elevations beside Building IV.
   for (const [west,eastEdge] of [[-225,-214],[-148,-139]]) {
-    for (let i=1; i<=3; i++) {
-      const v=239-i*5
-      contours.push({outline:[east(west,v),east(eastEdge,v),east(eastEdge,v+1),east(west,v+1)],
-        altitude:722+i*2})
+    for (let i=1; i<8; i++) {
+      const v=239-i*17/8, end=v>236?Math.min(eastEdge,-143):eastEdge
+      contours.push({outline:[east(west,v-.05),east(end,v-.05),
+        east(end,v+.05),east(west,v+.05)],altitude:722+i})
     }
   }
   return contours
 }
 
 export const pads:NonNullable<Period['pads']> = [
-  {outline:[east(-137,-247),east(165,-226),east(132,230),east(-136,230)],altitude:739},
-  {outline:[east(-225,102),east(-144,102),east(-144,111),east(-225,111)],altitude:737},
-  {outline:[east(-225,121),east(-144,121),east(-144,128),east(-225,128)],altitude:734},
-  {outline:[east(-225,138),east(-143,138),east(-143,217),east(-148,222),east(-148,231),
+  {outline:inset.map(([u,v])=>summit(u,v)),altitude:739},
+  {outline:[east(-225,102),east(-139,102),east(-139,111),east(-225,111)],altitude:737},
+  {outline:[east(-225,121),east(-139,121),east(-139,128),east(-225,128)],altitude:734},
+  {outline:[east(-225,138),east(-139,138),east(-139,217),east(-148,222),east(-148,231),
     east(-214,231),east(-214,222),east(-225,217)],altitude:730},
   {outline:[east(-225,239),east(-143,239),east(-143,236),east(47,236),
     east(47,342),east(-213,342),east(-213,366),east(-225,366)],altitude:722},
@@ -119,7 +134,7 @@ export const city:Zone[]=[
     [-88,703],[-201,692],[-227,578],
   ]),
   settled('Head of the southeastern ridge','dense',.84,1.7,.18,[
-    eastSouth,[519,213],[491,333],[466,412],[338,462],[231,490],
+    eastSouth,east(46,337),[491,333],[466,412],[338,462],[231,490],
     [107,431],[208,385],[276,330],
   ]),
   settled('Lower valley and Siloam gardens','residential',.57,1.38,.21,[
@@ -128,7 +143,7 @@ export const city:Zone[]=[
   ]),
   space('Lower esplanade','square',forecourt),
   space('Palatial courts','square',palacePad),
-  space('Approach to the southern wall of the terrace','open',[east(46,236),SE,[528,208],east(46,334)]),
+  space('Approach to the southern wall of the terrace','open',[east(46,236),SE,[558,207],east(46,334)]),
   space('West forecourt and basilica','square',rect(church,146,49,anastasAngle)),
   space('David Gate paving','square',rect([-296,29],74,28,-.044)),
   space('Entrance court at the head of the two streets','square',rect([-47,-498],53,52,.04)),
@@ -170,7 +185,7 @@ export const streets:Trace[]=[
     [-29,-514],[59,-557],[264,-665],[383,-691],[482,-690],[555,-557],[563,-431],
   ]),
   wall('Turn to the terrace',[[561,-417],NE]),
-  wall('Southeastern return below the courts',[SE,[532,206],[497,336],[471,421],[454,581],
+  wall('Southeastern return below the courts',[SE,[565,205],[497,336],[471,421],[454,581],
     [434,687],[425,752],[404,788],[342,781],[341,738]]),
   wall('Southern valley circuit',[[333,734],[271,694],[199,679],[168,707]]),
   wall('Across the southern hill',[[158,715],[70,676],[-87,721],[-211,711]]),
@@ -197,8 +212,8 @@ export const streets:Trace[]=[
   lane('Path below the church',[-209,591],[-144,601],[-43,609],[84,584],[196,479]),
   lane('Eastern hillside',[450,397],[396,458],[405,546],[389,637],[395,701],[380,692],[365,695]),
   lane('Houses above the pool',[194,296],[203,417],[231,490],[231,566],[298,612],[357,628]),
-  lane('Below the palaces',eastSouth,[322,253],east(-139,337),mainCourtSouth,[515,214]),
-  lane('On the crest',[357,628],[377,515],[355,391],[322,253]),
+  lane('Below the palaces',eastSouth,east(-174,337),east(-139,337),mainCourtSouth,east(46,337)),
+  lane('On the crest',[357,628],[377,515],[355,391],east(-174,337)),
   lane('Across the crest',[290,437],[355,391],[420,359],[495,335]),
   lane('Lower slopes',[276,330],[333,316],[435,287],[515,265]),
   lane('Western palace road',upperEntry,east(-145.6,138),east(-145.6,237.8),mainCourtWest,east(-139,337)),
@@ -223,8 +238,8 @@ export const streets:Trace[]=[
   lane('Second valley street',[39,-394],[71,-270],[76,-177],[61,-66],[74,36]),
   lane('West of the eastern valley',[122,-285],[130,-192],[114,-93],[149,27]),
   lane('Small central courtyards',[-8,-97],[61,-66],[114,-93],[203,-47]),
-  lane('Inner eastern terrace',[-15,-198],[76,-177],[130,-192],[181,-148],east(-143,-115)),
-  lane('Northern terrace approach',[181,-148],[234,-229],NW),
+  lane('Inner eastern terrace',[-15,-198],[76,-177],[130,-192],[181,-148],east(-145,-115)),
+  lane('Northern terrace approach',[181,-148],[234,-229],summit(-127,-212)),
   lane('Outer northern walk',[59,-557],[152,-441],[226,-351],[234,-229]),
   lane('Along the northern slope',[137,-592],[206,-531],[302,-507],[398,-395]),
   lane('Along the pools',[383,-691],[416,-546],[405,-465],[398,-395]),

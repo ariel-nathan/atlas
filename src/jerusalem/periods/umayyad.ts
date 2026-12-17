@@ -7,7 +7,7 @@ import {ascension, gethsemane as gardenChurch, holyZion, kathisma as octagon, ne
   lazarium, precinctChurch, probatica, sepulchre} from './umayyad/churches.ts'
 import {cardo, columnPlaza, dawud} from './umayyad/streets.ts'
 import {anastasAngle, arcade, bearing, bethesda, church, city, east, gethsemane, kathisma, lazarus,
-  nea, north, olives, pads, sion, stephen, streets, western} from './umayyad/plan.ts'
+  nea, north, olives, pads, sion, stephen, streets, summit, western} from './umayyad/plan.ts'
 import {countryside, tracks} from './umayyad/country.ts'
 
 /** All sites share the tangent origin in period.ts. The viewer supplies the anchor
@@ -35,10 +35,10 @@ const period:Period={
     'The southern wall still reaches Mount Zion and Siloam.',
   ],
   landmarks:[
-    site('rock','Dome of the Rock',east(0,0),bearing,43,122,.77,
+    site('rock','Dome of the Rock',summit(0,0),bearing,43,122,.77,
       'An inscription gives 72 AH (691–92 CE). The gilt roof and mosaic colors are reconstructions. The open Dome of the Chain stands just east.',
       m=>{terrace(m);rockAndChain(m)}),
-    site('aqsa','Al-Aqsa prayer hall',east(0,201),bearing,46,163,-2.65,
+    site('aqsa','Al-Aqsa prayer hall',summit(0,205),bearing,46,163,-2.65,
       'One proposal for the pre-earthquake hall gives it fifteen aisles and a domed crossing. The aisle count and roofs remain uncertain.',congregational),
     site('courts','Umayyad courtyard buildings',east(-87,287),bearing,55,290,.64,
       'Large halls ring paved courts on two levels of the hill. Excavations establish the group more securely than the identity of each palace.',courts),

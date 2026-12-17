@@ -164,12 +164,40 @@ test('the two shrines share a terrace above the palace approach',()=>{
   assert.equal(grade('courts'),722)
   assert.equal(grade('western-court'),730)
   const [x,z]=center(site('rock')), [u,v]=center(site('aqsa'))
-  assert.ok(Math.hypot(x-417,z+111)<2)
-  assert.ok(u>x && v-z>190 && v-z<215)
-  assert.ok(Math.abs(Math.hypot(u-x,v-z)-201)<.1)
+  assert.ok(Math.hypot(x-407,z+113)<.1)
+  assert.ok(Math.hypot(u-438,v-90)<1)
+  assert.ok(Math.abs(Math.hypot(u-x,v-z)-205)<.1)
+  const plate=period.zones.find(z=>z.name==='Lower esplanade').points
+  for (const [a,b] of [[253,-304],[567,-360],[618,99],[341,142]]) {
+    assert.ok(plate.some(([x,z])=>Math.hypot(x-a,z-b)<3))
+  }
+  for (const r of period.routes.filter(t=>t.kind!=='wall')) {
+    for (const strip of strips(r)) assert.ok(!overlaps(strip,plate),r.name)
+  }
   const [sx,sz]=center(site('sepulchre')), [wx,wz]=center(site('west-gate'))
   assert.ok(sx<x-450 && wx<sx-200 && wz>sz+160)
   assert.ok(center(site('ascension'))[0]>x+850)
+})
+
+test('the three crowns occupy the intended axes in the built meshes',()=>{
+  // Check actual world vertices independently of the viewer markers. The
+  // conjectural crossing is 23.7 m south of the prayer hall's midpoint.
+  for (const [id,x,z,h] of [['rock',407,-113,38],['rock',444,-119,14],['aqsa',442,113,26]]) {
+    const l=site(id),[u,v]=center(l),m=new MeshBuilder()
+    m.push(u,0,v)
+    l.build(m)
+    m.pop()
+    const {vertices:p}=m.build()
+    let max=-Infinity,off=Infinity
+    for (let i=0;i<p.length;i+=stride) {
+      const d=Math.hypot(p[i]-x,p[i+2]-z)
+      if (d<12 && p[i+1]>max) {
+        max=p[i+1]
+        off=d
+      }
+    }
+    assert.ok(max>=h && max<h+1 && off<.5,id+' '+x)
+  }
 })
 
 test('meshes have finite registered vertices, valid faces, grade skirts and balanced transforms',()=>{

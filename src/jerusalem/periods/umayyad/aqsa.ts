@@ -2,6 +2,7 @@ import {
   type Mesh, pi,ashlar,buff,chalk,marl,lead,slate,joint,cedar,shade,bronze,
   arc,block,course,cupola,face,light,opening,pillar,pitch,sill,steps,walk,
 } from './stone.ts'
+import {inset,rim} from './plan.ts'
 
 const verdigris = 0x365d50, gilt = 0xc79a51
 const spacing = 6.8, nave = 9.8, extent = 7*spacing+nave/2
@@ -159,17 +160,17 @@ export function galleries(m:Mesh) {
     walk(m,Math.hypot(x-u,z-v),6.5,bays,4.12,0x89847a,true)
     m.pop()
   }
-  stretch(-134,-245,-18,-237.33,21)
-  stretch(-8,-236.66,160,-225.5,30)
-  for (const [z,v] of [[-229,-120],[-110,-25],[-13,79],[88,225]]) {
-    stretch(-135,v,-135,z,Math.round((v-z)/5.4))
+  stretch(-110,-204.61,-18,-206.93,17)
+  stretch(-8,-207.18,184,-212,35)
+  for (const [z,v] of [[-190,-114],[-104,-25],[-13,85],[96,230]]) {
+    stretch(-97,v,-97,z,Math.round((v-z)/5.4))
   }
-  stretch(-57,228,-132,228,14)
-  stretch(131,228,57,228,14)
+  stretch(-57,234,-95,234,7)
+  stretch(167,234,57,234,20)
   // Modest coping along the unroofed edge.
-  m.push(154.55,0,2,-Math.atan2(34,468))
-  block(m,0,0,1.02,469,-1,1.38,ashlar)
-  block(m,0,0,1.19,469,1.38,1.55,chalk)
+  m.push(186,0,11,-Math.atan2(20,462))
+  block(m,0,0,1.02,462,-1,1.38,ashlar)
+  block(m,0,0,1.19,462,1.38,1.55,chalk)
   m.pop()
 }
 
@@ -198,22 +199,20 @@ function paving(m:Mesh) {
     m.pop()
   }
   m.material=14
-  path(0,54,0,150,11)
-  path(0,150,0,162,108)
-  path(0,-56,-13,-235,6)
-  path(-52,0,-134,-19,6)
-  path(63,0,145,0,4)
+  path(0,54,0,154,11)
+  path(0,154,0,166,108)
+  path(0,-56,-13,-210,6)
+  path(-52,0,-97,-19,6)
+  path(63,0,185,0,4)
 }
 
 /** The outer six metres of the terrace bridge the edge of the terrain pad.
  * A tall skirt lets the shared ground hide the buried portion on each slope. */
 export function terrace(m:Mesh) {
-  const outline = [[-143,-253],[172,-232],[138,236],[-142,236]]
-  const inside = [[-136,-246],[164,-225],[131,229],[-135,229]]
   m.material = 14
-  for (let i=0; i<4; i++) {
-    const j = (i+1)%4, [x,z] = outline[i], [u,v] = outline[j]
-    const [a,b] = inside[i], [c,d] = inside[j]
+  for (let i=0; i<rim.length; i++) {
+    const j = (i+1)%rim.length, [x,z] = rim[i], [u,v] = rim[j]
+    const [a,b] = inset[i], [c,d] = inset[j]
     m.quad([x,-46,z],[x,.11,z],[u,.11,v],[u,-46,v],ashlar)
     m.quad([x,.11,z],[a,.055,b],[c,.055,d],[u,.11,v],sandstone)
     const length=Math.hypot(u-x,v-z)

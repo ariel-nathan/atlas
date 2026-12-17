@@ -225,7 +225,7 @@ export function rockAndChain(m:Mesh) {
   course(m,8,34,.025,32.92,.025,sand)
   course(m,8,32.8,.028,32.43,.028,vein)
   dome(m)
-  m.push(40.1,0,.65)
+  m.push(37.47,0,0)
   chain(m)
   m.pop().pop()
 }
