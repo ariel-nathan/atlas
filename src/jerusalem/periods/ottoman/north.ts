@@ -19,6 +19,13 @@ export const northWays: Trace[] = [
   { name: 'Descent to the two markets', kind: 'street', width: 4.05, points: [
     exit,[-38.4,-502.8],[-31.9,-495],[-23.2,-476.8],[-21.6,-466.2],fork
   ] },
+  { name: 'Approach to Lu’lu’iyya', kind: 'lane', width: 2.08, points: [
+    [-38.4,-502.8],[-36.45,-507.81],[-32.71,-509.64]
+  ] },
+  { name: 'West lane below Bab al-Amud', kind: 'lane', width: 2.08, points: [
+    [-38.4,-502.8],[-48.67,-503.27],[-58.72,-501.76],[-58.03,-496.04],
+    [-56.81,-487.43],[-48.42,-480.73],[-43.67,-469.74],[-43.07,-458.96]
+  ] },
   { name: 'Nablus road above the gate', kind: 'street', width: 4.8, points: [
     first,fromGate(0,-12.7),[-87.5,-548.9],survey(1212,1280),[-90.6,-597.3],
     [-101,-615.4],survey(1130,1094),survey(1054,908),survey(1048,744),survey(952,542),

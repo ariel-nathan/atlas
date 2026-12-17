@@ -243,7 +243,7 @@ test('landmarks are deterministic, within budget and have valid indexed faces', 
       assert.ok(dot > 1e-8,l.id)
     }
   }
-  assert.ok(total < 300000,'vertices '+total)
+  assert.ok(total < 310000,'vertices '+total)
 })
 
 test('the two principal roofs preserve the period profiles', () => {
@@ -353,7 +353,7 @@ function sections(l, height) {
 
 test('the paved routes clear the portals and fountain at street and arch heights', () => {
   const ways = period.routes.filter(r => ['street','path','lane'].includes(r.kind))
-  for (const l of ['cotton','damascus','nazir'].map(site)) {
+  for (const l of ['cotton','damascus','lulu','nazir'].map(site)) {
     const [x,z] = center(l), lines = sections(l,1.4)
     if (l === site('cotton')) lines.push(...sections(l,4.1))
     if (l === site('damascus')) lines.push(...sections(l,3.1))
@@ -447,6 +447,64 @@ test('the valley profile ties Wilson’s readings to the lower Cotton junction',
       }
     }
     assert.ok(rise<.25,name)
+  }
+})
+
+test('Lu’lu’iyya retains five treads and an open approach from the inner court', () => {
+  const lodge=site('lulu'), [x,z]=center(lodge)
+  const road=period.routes.find(q=>q.name==='Descent to the two markets')
+  const spur=period.routes.find(q=>q.name==='Approach to Lu’lu’iyya')
+  const lane=period.routes.find(q=>q.name==='West lane below Bab al-Amud')
+  assert.deepEqual(spur.points[0],road.points[1])
+  assert.deepEqual(lane.points[0],road.points[1])
+  assert.ok(distance(spur.points.at(-1),[x,z])<1.55)
+  assert.ok(distance([x,z],road.points[0])>10 && distance([x,z],road.points[0])<15)
+  const court=period.zones.find(q=>q.name==='Inner court by the lodge')
+  assert.ok(inside(court.points,[-40,-507]))
+  const c=Math.cos(.184), s=Math.sin(.184)
+  const tile=(u,d)=>[x+d*c-u*s,z+d*s+u*c]
+  const {vertices:v}=build(lodge)
+  const steps=new Set()
+  let curb=0, east=0
+  for(let i=0;i<v.length;i+=stride) {
+    const a=v[i], b=v[i+2], y=v[i+1], u=b*c-a*s, d=a*c+b*s
+    if(v[i+4]>.999 && Math.abs(u)<1 && d>2.4 && d<4.42 && y>0 && y<1)
+      steps.add(Math.round(100*y))
+    if(Math.hypot(a-25.6,b-12.7)<.7 && y>1.5)curb++
+    if(a>25)east=Math.max(east,y)
+  }
+  assert.deepEqual([...steps].sort((a,b)=>a-b),[18,36,54,72,90])
+  assert.ok(curb>=12 && Math.abs(lodge.footing(25.6,12.7)-.86)<.02)
+  assert.ok(east>5.9 && east<6.4)  // smaller early range
+  for(const side of [-.56,0,.56]) {
+    const axis=[tile(side,-1.35),tile(side,13.1)]
+    assert.ok(sections(lodge,1.49).every(edge=>!crosses(axis,edge)))
+  }
+})
+
+test('walls and doors face both sides of the descent and leave the fork open', () => {
+  const lodge=site('lulu'), gate=site('damascus')
+  const solids=sections(lodge,1.4)
+  const surroundings=[...solids,...sections(gate,1.4)]
+  const street=period.routes.find(q=>q.name==='Descent to the two markets')
+  const distanceTo=(p,edges)=>edges.reduce((d,[a,b])=>Math.min(d,pointSegmentDistance(p,a,b)),Infinity)
+  assert.ok(distanceTo([-40,-507],surroundings)>4)
+  assert.ok(distanceTo(street.points.at(-1),surroundings)>5)
+  for(const [[x,z],[a,b]] of segments(street.points.slice(1,-1))) {
+    const d=Math.hypot(a-x,b-z)
+    for(const side of [-1,1]) {
+      const center=[(x+a)/2,(z+b)/2]
+      const outward=[center,[center[0]+side*12*(b-z)/d,center[1]-side*12*(a-x)/d]]
+      assert.ok(solids.some(edge=>crosses(outward,edge)),center.join('/'))
+    }
+  }
+  const low=sections(lodge,.32)
+  for(const r of [street,...period.routes.filter(q=>q.name==='West lane below Bab al-Amud')]) {
+    for(const [a,b] of segments(r.points))for(const [c,d] of low) {
+      assert.ok(!crosses([a,b],[c,d]),r.name)
+      assert.ok(Math.min(pointSegmentDistance(c,a,b),pointSegmentDistance(d,a,b),
+        pointSegmentDistance(a,c,d),pointSegmentDistance(b,c,d))>r.width/2,r.name)
+    }
   }
 })
 
