@@ -314,5 +314,34 @@
     },
     "status": "claimed",
     "claimedAt": "2026-12-17T00:52:33.117Z"
+  },
+  {
+    "issue": {
+      "id": "ATLAS-0011",
+      "owner": "temple",
+      "branch": "history/jerusalem-temple",
+      "brief": "docs/research/jerusalem-temple.md",
+      "place": "Jerusalem · Second Temple city",
+      "period": "Circa 30 CE",
+      "from": "0030-01-01",
+      "until": "0031-01-01",
+      "bounds": [
+        [
+          35.146,
+          31.705,
+          35.316,
+          31.849
+        ]
+      ],
+      "focus": "Create the Herodian precinct and sanctuary, hillside housing, prominent colonnades, pools and civic routes. Establish the early street and enclosure layout with controls. Cite dates and competing reconstructions.",
+      "criteria": [
+        "Documented civilian built environment, topography, public architecture, roads and land use for a single historical time slice. The nominal year indexes a period reconstruction.",
+        "No gameplay, residents, market economics, personal data, weapons or security systems. No present-day facades projected into the past.",
+        "Own the place and year exclusively. Supply a cited historical and geographic brief, original period meshes and plan, tests, attribution and PR body. Use the shared historical interface.",
+        "Distinguish observations, reconstruction, geography of uncertain scope, absence of evidence and genuine change."
+      ]
+    },
+    "status": "claimed",
+    "claimedAt": "2026-12-17T01:21:08.864Z"
   }
 ]
