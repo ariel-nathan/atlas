@@ -5,7 +5,7 @@ import {project} from './projection.ts'
 const [springX,,springZ]=project(35.236572,31.773246)
 const outlet=635-ORIGIN.height
 
-/** A local, explicitly inferred ancient surface for the two earliest views.
+/** A local, explicitly inferred ancient surface for the views through 30 CE.
  * The spring cave floor is measured, the intervening rock contours are not.
  * The public DEM is a modern top surface. Lowering only the spring would
  * leave a 22 m deep hole with no downhill outlet. Move a strip of valley

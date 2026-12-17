@@ -18,7 +18,7 @@ function bounds(poly:Point[],margin:number){
  * The source DEM is never edited. Use exact level floors inside a pad and
  * blend the taper with close neighbours to avoid a jump at the bisector. */
 export function gradePeriod(p:Period,source:Ground){
-  const raw=lowerValley(p.year===-701||p.year===-1700||p.year===30?earlyKidron(source):source,p.year)
+  const raw=lowerValley(p.year<=30?earlyKidron(source):source,p.year)
   const pads=(p.pads??[]).map(({outline,altitude})=>({
     ...bounds(outline,12),outline,y:poolSupport(p.year,outline,altitude)-ORIGIN.height
   }))

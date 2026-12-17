@@ -8,7 +8,7 @@ import {inside} from './registration.ts'
 // Their shared modern raster is a smoothed surface above the older floors.
 // Dated models without a basin in this valley retain their own terrain.
 export function lowerValley(ground:Ground,year:number):Ground{
-  if(year<30||year>1912)return ground
+  if(year< -100||year>1912)return ground
   return (x,z)=>{
     const y=ground(x,z)
     if(x<115||x>650||z<380||z>974)return y

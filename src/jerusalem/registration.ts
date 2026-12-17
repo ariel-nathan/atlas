@@ -87,11 +87,30 @@ export function edgeDistance(x:number,z:number,poly:Point[]){
   return Math.sqrt(d)
 }
 export function level(anchors:Anchor[],raw:Ground,plaza?:Point[]):Ground{
+  // Index the local support by cell so visiting a village west of the
+  // city never requires scanning every monument at every DEM sample.
+  const grid=(x:number)=>Math.floor(x/256)
+  const around=new Map<number,{site:Anchor,apron:number}[]>()
+  for(const site of anchors){
+    const span=Math.max(Math.abs(site.x),Math.abs(site.z))+site.reach
+    // Extend beyond the footprint by the diagonal of one outer cell.
+    // In the Old City we have a much denser elevation grid and adjacent
+    // buildings with separate grades.
+    const apron=span>3840?57:span>1600?29:0
+    const r=site.reach+38+apron
+    for(let i=grid(site.x-r);i<=grid(site.x+r);i++)for(let j=grid(site.z-r);j<=grid(site.z+r);j++){
+      const key=i+j*512
+      if(!around.has(key))around.set(key,[])
+      around.get(key)!.push({site,apron})
+    }
+  }
   const pool=anchors.find(a=>a.id==='mamilla-pool'),cut=pool&&poolCut(pool)
   // Targets are model support, never corrections to the source DEM.
   return (x,z)=>{
     const base=raw(x,z)
-    if(x< -1200||x>1600||z< -1300||z>1400)return base
+    if(Math.max(Math.abs(x),Math.abs(z))>8704)return base
+    const local=around.get(grid(x)+grid(z)*512)
+    if(!local&&(x<191||x>655||z< -418||z>195))return base
     let best=0,height=base
     if(plaza&&x>191&&x<375&&z> -39&&z<168){
       const cut=plazaCut(x,z,base)
@@ -110,16 +129,16 @@ export function level(anchors:Anchor[],raw:Ground,plaza?:Point[]):Ground{
       best=1-smooth(1,24,edgeDistance(x,z,plateau))
       height=-11
     }
-    for(const a of anchors){
+    if(local)for(const {site:a,apron} of local){
       if(a.id==='western-wall'&&plaza)continue
       const dx=x-a.x,dz=z-a.z
-      if(Math.max(Math.abs(dx),Math.abs(dz))>a.reach+38)continue
+      if(Math.max(Math.abs(dx),Math.abs(dz))>a.reach+38+apron)continue
       let distance=Math.sqrt(dx*dx+dz*dz)-a.clear
       if(a===pool&&cut)distance=Math.min(distance,-margin(cut,x,z)-14.2)
       if(distance>0&&a.hull.length>2){
         distance=inside(x,z,a.hull)?0:Math.min(distance,edgeDistance(x,z,a.hull))
       }
-      const w=1-smooth(2,Math.max(18,Math.min(38,10+a.clear*.53)),distance)
+      const w=1-smooth(2,Math.max(18,Math.min(38,10+a.clear*.53)),distance-apron)
       if(w>best){height=a.y;best=w}
     }
     return mix(base,height,best)
@@ -146,7 +165,6 @@ export function covered(b:Building,sites:Footprint[],cx:number,cz:number){
   // The mall includes a pedestrian passage. Two shop polygons intersect
   // the reconstructed vault edge even though their centroids lie outside.
   if(b.id===158063849||b.id===1393394550||b.id===1393395790)return true
-  if(Math.abs(cx)>2000||Math.abs(cz)>1800)return false
   for(const s of sites){
     const dx=cx-s.x,dz=cz-s.z
     if(Math.max(Math.abs(dx),Math.abs(dz))>s.reach+290)continue
