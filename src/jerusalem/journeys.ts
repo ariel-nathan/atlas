@@ -135,7 +135,18 @@ export const journeys:Journey[]=[
       ['wilson','Rain and repairs'],['clocktower','The winter pool']),framing:poolDetail},
     {...pair(1912,2026,.51,'Where the water collects',
       'Compare the stair and the long masonry walls. Roads and new buildings now stand beyond the cemetery. A shallow winter pool and exposed patches of the bed illustrate one possible water level during restoration work.',
-      ['clocktower','The dry bed'],['jaffa','The pool and cemetery today']),framing:poolDetail}
+      ['clocktower','The dry bed'],['jaffa','The pool and cemetery today']),framing:poolDetail},
+    {...pair(1490,1865,.50,'Across four centuries',
+      'The long stone basin already stood here in 1490. Look for the supports along the later walls. Their date is uncertain. The earlier reconstruction leaves them out. The steps and water levels draw on later records.',
+      ['mamluk','The medieval pool'],['wilson','The nineteenth-century survey']),framing:poolDetail}
+  ]},
+  {id:'kubakiyya',place:'Al-Kubakiyya',anchor:{x:-889.8,z:-164.9,range:31,yaw:-2.39,pitch:.47,lift:3.2},chapters:[
+    pair(1490,1865,.5,'A dome among the graves',
+      'The small square tomb is a point of reference in the Mamilla cemetery. Look for its entrance beneath the arch. A few metres separate the positions on the two plans. This reflects uncertainty in the survey alignment.',
+      ['mamluk','The tomb and its windows'],['wilson','The cemetery survey']),
+    pair(1865,2026,.48,'A new neighbour',
+      'Slide across the entrance and dome. A modern building now stands next to the mausoleum. The surrounding stone markers suggest the character of the cemetery. Individual burials have not been identified in the model.',
+      ['wilson','The older surroundings'],['jaffa','The surviving tomb'])
   ]},
   {id:'maps',place:'Old City surveys',anchor:{x:48,z:-18,range:1520,yaw:0,pitch:1.565,lift:0},chapters:[
     pair(1865,1865,.50,'Wilson’s Jerusalem',

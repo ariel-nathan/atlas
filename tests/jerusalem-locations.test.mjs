@@ -83,3 +83,14 @@ test('Place series survive the addition of the earlier and later dates',()=>{
   assert.ok(years('rock').includes(200)&&years('rock').includes(1490))
   assert.ok(match(1980,'Hurva').includes('hurva'))
 })
+
+test('The Mamilla cemetery tomb stays within five metres across dated plans and the surviving entrance',()=>{
+  const entries=paths.get('kubakiyya')
+  const now=entries.find(e=>e.year===2026).site
+  for(const year of [1490,1865]){
+    const earlier=entries.find(q=>q.year===year).site
+    assert.ok(Math.hypot(now.x-earlier.x,now.z-earlier.z)<5,year)
+  }
+  const pool=paths.get('mamilla')
+  for(const year of [1490,1865,1912,1980,2026])assert.ok(pool.some(q=>q.year===year))
+})

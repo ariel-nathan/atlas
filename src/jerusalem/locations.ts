@@ -5,7 +5,7 @@ import type {Entry} from './story.ts'
  * buildings or historical names. Earlier and later structures may be
  * separated by dozens of metres or cover different parts of a site. */
 const lines:Record<string,string>={
-  mamilla:'wilson-mamilla clocktower-mamilla mamilla-pool',
+  mamilla:'mamluk-mamilla wilson-mamilla clocktower-mamilla mamilla mamilla-pool',
   kubakiyya:'mamluk-kubakiyya wilson-kubakiyya al-kubakiyya',
   jaffa:'aelia-west byzantine-david west-gate medieval-western-gate mamluk-jaffa ottoman-jaffa wilson-jaffa clocktower-jaffa mandate-jaffa jaffa jaffa-gate',
   rock:'iron-summit temple-sanctuary aelia-porch byzantine-platform rock medieval-temple mamluk-rock ottoman-rock wilson-rock clocktower-rock mandate-rock dome dome-of-the-rock',
