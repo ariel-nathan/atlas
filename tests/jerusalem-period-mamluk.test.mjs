@@ -126,6 +126,42 @@ test('A broken town perimeter coexists with the long Haram retaining walls',()=>
   }
 })
 
+// Shortest separation of two closed line segments, including their endpoints.
+function toSegment([x,z],[a,b],[c,d]){
+  const dx=c-a,dz=d-b
+  const t=Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz)))
+  return Math.hypot(x-a-t*dx,z-b-t*dz)
+}
+function separation([a,b],[c,d]){
+  if(crosses([a,b],[c,d]))return 0
+  return Math.min(toSegment(a,c,d),toSegment(b,c,d),toSegment(c,a,b),toSegment(d,a,b))
+}
+
+test('Land routes including their caps and full width clear every pool rim',()=>{
+  const ponds=p.zones.filter(q=>q.use==='water')
+  const upper=ponds.find(q=>q.name.includes('Siloam'))
+  assert.ok(interior([339,681],upper.points),'small pool at the tunnel outlet')
+  assert.ok(!interior([388,717],upper.points),'separate from the lower depression')
+  const approach=p.routes.find(q=>q.name==='From the southern entrance to the spring')
+  const end=approach.points.at(-1)
+  // The walk still reaches the northwest corner within a few paces.
+  assert.ok(dist(end,pick(1842,3151))<5)
+  const exceptions=[]
+  for(const pond of ponds)for(const route of p.routes) {
+    const w=route.width/2,cap=Math.min(.18*w,.4)
+    // Radius to an outside corner of the draped strip and of the coping.
+    const clearance=Math.hypot(w,cap)+Math.hypot(.325,.2)
+    const gap=Math.min(...route.points.slice(1).flatMap((b,i)=>
+      edges(pond.points).map(edge=>separation([route.points[i],b],edge))))
+    if(gap>=clearance&&!route.points.some(a=>interior(a,pond.points)))continue
+    // Only the raised troughs on the Sultan's Pool bridge span the shoreline.
+    assert.ok(pond.name.includes('al-Sultan')&&route.kind==='aqueduct'&&route.height>4,
+      route.name+' overlaps '+pond.name)
+    exceptions.push(route.name)
+  }
+  assert.deepEqual(exceptions.sort(),['Eastern end of the channel','Western end of the channel'])
+})
+
 test('The bridge and both channel ends share a support plane',()=>{
   const [x,z]=anchor('bridge'),pad=p.pads.find(p=>interior([x,z],p.outline))
   assert.equal(pad.altitude,732)
