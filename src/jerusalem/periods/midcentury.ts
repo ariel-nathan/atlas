@@ -50,8 +50,8 @@ const landmarks:Landmark[]=[
     'The 1933 building still stood high above much of the western city. The carillon tower rises between two domed wings.'),
   site('rockefeller','Palestine Archaeological Museum',eastMuseum,44,128,.56,rockefeller,
     'The limestone museum opened in 1938. Its pool and arcaded courtyard lie just beyond the northeastern corner of the Old City.'),
-  site('station','Jerusalem railway station',[-604,1101],27,83,-1.12,terminus,
-    'Rail services resumed in 1949. The original two-storey building and lower wings stood at the head of the line through the Refaim valley.'),
+  site('station','Jerusalem railway station',ll(35.2244876,31.7674503),20,76,1.93,terminus,
+    'Rail services resumed in 1949. The two-storey passenger hall stood between low wings at the northern end of the station. A separate warehouse stood farther south.'),
   site('western-arcade','Western arcade and Qaytbay fountain',[302,-157],12,182,1.73,walk,
     'The arcades, schools and small domed fountain frame the west side of the esplanade. The sequence of bays is schematic.'),
   site('redeemer','Church of the Redeemer',[-43,-99],19,91,-.71,redeemer,
@@ -87,7 +87,9 @@ const midcentury:Period={
     {outline:around(...eastMuseum,88,55,-.27),altitude:762},
     {outline:around(...westTower,134,54,1.24),altitude:788},
     {outline:around(941,-208,27,29,-1.52),altitude:730},
-    {outline:around(-56,-513,37,23,-2.48),altitude:752}
+    {outline:around(-56,-513,37,23,-2.48),altitude:752},
+    // Match the DEM at the passenger hall, keeping the adjacent platform level.
+    {outline:around(-612,1074,46,130,.062),altitude:753.814}
   ]
 }
 export default midcentury
