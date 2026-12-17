@@ -30,7 +30,7 @@ function range(m:M,x:number,z:number,w:number,d:number,yaw:number,floors:number,
 
 function station(m:M){
   // The Schick sheet puts the passenger range east of the track. No Mandate gables.
-  m.push(0,0,0,.051)
+  m.push(0,0,0,.036)
   stone(m,0,0,-2.36,.42,17.9,61.1,ashlar)
   body(m,0,0,10.49,12.03,11.57,lime,-.4)
   m.box(0,5.19,0,12.46,.31,11.92,buff)
@@ -281,25 +281,25 @@ function olives(m:M){
 }
 
 export const outskirts=[
-  at('station','Jaffa railway terminus',-596,1126,36,114,-1.02,
+  at('station','Jaffa railway terminus',-600,1116.5,36,114,-1.02,
     'Opened in 1892, the station still has a flat parapet and low side wings. Its platform and turntable follow an early glass negative.',station),
-  at('dormition','Dormition on Mount Zion',-200,530,35,146,-.91,
+  at('dormition','Dormition on Mount Zion',-187,532,35,146,-.91,
     'A conical roof, four turrets and a separate bell tower shape the southern skyline. The church was completed in 1910.',dormition),
-  at('augusta','Augusta Victoria hospice',1721,-1072,51,209,.39,
+  at('augusta','Augusta Victoria hospice',1743,-1061,51,209,.39,
     'The hospice and church were dedicated in 1910. Work continued into 1914, so only the principal ranges are shown.',augusta),
-  at('trinity','Trinity Cathedral',-757,-509,26,94,-1.09,
+  at('trinity','Trinity Cathedral',-770,-505,26,94,-1.09,
     'Dedicated in 1872, the domed church stands among the courts and hostels of the Russian compound.',trinity),
-  at('magdalene','St Mary Magdalene',923,-210,14,77,-.97,
+  at('magdalene','St Mary Magdalene',934,-211,14,77,-.97,
     'Seven domes rise above the slope east of Gethsemane. Their finishes are inferred.',magdalene),
   at('ascension','Ascension bell tower',1526,-219,28,196,-.52,
     'The Russian convent tower at al-Tur is a separate landmark from the new German hospice farther north. Its position on the ridge is approximate.',olives)
 ]
 
 function notreDame(m:M){
-  m.push(0,0,0,.618)
+  m.push(0,0,0,2.167)
   range(m,0,0,93,14.17,0,4,lime,0)
-  range(m,40,-18,25.71,13,pi/2,4,honey,0)
-  range(m,-40,-18,25.71,13,pi/2,4,buff,0)
+  range(m,40,22,30.46,13,pi/2,4,honey,0)
+  range(m,-40,22,30.46,13,pi/2,4,buff,0)
   body(m,0,5.49,18.2,16.61,10.82,bone)
   m.push(0,0,10.97)
   for(let k=-1;k<=1;k++)windowBay(m,k*3.77,-.11,0,2.94,4.26,1.67,.22,cedar)
@@ -331,7 +331,10 @@ function notreDame(m:M){
 
 function montefiore(m:M){
   // Unused mill, represented with a simple weathered cap. No conjectural modern sweeps.
+  const previous=m.material
+  m.material=14
   m.cylinder(0,4.52,0,3.24,4.11,14.42,18,buff)
+  m.material=previous
   for(const [h,r] of [[1.27,3.97],[7.68,3.56],[11.5,3.45]])m.cylinder(0,h,0,r,r,.24,18,bone)
   m.cylinder(0,11.91,0,3.59,3.46,.31,18,cedar)
   dome(m,0,0,12.02,3.47,2.41,0x575756,16)
@@ -342,12 +345,16 @@ function montefiore(m:M){
     panel(m,0,9.12,3.45,.76,1.43,ebony)
     m.pop()
   }
-  m.push(23,0,23,-pi/2+.07)
-  body(m,0,0,5.21,73.2,10.62,honey,-6)
-  hip(m,0,0,5.4,74.45,11.78,2.62,tile,.87)
+}
+
+// Wilson plots the row several dozen metres downslope. Give it its own grade.
+function cottages(m:M){
+  m.push(0,0,0,-pi/2+.045)
+  body(m,0,0,5.21,109.4,8.91,honey,-6)
+  hip(m,0,0,5.4,110.47,10.11,2.62,tile,.92)
   for(const s of sides){
-    m.push(0,0,5.35*s,s<0?pi:0)
-    for(let i=-8;i<=8;i++){
+    m.push(0,0,4.51*s,s<0?pi:0)
+    for(let i=-12;i<=12;i++){
       const x=i*4.17
       windowBay(m,x,.17,.02,1.14,2.49,.86,.19,cedar,true)
       panel(m,x+1.45,1.13,.074,.87,1.68,glass)
@@ -356,13 +363,18 @@ function montefiore(m:M){
     }
     m.pop()
   }
+  body(m,0,12.31,4.3,34.3,6.78,buff,-4)
+  hip(m,0,12.31,4.53,35.41,7.82,1.84,tile,.85)
+  for(let k=-4;k<=4;k++)windowBay(m,k*3.74,.14,15.78,1.16,2.28,.68,.16,k%3?glass:cedar)
   m.pop()
 }
 
 outskirts.push(
-  at('notre-dame','Notre Dame de France',-499,-328,54,158,.8,
-    'The long pilgrims’ hospice faces the New Gate. Its paired towers and rooftop ornament are simplified.',notreDame),
-  at('montefiore','Windmill above the valley',-647,613,9,117,1.92,
+  at('notre-dame','Notre Dame de France',-489,-325,54,158,2.49,
+    'The long pilgrims’ hospice stands across the street from the New Gate. Its paired towers and rooftop ornament are simplified.',notreDame),
+  at('cottages','Mishkenot Sha’ananim',-576.8,662.3,10,154,1.04,
+    'The long line of cottages lies downslope from the windmill. Its direction follows the 1865 survey. The roof finish is inferred.',cottages),
+  at('montefiore','Windmill above the valley',-643.3,606.3,9,84,1.92,
     'The mill no longer worked. A stone row descends beside it above the Sultan’s Pool. The state of the cap is uncertain.',montefiore)
 )
 

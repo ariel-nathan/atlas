@@ -137,49 +137,57 @@ function fountain(m:M){
 
 /** Sanctuaries and courts use a shared base grade. The upper terrace is part of this mesh. */
 function rock(m:M){
-  m.push(0,0,0,.145)
-  stone(m,-5,-2,-.59,3.02,147,154,buff)
-  m.box(-5,3.058,-2,147.23,.18,154.23,0xd8c8ac)
-  // Low strips suggest joints between paving campaigns at a distance.
-  for(let i=0;i<19;i++){
-    const z=i*8.08-78.6
-    for(let j=0;j<17;j++){
-      const x=j*8.59-78.04
-      const color=[0xd8c9aa,0xd9caae,0xd9c8ac,0xd7c7aa,0xdbcaad][(j*7+i*13+i*j)%5]
-      m.quad([x,3.159,z],[x,3.159,z+7.98],[x+8.53,3.159,z+7.98],[x+8.53,3.159,z],color)
-    }
+  m.push(0,0,0,.14)
+  // The 1936 sheet, revised in 1945, shows a taper in the east side of
+  // the upper paving and a noticeably longer approach from the north.
+  const point=(u:number,v:number,y:number):[number,number,number]=>
+    [-61+6*v+(153-24*v)*u,y,-102+163*v]
+  const corners=[[0,0],[1,0],[1,1],[0,1]]
+  const prev=m.material
+  m.material=14
+  for(let i=0;i<4;i++){
+    const [x,z]=corners[i],[a,b]=corners[(i+1)%4]
+    m.quad(point(a,b,-.76),point(x,z,-.76),point(x,z,2.92),point(a,b,2.92),buff)
+    m.quad(point(a,b,2.92),point(x,z,2.92),point(x,z,3.15),point(a,b,3.15),bone)
   }
-  // Stairways by side according to route 4e, p. 53.
-  stair(m,0,75,0,5)
-  stair(m,-58,75,0,3)
-  stair(m,68.5,0,pi/2,3)
-  stair(m,-78.5,-55,-pi/2,3)
-  stair(m,-78.5,0,-pi/2,4)
-  stair(m,-78.5,51,-pi/2,3)
-  stair(m,-45,-79,pi,4)
-  stair(m,20,-79,pi,3)
+  m.material=prev
+  m.quad(point(0,0,3.15),point(0,1,3.15),point(1,1,3.15),point(1,0,3.15),0xd8c8ac)
+  for(let i=0;i<19;i++)for(let j=0;j<17;j++){
+    const color=[0xd8c9aa,0xd9caae,0xd9c8ac,0xd7c7aa,0xdbcaad][(j*7+i*13+i*j)%5]
+    const a=j/17,b=(j+.99)/17,c=i/19,d=(i+.99)/19
+    m.quad(point(a,c,3.159),point(a,d,3.159),point(b,d,3.159),point(b,c,3.159),color)
+  }
+  // Stair count by side according to route 4e, p. 53.
+  stair(m,3,61,0,5)
+  stair(m,47,61,0,3)
+  stair(m,81.1,-3,pi/2-.11,3)
+  stair(m,-60.5,-89,-pi/2+.037,3)
+  stair(m,-56.95,6,-pi/2+.037,4)
+  stair(m,-55.34,51,-pi/2+.037,3)
+  stair(m,-5,-102,pi,4)
+  stair(m,45,-102,pi,3)
   m.push(0,3.15,0)
   octagon(m)
-  pavilion(m,39,0,6.7,11,marine)
+  pavilion(m,42,-1,6.7,11,marine)
   pavilion(m,-39,-29,2.27,8,bone)
-  pavilion(m,-54,-9,2.64,8,buff)
+  pavilion(m,-44,-9,2.64,8,buff)
   pavilion(m,-17,-46,3.36,8,honey)
-  for(const x of [-63,-25,4,48]){
-    body(m,x,-71.14,4.32,10.6,6.89,lime,-.15)
-    for(let k=-1;k<=1;k++)windowBay(m,x+k*3.11,.34,-67.64,1.34,1.9,.81,.125,k?glass:cedar,true)
+  for(const x of [-48,-27,15,65]){
+    body(m,x,-94.14,4.32,10.6,6.89,lime,-.15)
+    for(let k=-1;k<=1;k++)windowBay(m,x+k*3.11,.34,-90.64,1.34,1.9,.81,.125,k?glass:cedar,true)
   }
   // Summer pulpit on the south rim.
-  stone(m,14,63,.01,2.86,3.43,3.43,lime)
-  for(let i=0;i<14;i++)m.box(14,1.41-.1*i,61.17-.3*i,1.62,2.82-.2*i,.327,bone)
-  m.push(14,2.79,63)
+  stone(m,14,50,.01,2.86,3.43,3.43,lime)
+  for(let i=0;i<14;i++)m.box(14,1.41-.1*i,48.17-.3*i,1.62,2.82-.2*i,.327,bone)
+  m.push(14,2.79,50)
   pavilion(m,0,0,1.64,8,bone)
   m.pop().pop().pop()
-  m.push(-92,0,52,.15)
+  m.push(-77,0,46,.15)
   fountain(m)
   m.pop()
   // A handful of raised stone prayer platforms and shallow basins in the lower court.
-  for(const [x,z,a] of [[-108,-55,.16],[-104,6,.1],[103,-61,.133],[119,32,.165],
-    [108,90,.2],[-65,121,.175],[75,-129,.122],[-74,-143,.12]]){
+  for(const [x,z,a] of [[-85,-55,.16],[-80,6,.1],[111,-61,.133],[119,32,.165],
+    [108,90,.2],[-44,121,.175],[75,-129,.122],[-74,-143,.12]]){
     m.push(x,0,z,a)
     stone(m,0,0,-.62,.47,13.1,8.44,honey)
     m.box(0,.51,0,13.3,.14,8.61,bone)
@@ -187,11 +195,11 @@ function rock(m:M){
     m.pop()
   }
   // The round basin between the platform and Aqsa.
-  m.cylinder(15,.24,110,5.11,5.39,.73,22,honey)
-  m.cylinder(15,.73,110,4.41,4.24,.28,22,bone)
-  m.cylinder(15,.89,110,4,4,.055,22,0x577b7e)
-  m.cylinder(15,1.14,110,.22,.66,.63,9,buff)
-  m.cylinder(15,1.49,110,1.17,.4,.33,10,lime)
+  m.cylinder(18,.24,117,5.11,5.39,.73,22,honey)
+  m.cylinder(18,.73,117,4.41,4.24,.28,22,bone)
+  m.cylinder(18,.89,117,4,4,.055,22,0x577b7e)
+  m.cylinder(18,1.14,117,.22,.66,.63,9,buff)
+  m.cylinder(18,1.49,117,1.17,.4,.33,10,lime)
 }
 
 function aqsa(m:M){
@@ -272,9 +280,9 @@ function minaret(m:M,x:number,z:number,h:number,circular=false){
 
 function porticoes(m:M){
   // World coordinates are convenient for fitting the long wings to a single pad.
-  m.push(-276,0,187)
-  for(const [x,z,n,a] of [[284,-177,8,1.421],[267,-278,9,1.421],
-    [307,-32,9,1.421],[320,57,7,1.421],[363,-355,12,.117],[513,-372,8,.117]]){
+  m.push(-291,0,187)
+  for(const [x,z,n,a] of [[301,-180,7,1.388],[279,-277,8,1.388],
+    [327,-3,6,1.388],[343,56,7,1.388],[377,-334,9,.117],[517,-350,8,.117]]){
     m.push(x,0,z,a)
     arcade(m,n,7.22,-.49,4.42,8.65,3.11,1.05,2.34,true,buff,6)
     m.box(0,8.7,-3.4,n*7.22+.32,.42,9.12,lime)
@@ -284,18 +292,18 @@ function porticoes(m:M){
     }
     m.pop()
   }
-  minaret(m,251,-330,29.5)
-  minaret(m,298,-36,20)
-  minaret(m,321,92,18.1)
-  minaret(m,476,-368,20.1,true)
+  minaret(m,266,-310,29.5)
+  minaret(m,322,-38,20)
+  minaret(m,344,106,18.1)
+  minaret(m,476,-343,20.1,true)
   m.pop()
 }
 
 export const precinct=[
-  at('rock','Dome of the Rock',415,-111,76,177,-.49,
+  at('rock','Dome of the Rock',407,-113,76,177,-.49,
     'Blue tile above pale marble, a grey dome, and eight flights of stairs mark the upper terrace. The open Dome of the Chain stands to the east.',rock),
-  at('aqsa','Al-Aqsa prayer hall',444,69,51,149,2.81,
+  at('aqsa','Al-Aqsa prayer hall',435,82.5,51,149,2.81,
     'Seven arches open to the courtyard. The stepped roofs and the dome over the south end represent the hall before its later repairs.',aqsa),
-  at('porticoes','Arcades of the Haram',276,-187,9,152,1.71,
+  at('porticoes','Arcades of the Haram',291,-187,9,152,1.71,
     'Arcaded stretches and four minarets mark the north and west edges. The heights and the tops of the shafts are approximate.',porticoes)
 ]

@@ -103,13 +103,14 @@ test('the gateways, station, ridge roads and agricultural settlements occupy dif
     assert.equal(adjacent.length,2,gate)
   }
   const arch=route('Bab al-Khalil'),opening=route('The 1898 opening')
-  assert.ok(arch.points.some(([x,z])=>x===-313&&z===52))
+  assert.ok(arch.points.some(([x,z])=>x===-327.4&&z===41.2))
   assert.ok(opening.width>2*arch.width)
-  const gap=opening.points.filter(([x])=>x>=-324&&x<=-307)
-  assert.ok(gap.length===2&&gap.every(([,z])=>z>=64&&z<70))
+  const gap=opening.points.filter(([x])=>x>=-335&&x<=-325)
+  assert.ok(gap.length===2&&gap.every(([,z])=>z>=59&&z<65))
   const rail=route('Jaffa railway'),station=anchor(site('station'))
   assert.ok(rail.points[0][1]<station[1]&&rail.points[1][0]<station[0])
   assert.ok(rail.points.at(-1)[0]<-7000&&rail.points.at(-1)[1]>4000)
+  assert.ok(contains(anchor(site('cottages')),zone('Mishkenot range').points))
   assert.ok(scene.pads.some(p=>p.altitude===747&&contains(station,p.outline)))
   const court=zone('Haram al-Sharif')
   assert.deepEqual(scene.pads.find(p=>p.altitude===739)?.outline,court.points)
@@ -164,7 +165,9 @@ test('the four raised clock faces, lead dome and early station roof are present'
     top=Math.max(top,v[i+1])
     const dial=Math.round(v[i+6]*255)===230&&Math.round(v[i+7]*255)===216&&Math.round(v[i+8]*255)===183
     if(dial&&v[i+1]>18&&v[i+1]<20.1){
-      const x=v[i]+3.24,z=v[i+2]-2.81
+      // Reverse the 45° rotation of the gatehouse around the diagonal threshold.
+      const x=(v[i]-v[i+2])*Math.SQRT1_2+3.24
+      const z=(v[i]+v[i+2]-8.3)*Math.SQRT1_2-2.81
       faces.add(Math.abs(x)>Math.abs(z) ? (x>0?'E':'W') : (z>0?'S':'N'))
     }
   }
@@ -183,4 +186,61 @@ test('the four raised clock faces, lead dome and early station roof are present'
     if(roof[i+1]>10.58&&roof[i+4]>.9999)flat++
   }
   assert.ok(flat>=4)
+})
+
+test('gate thresholds and roof centres agree with the finer historical controls',()=>{
+  // Project metres, with modern checks for surviving sites and separate
+  // controls on the 1936 plan for the old porch and the square fountain.
+  const controls=[
+    ['jaffa',-327.4,41.2,1],['new',-455.7,-255.6,2],['flower',254,-661,2],
+    ['lions',561,-426,2],['damascus',-59,-514,3],['zion',-129,459.5,2],
+    ['dung',301,240,2],['rock',407,-112.8,1],['hurva',36,186,2],
+    ['tiferet',125.2,179.6,2],['muristan',-101,-53,3],['redeemer',-41.3,-98.9,2],
+    ['dormition',-187,532,3],['montefiore',-643.3,606.3,2],['cottages',-576.8,662.3,4],
+    ['trinity',-769.6,-505.4,2],['magdalene',933.8,-211.3,2],['station',-600,1116,5]
+  ]
+  for(const [id,x,z,r] of controls){
+    const [u,v]=anchor(site(id))
+    assert.ok(Math.hypot(x-u,z-v)<r,id)
+  }
+  const [mx,mz]=anchor(site('montefiore')),[cx,cz]=anchor(site('cottages'))
+  assert.ok(cx>mx+60&&cz>mz)
+  assert.ok(contains([395,176],zone('Orchard inside the south-east wall').points))
+})
+
+// Cut a horizontal slice of the actual mesh. Every triangle crossing the
+// slice contributes one edge. Test both turns through those edges so a
+// solid stone blocking a nominally open arch cannot pass a trace-only test.
+function clearance(id,routes,y){
+  const l=site(id),[x,z]=anchor(l),{vertices:v,indices:f}=mesh(l)
+  let min=Infinity
+  for(let i=0;i<f.length;i+=3){
+    const cut=[]
+    for(let j=0;j<3;j++){
+      const a=f[i+j]*stride,b=f[i+(j+1)%3]*stride
+      if((v[a+1]<y)===(v[b+1]<y))continue
+      const t=(y-v[a+1])/(v[b+1]-v[a+1])
+      cut.push([x+v[a]+(v[b]-v[a])*t,z+v[a+2]+(v[b+2]-v[a+2])*t])
+    }
+    if(cut.length!==2)continue
+    const [c,d]=cut
+    for(const {points} of routes)for(let k=1;k<points.length;k++){
+      const a=points[k-1],b=points[k]
+      if(crosses(a,b,c,d))return 0
+      min=Math.min(min,distance(c,a,b),distance(d,a,b))
+      if(Math.hypot(d[0]-c[0],d[1]-c[1])>1e-8)min=Math.min(min,distance(a,c,d),distance(b,c,d))
+    }
+  }
+  return min
+}
+
+test('both angled passages and the 1898 carriage opening stay clear at street height',()=>{
+  const west=[route('Bab al-Khalil')],south=[route('East toward the Dung Gate'),route('From the Dung Gate to the valley')]
+  for(const y of [.67,1.92]){
+    for(const [id,roads,width] of [['jaffa',west,.68],['dung',south,.61],
+      ['jaffa',[route('The 1898 opening')],3.4],['court',[route('The 1898 opening')],3.4]]){
+      const gap=clearance(id,roads,y)
+      assert.ok(Number.isFinite(gap)&&gap>width,id+' at '+y+' m has '+gap+' m clearance')
+    }
+  }
 })
