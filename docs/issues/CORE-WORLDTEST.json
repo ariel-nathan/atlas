@@ -1,0 +1,8 @@
+{
+  "id": "CORE-WORLDTEST",
+  "owner": "worldtest",
+  "branch": "core/worldtest",
+  "brief": "docs/research/core-worldtest.md",
+  "title": "Hosted issue claim regression tests",
+  "focus": "Prove geographically exclusive, race-safe assignment and exact-revision review across independent repositories with offline Git tests. Document recoveries."
+}
