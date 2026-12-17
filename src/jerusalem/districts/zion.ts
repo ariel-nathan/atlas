@@ -567,15 +567,392 @@ function campanile(m:MeshBuilder) {
   m.material=old
 }
 
+const sail=0xe6decc, spar=0x987052, teak=0x74513a, casing=0x476267
+
+function sweeps(m:MeshBuilder) {
+  // The shaft tilts gently up, giving the lower tips room over the taper.
+  m.push(0,14.37,3.23,0,-.115)
+  m.cylinder(0,0,-.56,.205,.205,1.83,12,iron,0,PI/2)
+  m.cylinder(0,0,0,.43,.43,.47,12,casing,0,PI/2)
+  const inner=2.18, length=9.45-inner
+  for (let i=0;i<4;i++) {
+    m.push(0,0,0,0,0,.67+i*PI/2)
+    m.box(0,4.78,0,.185,9.34,.18,spar)
+    m.box(0,2.62,.03,.26,4.94,.232,sail)
+    for (const h of [.62,1.8,3.34,4.91])
+      m.box(0,h,.024,.292,.12,.266,casing)
+    // Narrow leading lattice and wider shutter rack. The open louvres let
+    // light through the two half-bays between each successive pair of rails.
+    for (const x of [-.56,-.32,.46,1.02])
+      m.box(x,inner+length/2,0,.056,length,.085,sail)
+    for (let j=0;j<=11;j++) {
+      const y=inner+length*j/11
+      m.box(.23,y,.066,1.66,.069,.097,sail)
+      if (j===11) break
+      for (const t of [.25,.75]) {
+        const h=y+length*t/11
+        m.box(.23,h,-.028,1.57,.225,.031,j%3?sail:0xcbc8b8,0,1.19)
+      }
+    }
+    m.pop()
+  }
+  m.cylinder(0,0,.244,.308,.34,.127,12,teak,0,PI/2)
+  m.cylinder(0,0,.355,.149,.17,.16,8,sail,0,PI/2)
+  m.pop()
+}
+
+function wagonCap(m:MeshBuilder) {
+  m.cylinder(0,12.84,0,1.89,1.8,.19,32,teak)
+  m.box(0,13.284,-.18,3.61,.74,4.28,spar)
+  m.box(0,13.06,-.18,3.78,.17,4.43,teak)
+  // Curved hood and turned-over trim at both gable ends.
+  const archPoint=(i:number,z:number,r=1):V3=>
+    [1.82*cos(i*PI/16)*r,13.65+1.69*sin(i*PI/16)*r,z]
+  const colours=[0x907762,0x957d69,0x8e7561,0x9d8870]
+  for (let i=0;i<16;i++) {
+    m.quad(archPoint(i,-2.32),archPoint(i+1,-2.32),archPoint(i+1,1.96),
+      archPoint(i,1.96),colours[i%4])
+    for (const s of [-1,1]) {
+      const z=s*2.14-.18, a=s>0?i:i+1, b=s>0?i+1:i
+      m.tri([0,13.65,z],archPoint(a,z),archPoint(b,z),i%3?spar:0x906646)
+      m.beam(archPoint(a,z,1.018),archPoint(b,z,1.018),.16,sail,.105)
+    }
+  }
+  for (const s of [-1,1]) {
+    m.box(s*1.821,13.65,-.18,.142,.119,4.51,sail)
+    m.beam([s*1.49,13.11,2],[s*.31,14.13,2],.116,teak)
+  }
+  m.box(0,14.145,2,.76,.62,.18,casing)
+  m.box(0,13.654,-2.35,.81,1.175,.088,teak)
+  m.box(0,13.684,-2.413,.65,1.041,.058,casing)
+  // Twin outriggers carry the small six-bladed fan across the main axis.
+  for (const s of [-1,1]) {
+    const x=s*.43
+    m.beam([x,13.15,-2.2],[x,16.42,-3.48],.106,sail)
+    m.beam([x,14.94,-1.15],[x,16.42,-3.48],.11,sail)
+    m.beam([x,13.13,-2.23],[x,15.15,-.86],.103,teak)
+    m.beam([x,14.16,-2.6],[x,15.31,-1.74],.067,spar)
+  }
+  m.box(0,16.4,-3.48,1.36,.139,.136,casing)
+  m.push(.73,16.4,-3.48,PI/2)
+  for (let i=0;i<6;i++) {
+    m.push(0,0,0,0,0,.21+i*turn/6)
+    m.box(0,.62,0,.069,1.13,.07,teak)
+    m.box(.08,.845,0,.327,.739,.05,sail,.52)
+    m.box(.08,1.141,.012,.346,.092,.061,spar,.52)
+    m.pop()
+  }
+  m.cylinder(0,0,0,.137,.177,.23,8,casing,0,PI/2)
+  m.pop()
+}
+
+function millWindows(m:MeshBuilder) {
+  for (const a of [0,PI]) {
+    radial(m,a,3.211)
+    m.push(0,.219,0)
+    arch(m,.623,1.9,.194,.157,dark,stone,9)
+    for (let i=0;i<8;i++)
+      panel(m,(i-3.5)*.15,.01,.021,.145,1.8,i%3?teak:0x81583b)
+    for (const h of [.28,1.55,1.84]) m.box(0,h,.056,1.204,.09,.055,iron)
+    m.box(.437,.9,.063,.077,.27,.071,0xb09969)
+    for (let i=1;i<6;i++) {
+      const t=i*PI/6
+      m.beam([0,1.9,.063],[.607*cos(t),1.9+.607*sin(t),.063],.038,casing)
+    }
+    m.pop().pop()
+  }
+  for (const [y,az] of [[3.96,PI/2],[7.07,0],[10.19,PI/2]]) {
+    for (let i=0;i<2;i++) {
+      radial(m,az+i*PI,3.225-(y-3.05)*.15625)
+      m.push(0,y,0,0,-.155)
+      panel(m,0,0,0,.722,1.181,0x3d4544)
+      panel(m,0,.012,.026,.049,1.165,edge)
+      for (const h of [.393,.785]) panel(m,0,h,.029,.72,.04,edge)
+      for (const s of [-1,1]) {
+        m.box(s*.431,.59,-.022,.141,1.19,.228,sand)
+        m.box(s*.341,.59,.048,.055,1.187,.058,casing)
+      }
+      m.box(0,1.262,-.028,1.082,.166,.253,cream)
+      m.box(0,-.069,.021,1.142,.138,.361,shade)
+      for (const h of [.021,1.158]) m.box(0,h,.051,.729,.056,.058,casing)
+      m.pop().pop()
+    }
+  }
+}
+
+function montefiore(m:MeshBuilder) {
+  const old=m.material
+  m.material=masonry
+  m.box(0,-.633,0,12.38,1.354,12.12,shade)
+  profile(m,32,-.25,3.24,[
+    [.279,3.24,stone],[.38,3.2,cream],[3.05,3.2,sand],
+    [6.65,2.638,0xd4bfa2],[9.72,2.158,0xd9c3a3],[12.8,1.675,sand]
+  ])
+  m.material=0
+  for (let i=0;i<32;i++) {
+    const a=i*turn/32,b=(i+1)*turn/32
+    for (let j=0;j<3;j++) {
+      const r=3.12+.87*j
+      m.quad(point(a,r,.111),point(a,r+.87,.111),point(b,r+.87,.111),
+        point(b,r,.111),[0xc3b5a4,0xbfb09c,0xcaba9e,0xcbbba7][(i+3*j)%4])
+    }
+  }
+  profile(m,32,.043,5.73,[[.111,5.73,stone]])
+  // Low stone beds flank the paving. Each wall stops short of the paths.
+  for (const s of [-1,1]) {
+    m.push(-s*3.87,0,s*5.471,s===1?0:PI)
+    m.material=masonry
+    m.box(0,.299,0,4.21,.527,.94,stone)
+    m.material=0
+    m.box(0,.588,0,4.301,.116,1.024,cream)
+    m.box(0,.647,0,3.898,.046,.716,0x5b493a)
+    for (let j=0;j<9;j++) {
+      const x=(j-4)*.391,r=.27+.046*((j*3+s+2)%5)
+      m.sphere(x,.698,(j%2-.5)*.21,.349,r,.32,[0x6c793e,0x4a5e34,0x798246][j%3],6)
+    }
+    m.pop()
+  }
+  m.push(0,0,0,-1.29)
+  millWindows(m)
+  wagonCap(m)
+  sweeps(m)
+  for (const s of [-1,1]) {
+    planter(m,s*1.69,3.555,1.05+s*.13)
+    planter(m,s*4.423,-.87,.825)
+  }
+  m.pop()
+  m.material=old
+}
+
+const patina=0x658779, casting=0x37534e, slate=0x495856
+const longHouse=109.84, bay=longHouse/28, eastWall=2.49
+
+// Each half of the pointed arch uses its own centre on the spring line.
+function lancet(m:MeshBuilder,r:number,h:number,door:boolean,detail:boolean) {
+  const glass=door?dark:0x4f605f, rise=r*1.38
+  const limit=Math.acos(.48/1.48),steps=detail?4:3
+  const knot=(j:number,s:number,d:number,z:number):V3=>{
+    const t=limit*j/steps
+    return [j===steps?0:s*((r+d)*cos(t)-r*.48*(1-cos(t))),
+      h+(rise*1.057+d*1.203)*sin(t),z]
+  }
+  for (const s of [-1,1]) {
+    for (let j=0;j<steps;j++) {
+      const a=s===1?j:j+1,b=a+s
+      const p=knot(a,s,0,.135),q=knot(b,s,0,.135)
+      const u=knot(a,s,0,0),v=knot(b,s,0,0)
+      const x=knot(a,s,.153,.135),y=knot(b,s,.153,.135)
+      m.tri([0,h,0],u,v,glass)
+      m.quad(u,p,q,v,shade)
+      m.quad(p,x,y,q,j%2?cream:sand)
+      m.quad(x,[x[0],x[1],-.05],[y[0],y[1],-.05],y,stone)
+    }
+    // Each jamb meets the wall, the sill and the arch, leaving three visible planes.
+    const l=s*r+(s<0?-.153:0),u=l+.153
+    panel(m,(l+u)/2,0,.135,.153,h,sand)
+    m.quad([l,0,-.019],[l,0,.135],[l,h,.135],[l,h,-.019],shade)
+    m.quad([u,0,.135],[u,0,-.019],[u,h,-.019],[u,h,.135],stone)
+  }
+  panel(m,0,0,0,2*r,h,glass)
+  m.box(0,-.059,.05,2*r+.437,.119,.26,cream)
+  panel(m,0,h-.014,.045,r*2,.054,casting)
+  if (door) {
+    for (const s of [-1,1]) {
+      panel(m,s*r*.5,0,.022,r-.019,h-.035,teak)
+      for (const t of [0,.44]) {
+        panel(m,s*r*.5,t*h+.064,.033,r-.112,h*(t?.47:.39),0x593e30)
+        panel(m,s*r*.5,t*h+.099,.045,r-.173,h*(t?.438:.358),0x81583e)
+      }
+    }
+    m.box(r*.21,.965,.065,.062,.148,.055,gold)
+    for (const s of [-1,1])
+      m.beam([0,h,.064],[s*r*.64,h+rise*.66,.064],.038,casting)
+  } else {
+    for (let i=-2;i<=2;i++) {
+      const t=Math.acos((Math.abs(.368*i)+.48)/1.48)
+      panel(m,i*.368*r,0,.036,i%2?.027:.041,h+rise*1.057*sin(t),casting)
+    }
+    for (let i=1;i<4;i++) panel(m,0,h*i/4,.042,r*2,.033,casting)
+    if (detail) for (let i=-1;i<=1;i++) {
+      m.push(i*.676*r,.75*h,.071,0,0,PI/4)
+      panel(m,0,-.046,0,.092,.092,patina)
+      m.pop()
+    }
+  }
+}
+
+function houseBay(m:MeshBuilder,i:number) {
+  const x=(i-13.5)*bay
+  const windowAt=(x:number,y:number,z:number,r:number,h:number,door:boolean,back=false)=>{
+    m.push(x,y,z,back?PI:0)
+    lancet(m,r,h,door,!back)
+    m.pop()
+  }
+  windowAt(x,.755,-5.527,.653,1.878,false,true)
+  if (i<2||i>=26) {
+    windowAt(x,.612,eastWall+.018,.756,1.982,false)
+  } else if ((i-3)%3===0) {
+    // Paired, smaller doors occupy the former shared bay of each group.
+    for (const s of [-1,1]) windowAt(x+s*.758,.221,eastWall+.018,.423,1.95,true)
+  } else {
+    const dx=(i%3===2?1:-1)*.836
+    windowAt(x+dx,.221,eastWall+.018,.531,2.036,true)
+    windowAt(x-dx,.749,eastWall+.018,.573,1.87,false)
+  }
+}
+
+// Slim cast-iron bands are visible from both sides of the covered walk.
+function traceries(m:MeshBuilder,side:number) {
+  function ironCurve(n:number,w:number,at:(u:number)=>[number,number]) {
+    for (let j=0;j<n;j++) {
+      const [x,y]=at(j/n),[a,b]=at((j+1)/n)
+      const k=w/(2*Math.hypot(x-a,y-b)),dx=(b-y)*k,dy=(x-a)*k
+      const p:V3=[x-dx,y-dy,0],q:V3=[x+dx,y+dy,0]
+      const r:V3=[a+dx,b+dy,0],s:V3=[a-dx,b-dy,0]
+      // The renderer draws both faces, so the paired scrolls share an
+      // eastward normal with no duplicate coplanar surfaces.
+      for (const v of [p,q,r,s]) v[0]*=side
+      if (side===1) m.quad(p,q,r,s,casting)
+      else m.quad(s,r,q,p,casting)
+    }
+  }
+  ironCurve(7,.061,t=>[.068+1.49*t*t,2.465+(.883*(2*t-t*t))])
+  ironCurve(12,.036,t=>{
+    const a=turn*(t*1.24-.5),r=.282*(1-.765*t)
+    return [.341+r*cos(a),3.044+r*sin(a)]
+  })
+  ironCurve(5,.037,t=>[.582+.38*t,3.17+.178*t*t])
+}
+
+function colonnade(m:MeshBuilder) {
+  const portico=longHouse-.37,span=portico/28,tilt=.146
+  m.box(0,3.637,4,portico+.31,.094,3.14,0x906f50,0,tilt)
+  m.box(0,3.714,4,portico+.34,.065,3.169,patina,0,tilt)
+  m.box(0,3.411,5.513,portico+.36,.168,.097,casting)
+  m.box(0,3.478,5.556,portico+.389,.073,.057,0x77988a)
+  m.box(0,3.337,5.118,portico+.166,.153,.149,casting)
+  for (let i=0;i<=28;i++) {
+    const x=(i-14)*span
+    m.push(x,0,5.11)
+    m.box(0,.243,0,.32,.26,.335,sand)
+    profile(m,6,.373,.118,[
+      [.555,.118,casting],[.659,.079,patina],[2.493,.07,casting],
+      [2.559,.095,patina],[2.625,.077,casting],[3.136,.072,casting],
+      [3.252,.144,patina],[3.365,.144,casting]
+    ])
+    if (i<28) traceries(m,1)
+    if (i>0) traceries(m,-1)
+    m.pop()
+    m.box(x,3.544,4,.149,.124,3.102,teak,0,tilt)
+    m.box(x,3.764,4,.044,.052,3.153,0x57776c,0,tilt)
+    if (i<28) for (let j=1;j<4;j++) {
+      const u=x+j*span/4
+      // Folded standing seams meet the copper sheet on each side.
+      m.push(u,3.744,4,0,tilt)
+      for (const s of [-1,1]) m.quad([s*.024,0,-s*1.577],[0,.047,-s*1.577],
+        [0,.047,s*1.577],[s*.024,0,s*1.577],s===1?0x7f9986:0x57776c)
+      m.pop()
+    }
+  }
+}
+
+function dedication(m:MeshBuilder) {
+  m.push(0,0,eastWall+.097)
+  m.box(0,5.298,0,4.42,.374,.577,stone)
+  m.box(0,5.897,0,3.982,1.252,.39,sand)
+  m.box(0,5.936,.201,3.49,.919,.035,shade)
+  m.box(0,5.943,.233,3.354,.816,.047,0xe2ccaa)
+  m.box(0,6.58,0,4.157,.128,.51,cream)
+  // The stone tablet is left unlettered at this scale.
+  m.box(0,6.867,0,1.205,.56,.386,stone)
+  m.box(0,7.158,0,1.357,.117,.489,cream)
+  for (const s of [-1,1]) {
+    m.box(s*1.869,5.879,.192,.199,1.193,.178,cream)
+    m.box(s*.831,6.715,0,.574,.159,.433,sand)
+  }
+  for (let i=0;i<8;i++) {
+    const ray=(a:number,r:number):V3=>[r*cos(a),6.87+r*sin(a),.201]
+    const a=i*PI/4
+    m.tri(ray(a,.215),ray(a+PI/8,.112),ray(a-PI/8,.112),casting)
+    m.tri([0,6.87,.201],ray(a-PI/8,.112),ray(a+PI/8,.112),casting)
+  }
+  m.pop()
+}
+
+function roofline(m:MeshBuilder) {
+  // Low hipped roof with raised tile laps, behind the toothed east parapet.
+  const run=3.974,start=longHouse/2-.21,z0=-1.528
+  const tile=(s:number,a:number,t:number):V3=>
+    [a*(start-run*t),4.899+1.39*t,z0+s*run*(1-t)]
+  for (const s of [-1,1]) {
+    for (let j=0;j<13;j++) {
+      const t=j/13,u=(j+1)/13
+      m.quad(tile(s,-s,t),tile(s,s,t),tile(s,s,u),tile(s,-s,u),
+        [0xab6146,0xb16349,0xb46950,0xb6684a][j%4])
+      if (j) {
+        const p=tile(s,-s,t),q=tile(s,s,t)
+        p[1]+=.037
+        q[1]+=.037
+        m.quad(tile(s,-s,t),tile(s,s,t),q,p,0x8e4c36)
+        m.quad(p,q,tile(s,s,t+.042),tile(s,-s,t+.042),0xbd7457)
+      }
+    }
+    const top=tile(s,s,1)
+    m.tri(tile(s,s,0),tile(-s,s,0),top,0xa76044)
+    for (const d of [-1,1]) m.beam(tile(d,s,0),top,.138,0xbc7954)
+  }
+  m.box(0,6.317,z0,2*(start-run)+.13,.119,.189,0xc57b58)
+  m.box(0,4.552,eastWall,.136+longHouse,.145,.318,shade)
+  m.box(0,4.676,eastWall,.179+longHouse,.121,.405,cream)
+  m.box(0,4.991,eastWall-.084,longHouse,.512,.408,sand)
+  m.box(0,5.278,eastWall-.078,.04+longHouse,.104,.471,cream)
+  m.box(0,4.875,-5.391,longHouse,.216,.355,sand)
+  for (let i=-41;i<=41;i++) {
+    if (Math.abs(i)<=1) continue
+    const x=i*bay/3
+    m.box(x,5.552,eastWall-.084,.721,.45,.404,i%3?stone:sand)
+    m.box(x,5.804,eastWall-.084,.782,.091,.464,cream)
+  }
+  dedication(m)
+}
+
+function mishkenot(m:MeshBuilder) {
+  const old=m.material
+  m.push(0,0,0,PI/2-.003186)
+  m.material=masonry
+  m.box(0,-.66,0,longHouse,1.479,11.127,shade)
+  m.box(0,2.447,-1.51,longHouse,4.893,8,stone)
+  m.material=0
+  for (const s of [-1,1]) {
+    m.push(s*longHouse/2,0,-1.51,s*PI/2)
+    m.box(0,4.885,-.151,8.136,.198,.455,sand)
+    for (const x of [-1.656,1.656]) {
+      m.push(x,.744,.019)
+      lancet(m,.644,1.933,false,false)
+      m.pop()
+    }
+    m.pop()
+  }
+  m.box(0,.102,4.01,longHouse-.039,.054,3.046,0xb9a78d)
+  for (let i=0;i<28;i++) {
+    houseBay(m,i)
+    const x=(i-13.5)*bay
+    m.box(x,.127,3.982,bay-.017,.014,3.007,i%3?0xd0bea5:0xc7b499)
+    if (i%5===1) planter(m,x-.666,4.765,1.02+.17*(i%3))
+  }
+  roofline(m)
+  colonnade(m)
+  m.pop()
+  m.material=old
+}
+
 const zion:District={
-  id:'zion',name:'Mount Zion',issue:'ATLAS-0008',
-  summary:'On Mount Zion, a blue-grey cone rises above the round church of Dormition Abbey. The Benedictine community welcomes pilgrims to worship, conversation and coffee outside the Old City.',
+  id:'zion',name:'Mount Zion and Mishkenot Sha’ananim',issue:'ATLAS-0008',
+  summary:'Across the Hinnom Valley from the conical roof of Dormition Abbey, the restored Montefiore Windmill stands uphill from the long stone guesthouse at Mishkenot Sha’ananim.',
   activities:[
-    'Studying the striped stone arches of the abbey doorway',
-    'Pausing for coffee after a walk from Zion Gate',
-    'Choosing a keepsake at the monastery shop',
-    'Rehearsing a carol for an Advent service',
-    'Meeting fellow pilgrims in the abbey courtyard'
+    'Four stone turrets frame the abbey’s blue-grey cone.',
+    'A six-bladed fan rises behind the windmill’s curved cap.',
+    'Iron columns support a long copper canopy at the guesthouse.'
   ],
   landmarks:[
     {
@@ -589,6 +966,18 @@ const zion:District={
       clear:4,range:61,yaw:-.43,
       note:'The separate campanile stands southwest of the church. A copper rooster crowns its stone dome. The model estimates its height and shows a fixed clock reading.',
       build:campanile
+    },
+    {
+      id:'montefiore-windmill',name:'Montefiore Windmill',lon:35.2242095,lat:31.7715324,
+      clear:7,range:51,yaw:-2.015,
+      note:'The stone tower dates to 1857–58. Its restored sails span about 19 metres. Their angle is illustrative. The curved cap and small rear fan reflect the 2012 restoration.',
+      build:montefiore
+    },
+    {
+      id:'mishkenot-shaananim',name:'Mishkenot Sha’ananim',lon:35.2249111,lat:31.7710271,
+      clear:5.5,range:119,yaw:1.29,
+      note:'The guesthouse preserves the long façade of an 1860 housing row. Pointed windows overlook a covered walk facing the Old City. The roof pitch and ironwork are approximate.',
+      build:mishkenot
     }
   ]
 }
