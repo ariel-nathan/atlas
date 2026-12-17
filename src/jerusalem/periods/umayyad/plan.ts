@@ -26,21 +26,62 @@ const NW=east(-143,-253), NE=east(172,-232), SE=east(138,236), SW=east(-142,236)
 const forecourt=[NW,NE,SE,SW]
 const palacePad=[east(-218,138),east(-143,138),east(-143,236),east(47,236),
   east(47,335),east(-218,335)]
-const southwest:Point=[-217,716], southern:Point=[164,714], siloam:Point=[378,722]
+const southwest:Point=[-217,716], southern:Point=[164,714], siloam:Point=[339,685]
+const patriarch:Point=[-190,-23]
+// Water heights are illustrative. Mamilla supplied the lower pool in town.
+// The surviving west and east ends differ in width and latitude.
+export const mamilla:Point[]=[[-1030,-144],[-934,-139.5],[-934,-73.5],[-1030,-83]]
 const northFork:Point=[-43,-469]
 const westCross:Point=[-9,45], southCross:Point=[8,346], eastCross:Point=[218,11]
-const eastSouth:Point=[260,259], upperCross:Point=[-19,-251]
+const eastSouth=east(-220,337), upperCross:Point=[-19,-251]
 const easternFork:Point=[122,-285]
+const courtBend=east(-220,241), upperBend=east(-220,190)
+const upperEntry=east(-220,138), mainCourtEast=east(-35.5,241)
+const mainCourtWest=east(-139,241), mainCourtSouth=east(-35.5,337)
+const entrance:Point=[-309,28.35]
+
+/** Narrow contours step the approach down from the inhabited ridge.
+ * These are terrain controls only. The street elevations are approximate. */
+function westSlope() {
+  const contours=[]
+  for (let i=1; i<=19; i++) {
+    const u=-225-i*5
+    const path=[[u,344],[u,250]]
+    if (i>4) path.push([u+20,212],[u+20,128])
+    else path.push([-227,250-(i*5-2)*38/20])
+    const outline=[...path.map(([u,v])=>east(u-.5,v)),
+      ...path.reverse().map(([u,v])=>east(u+.5,v))]
+    contours.push({outline,altitude:722+i*2})
+  }
+  // Short parallel descents between the two elevations beside Building IV.
+  for (const [west,eastEdge] of [[-225,-214],[-148,-139]]) {
+    for (let i=1; i<=3; i++) {
+      const v=239-i*5
+      contours.push({outline:[east(west,v),east(eastEdge,v),east(eastEdge,v+1),east(west,v+1)],
+        altitude:722+i*2})
+    }
+  }
+  return contours
+}
 
 export const pads:NonNullable<Period['pads']> = [
   {outline:[east(-137,-247),east(165,-226),east(132,230),east(-136,230)],altitude:739},
-  {outline:[east(-218,138),east(-143,138),east(-143,232),east(-218,232)],altitude:730},
-  {outline:[east(-218,239),east(-143,239),east(-143,236),east(47,236),
-    east(47,335),east(-218,335)],altitude:722},
+  {outline:[east(-225,102),east(-144,102),east(-144,111),east(-225,111)],altitude:737},
+  {outline:[east(-225,121),east(-144,121),east(-144,128),east(-225,128)],altitude:734},
+  {outline:[east(-225,138),east(-143,138),east(-143,217),east(-148,222),east(-148,231),
+    east(-214,231),east(-214,222),east(-225,217)],altitude:730},
+  {outline:[east(-225,239),east(-143,239),east(-143,236),east(47,236),
+    east(47,342),east(-213,342),east(-213,366),east(-225,366)],altitude:722},
+  ...westSlope(),
+  {outline:mamilla,altitude:771},
+  {outline:rect(patriarch,42,77,.055),altitude:765},
   {outline:rect(church,143,47,anastasAngle),altitude:762},
   {outline:rect([-295,29],74,26,-.044),altitude:774},
   {outline:rect([-47,-501],47,39,.04),altitude:756},
-  {outline:rect([65,384],117,56,-.024),altitude:751},
+  {outline:rect([56,383],138,64,-.024),altitude:756},
+  {outline:rect([25,328],82,2),altitude:762},
+  {outline:rect([25,339],82,2),altitude:759},
+  {outline:rect([-23,377],2,64),altitude:760},
   {outline:rect(sion,72,45,.09),altitude:769},
   {outline:rect(arcade,25,82,.071),altitude:765},
   {outline:rect(bethesda,57,24,.05),altitude:737},
@@ -91,7 +132,7 @@ export const city:Zone[]=[
   space('West forecourt and basilica','square',rect(church,146,49,anastasAngle)),
   space('David Gate paving','square',rect([-296,29],74,28,-.044)),
   space('Entrance court at the head of the two streets','square',rect([-47,-498],53,52,.04)),
-  space('Pool of the Patriarch','water',rect(ll(35.22911,31.77718),42,70,.14)),
+  space('Pool of the Patriarch','water',rect(patriarch,39,74,.055)),
   space('Old basins north of the terrace','open',rect([477,-474],104,112,.05)),
   space('Northern Probatica basin','water',rect([445,-518],44,29,.05)),
   space('Southern Probatica basin','water',rect([448,-454],44,31,.05)),
@@ -102,7 +143,10 @@ export const city:Zone[]=[
   space('Court near the descent','square',rect([40,67],30,24,.13)),
   space('Lower garden plots','garden',[[329,511],[375,499],[376,564],[324,596],[305,557]]),
   space('Open ground above Siloam','garden',[[252,609],[315,582],[323,669],[281,665]]),
-  space('Siloam','water',rect(siloam,22,19,-.28)),
+  // Keep the upper spring court and the larger, lower depression apart.
+  space('Church site and terrace at Siloam','open',rect([334,676],40,46,.22)),
+  space('Siloam','water',rect(siloam,15,16,.22)),
+  space('Birkat el-Hamra hollow','open',rect([380,741],61,60,-.24)),
   space('Olive ground below Zion','grove',[[-220,612],[-151,657],[-146,694],[-203,692]]),
   space('Plots on the northern shoulder','garden',[[307,-635],[377,-653],[374,-573],[294,-553]]),
   space('Northwest orchard','garden',[[-414,-276],[-335,-325],[-303,-260],[-370,-239]]),
@@ -127,18 +171,20 @@ export const streets:Trace[]=[
   ]),
   wall('Turn to the terrace',[[561,-417],NE]),
   wall('Southeastern return below the courts',[SE,[532,206],[497,336],[471,421],[454,581],
-    [429,681],[398,741],[375,747]]),
-  wall('Southern valley circuit',[[367,745],[271,694],[199,679],[168,707]]),
+    [434,687],[425,752],[404,788],[342,781],[341,738]]),
+  wall('Southern valley circuit',[[333,734],[271,694],[199,679],[168,707]]),
   wall('Across the southern hill',[[158,715],[70,676],[-87,721],[-211,711]]),
   wall('West of Zion',[[-222,705],[-244,584],[-250,442],[-256,211],[-317,39]]),
-  street('Western cardo',10.8,northFork,[-30,-366],upperCross,[-8,-132],westCross,
-    [1,143],arcade,[11,286],southCross,[3,383],[10,429],[38,429]),
+  street('Western cardo',10.8,northFork,[-30,-366],upperCross,[1,-176],[0,-113],westCross,
+    [1,143],arcade,[11,286],southCross,[3,359],[3,383],[3,411],[9,429],[38,429]),
   street('Eastern cardo',8.8,northFork,[39,-394],easternFork,[181,-148],[203,-47],eastCross),
-  street('Eastern cardo beside the courts',5.7,eastCross,[225,64],[244,175],eastSouth),
-  street('To the lower ridge',5.4,eastSouth,[276,330],[290,437],[312,524],[357,628],[360,712],[365,736],[371,746]),
-  street('The column plaza',8.1,[-47,-516],[-48,-501],[-54,-490],northFork),
-  street('Decumanus from the west',9.3,western,[-261,31],[-144,37],westCross),
-  street('Eastward descent',6.7,westCross,[74,36],[149,27],eastCross,east(-143,85)),
+  street('Eastern cardo beside the courts',5.7,eastCross,upperEntry,upperBend,courtBend,eastSouth),
+  street('To the lower ridge',5.4,eastSouth,[276,330],[290,437],[312,524],[357,628],
+    [364,670],[365,695],[354,703],[338,710],[337,736]),
+  street('The column plaza',5.7,[-48,-518],[-48,-501],[-55,-495],[-54,-486],northFork),
+  street('Passage at David Gate',5.8,western,entrance),
+  street('Decumanus from the west',9.3,entrance,[-261,31],[-144,37],westCross),
+  street('Eastward descent',6.7,westCross,[74,36],[149,27],eastCross,east(-146,85)),
   street('North traverse',5.9,[-366,-326],[-265,-279],upperCross,easternFork,
     [226,-351],[398,-395],eastern),
   street('South through the western hill',5.4,[-261,31],[-232,139],[-216,279],[-190,393],
@@ -149,23 +195,23 @@ export const streets:Trace[]=[
   lane('To the church of Sion',[38,429],[-31,489],[-94,511],[-183,513]),
   lane('Lower southern approach',southern,[128,636],[84,584],[12,553],[-93,554]),
   lane('Path below the church',[-209,591],[-144,601],[-43,609],[84,584],[196,479]),
-  lane('Eastern hillside',[450,397],[396,458],[405,546],[389,637],[395,701],[378,698],[360,707]),
+  lane('Eastern hillside',[450,397],[396,458],[405,546],[389,637],[395,701],[380,692],[365,695]),
   lane('Houses above the pool',[194,296],[203,417],[231,490],[231,566],[298,612],[357,628]),
-  lane('Below the palaces',eastSouth,[322,253],[427,236],[515,214]),
+  lane('Below the palaces',eastSouth,[322,253],east(-139,337),mainCourtSouth,[515,214]),
   lane('On the crest',[357,628],[377,515],[355,391],[322,253]),
   lane('Across the crest',[290,437],[355,391],[420,359],[495,335]),
   lane('Lower slopes',[276,330],[333,316],[435,287],[515,265]),
-  lane('Western palace road',[225,64],east(-144,138),east(-144,238),east(-144,332)),
-  lane('Paved route by the courts',[242,166],east(-142,241),east(-28,241),east(47,241)),
-  lane('Eastern side of the principal court',east(-35,241),east(-35,330)),
+  lane('Western palace road',upperEntry,east(-145.6,138),east(-145.6,237.8),mainCourtWest,east(-139,337)),
+  lane('Paved route by the courts',courtBend,mainCourtWest,mainCourtEast,east(44,241)),
+  lane('Eastern side of the principal court',mainCourtEast,mainCourtSouth),
   lane('South of the western gate',[-305,53],[-223,163],[-137,188],[1,143]),
-  lane('Southern shoulder',[-238,271],[-151,273],[11,286],[115,263],[244,175]),
+  lane('Southern shoulder',[-238,271],[-151,273],[11,286],[115,263],courtBend),
   lane('Upper western blocks',[-138,38],[-120,131],[-137,188],[-106,261],[-69,356],[-62,412]),
   lane('Behind the old porticoes',[-61,42],[-58,128],[-59,193],[-44,282],[-45,346]),
   lane('North of the New Church',[74,36],[80,136],[101,211],[115,263],[127,329]),
   lane('Lower central homes',[149,27],[162,128],[174,193],[194,296]),
-  lane('Parallel to the decumanus',[1,143],[80,136],[162,128],[232,112]),
-  lane('Slope to the courts',[11,286],[56,234],[101,211],[174,193],[244,175]),
+  lane('Parallel to the decumanus',[1,143],[80,136],[162,128],upperBend),
+  lane('Slope to the courts',[11,286],[56,234],[101,211],[174,193],courtBend),
   lane('Toward the western shrine',[-144,37],[-132,-67],[-153,-112],[-177,-206],[-192,-263]),
   lane('Western pool lane',[-261,31],[-233,-74],[-177,-106],[-8,-97]),
   lane('Northern monastic lane',[-384,-122],[-313,-185],[-177,-206],[-15,-198]),

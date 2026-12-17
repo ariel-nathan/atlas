@@ -1,12 +1,15 @@
 import type {Point} from '../../types.ts'
 import {ll, type Trace, type Zone} from '../../period.ts'
-import {eastern,gethsemane,kathisma,lazarus,olives,rect,space,stephen,trace,western} from './plan.ts'
+import {eastern,gethsemane,kathisma,lazarus,mamilla,olives,rect,space,stephen,trace,western} from './plan.ts'
 
 const adasa:Point=[544,-5424], ras:Point=[842,-4790], ram:Point=[-1135,4095]
 const tuba:Point=[329,5270], scopus:Point=[1953,-2183]
-const roadNorth:Point=[-47,-516], olivesSaddle:Point=[1244,-261]
+const roadNorth:Point=[-48,-518], olivesSaddle:Point=[1244,-261]
 const northMonasteries:Point=[-41,-723], valleyFork:Point=[699,-308]
-const mamilla=ll(35.22056,31.77778)
+const olivesApproach:Point=[olives[0]-24,olives[1]+.27]
+const olivesDoor:Point=[olives[0]-17.1,olives[1]+.19]
+// Approximate waterline inside the later masonry envelope.
+const seasonalWater:Point[]=[[-1025,-139],[-939,-135],[-939,-78],[-1025,-88]]
 const mary=ll(35.2394,31.78013)
 
 /** Coarse locations of older settlements. Derived paths express terrain and
@@ -26,7 +29,8 @@ export const countryside:Zone[]=[
   space('Burial ground north of town','cemetery',[[127,-817],[285,-874],[356,-731],[160,-680]]),
   space('Behind the northern cloisters','garden',rect([-238,-675],84,132,.11)),
   space('Western burial ground','cemetery',[[-560,-262],[-370,27],[-654,148],[-976,63],[-852,-183]]),
-  space('Birket Mamilla','water',rect(mamilla,98,62,-.13)),
+  space('Mamilla basin and banks','open',mamilla),
+  space('Birket Mamilla','water',seasonalWater),
   space('Tombs over the Kidron','cemetery',[[621,-188],[666,-175],[706,42],[567,216],[606,89]]),
   space('Tombs on the eastern slope','cemetery',[[748,-70],[929,-170],[1170,159],[991,508],[839,419]]),
   space('Southern necropolis','cemetery',[[-501,506],[-354,482],[-237,799],[3,886],[102,1094],[-284,958]]),
@@ -52,7 +56,7 @@ export const countryside:Zone[]=[
   olivesAt('Ridge on the way to Bethany',[[1576,102],[1730,59],[2056,275],[1932,398],[1741,355]]),
   fields('Plots below Bethany',[[2060,521],[2194,611],[2390,743],[2192,938],[1960,779]]),
   fields('East Scopus plots',[[1588,-2539],[1962,-2591],[2283,-2300],[2011,-2259],[1795,-2192]]),
-  fields('Valley gardens below Siloam',[[342,796],[493,675],[605,811],[578,1005],[367,942]]),
+  fields('Valley gardens below Siloam',[[342,815],[415,805],[493,693],[605,811],[578,1005],[367,942]]),
   olivesAt('Lower Kidron terraces',[[577,285],[665,206],[681,569],[557,680],[496,508]]),
   fields('Southern ridge plots',[[-174,777],[110,761],[261,738],[317,993],[87,1107]]),
   olivesAt('Western valley',[[ -1095,205],[-871,118],[-634,208],[-784,471],[-1075,408]]),
@@ -88,7 +92,7 @@ export const tracks:Trace[]=[
   path('The northern farms',3.2,[390,-4728],ras,[1127,-4942],[1435,-5220],[1674,-5476],[1902,-6046]),
   path('Road toward Nabi Samwil',4.1,[-55,-614],[-366,-755],[-616,-926],[-903,-1375],[-1373,-1828],
     [-1548,-2348],[-2054,-2822],[-2454,-3572],[-2557,-4294],[-3087,-4803],[-3557,-5487],[-4354,-6174]),
-  path('Road toward the coastal plain',5.6,western,[-411,14],[-545,-118],[-787,-368],[-992,-514],
+  path('Road toward the coastal plain',5.6,western,[-331,27.4],[-411,14],[-545,-118],[-787,-368],[-992,-514],
     [-1471,-676],[-1667,-876],[-2094,-1057],[-2434,-1311],[-2766,-1529],[-3446,-1681],
     [-4074,-1737],[-4697,-1479],[-5320,-1534],[-6221,-1852],[-6903,-2159],[-7594,-2145]),
   path('Pool and western monastery',3,[-411,14],[-679,-7],[-973,-47],[-1143,117],
@@ -102,13 +106,13 @@ export const tracks:Trace[]=[
     [-659,2974],[-488,3621],[-72,4277],[280,4857],tuba,[57,5722],[-633,6302],[-1251,6665],[-2234,7107]),
   path('Kidron below the town',3.7,valleyFork,[661,-69],[648,70],[595,264],[535,543],[455,755],
     [461,986],[652,1302],[774,1918],[1133,2250],[1928,2566],[2266,3023],[2961,3380]),
-  path('Valley path from Siloam',2.9,[371,746],[455,755]),
+  path('Valley path from Siloam',2.9,[337,736],[326,777],[356,802],[405,800],[433,778],[455,755]),
   path('Circuit of the western valley',3.1,[-411,14],[-372,249],[-356,453],[-387,783],
-    [-208,822],[16,978],[226,887],[455,755]),
+    [-208,822],[16,978],[226,887],[326,777]),
   path('Across the valley to Olivet',4.3,eastern,[604,-392],valleyFork,[781,-279],[956,-263],
-    [1087,-186],[1157,-120],[1276,-116],olives),
+    [1087,-186],[1157,-120],[1276,-116],[1288,-189],olivesApproach),
   path('Through the garden',2.8,[781,-279],[786,-239],[754,-158],[724,27],[648,70]),
-  path('Tomb and ascent',2.7,[604,-392],[749,-388],mary,[893,-349],[1097,-332],olivesSaddle,olives),
+  path('Tomb and ascent',2.7,[604,-392],[749,-388],mary,[893,-349],[1097,-332],olivesSaddle,olivesApproach,olivesDoor),
   path('The Bethany road',4.2,[1276,-116],[1274,12],[1530,176],[1809,258],[2051,462],
     [2290,598],[2529,738],[3031,784],[3539,554],[3812,82],[4270,-217],[5028,-339]),
   path('North around Scopus toward Jericho',4.5,[132,-1379],[693,-1458],[1069,-1658],[1391,-1937],
