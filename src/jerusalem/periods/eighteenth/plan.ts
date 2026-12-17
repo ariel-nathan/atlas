@@ -103,6 +103,14 @@ const courts: Zone[] = [
   area('Workyards west of the pool','open',[653,1948, 707,1925, 827,2016, 891,2113, 859,2173]),
   area('Northwestern plots','garden',[884,1699, 1036,1557, 1086,1572, 1030,1689, 955,1721]),
   area('Outer court of Bab al-Amud','square',[1178,1355, 1263,1314, 1302,1393, 1251,1423]),
+  { name: 'Inner court by the lodge', use: 'square', points: [
+    [-49.8,-506.7],[-42.1,-513.5],[-32.2,-511.6],[-34.1,-503.2],[-39.46,-500.6]
+  ] },
+  // These low volumes beside the fork sit well below the higher court.
+  // Reserve their full ground extent even where the roofs are below its sill.
+  { name: 'Walls and rooms above the fork', use: 'open', points: [
+    [-45.9,-487.4],[-12.4,-487.9],[-3.55,-470.55],[-17.12,-459.91],[-41.2,-460.52]
+  ] },
   area('Northern edge plots','garden',[1402,1241, 1450,1219, 1476,1234, 1550,1221, 1568,1204, 1647,1180, 1641,1266, 1414,1306]),
   area('Cultivation near al-Sahira','grove',[1658,1182, 1704,1168, 1782,1147, 1822,1205, 1716,1249, 1658,1256]),
   area('Upper Bab Hitta gardens','garden',[1992,1087, 2141,1040, 2161,1192, 2078,1174, 2059,1114, 2004,1124]),

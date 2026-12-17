@@ -8,6 +8,7 @@ import { courts, western, southCourt, qibli, cotton, cottonHall, cottonFooting, 
 import { aqueductBridge, nazir, southernFountain } from './eighteenth/water.ts'
 import { church, muristan } from './eighteenth/church.ts'
 import { damascus } from './eighteenth/damascus.ts'
+import { entrance, lodge, lodgeFooting } from './eighteenth/lodge.ts'
 import { threshold, bearing, gateFooting, valleyGrade, imaretEdge, nazirEdge, shurbajiEdge, khalidiEdge } from './eighteenth/north.ts'
 import { eastern, jaffa, sahira, southOpening, westCourt, zion } from './eighteenth/gates.ts'
 import { ascent, james, kidron, mary, nabiDaud, salahiyya } from './eighteenth/town.ts'
@@ -81,6 +82,9 @@ const eighteenth: Period & { grade: (base: Ground) => Ground } = {
     Object.assign(place('damascus','Bab al-Amud • Damascus Gate',threshold,21.2,55,-2.25,
       'The gate of 1537–38 opens from a sloping approach. Two turns lead into a descending street. Al-Shurbaji’s fountain faces the fork. The grades are estimates.',
       damascus,bearing), { footing: gateFooting }),
+    Object.assign(place('lulu','Lu’lu’iyya lodge',entrance,4.5,38,-1.27,
+      'A fluted arch and five steps lead to the old lodge. I show the two rooms across its planted court with Ottoman fronts. The date of these walls is uncertain.',
+      lodge), { footing: lodgeFooting }),
     place('jaffa','Bab al-Khalil • Jaffa Gate',survey(855,2203),10.3,38,-2.37,
       'An inscription dates this recessed arch to 1538–39. The street turns through it. The later broad roadway beside the western courts has yet to be opened.',
       jaffa,-2.87),
