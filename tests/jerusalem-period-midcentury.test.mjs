@@ -519,3 +519,117 @@ test('garden paths reach both ends of the gravel walks and join the court at its
     assert.ok(Math.abs(b+(d-b)*(x-a)/(c-a)-level)<.1,'garden link at '+z)
   }
 })
+
+const gateAngle=40.7*Math.PI/180
+const gateLocal=([x,z])=>[
+  (x+63.1)*Math.cos(gateAngle)-(z+517.2)*Math.sin(gateAngle),
+  (x+63.1)*Math.sin(gateAngle)+(z+517.2)*Math.cos(gateAngle)
+]
+
+function gateSection(y){
+  const {vertices:v,indices}=meshes.get('damascus')
+  const [east,south]=xy(byId('damascus')),cuts=[]
+  for(let i=0;i<indices.length;i+=3){
+    const hits=[]
+    for(let j=0;j<3;j++){
+      const a=stride*indices[i+j],b=stride*indices[i+(j+1)%3]
+      if((v[a+1]<y)===(v[b+1]<y))continue
+      const t=(y-v[a+1])/(v[b+1]-v[a+1])
+      hits.push(gateLocal([east+v[a]+(v[b]-v[a])*t,south+v[a+2]+(v[b+2]-v[a+2])*t]))
+    }
+    if(hits.length===2)cuts.push(hits)
+  }
+  return cuts
+}
+
+test('Damascus Gate joins both wall ends at the recessed 41.85 m front',()=>{
+  const [left,right]=[route('Northwest wall').points.at(-1),
+    route('Northern wall · east of Damascus Gate').points[0]].map(gateLocal)
+  assert.ok(left[0]< -19&&left[0]> -20.93&&left[1]>0&&left[1]<3.9)
+  assert.ok(right[0]>19&&right[0]<20.93&&right[1]>0&&right[1]<3.9)
+  const cuts=gateSection(2.1)
+  const near=p=>cuts.some(([a,b])=>segmentDistance(p,a,b)<.03)
+  assert.ok(near([-20.93,-5.78])&&near([20.93,-5.88]))
+  assert.ok(near([-1.95,0])&&near([2.18,0]))
+  assert.ok(near([6.99,17.04])&&near([10.13,17.04]))
+  assert.ok(near([0,9.55]),'wall at the back of the cross hall')
+})
+
+test('the passage at Bab al-Amud leaves the full lane open at both turns',()=>{
+  const path=route('Passage of Bab al-Amud'),[start,bend,east,exit]=path.points.map(gateLocal)
+  assert.ok(Math.abs(start[0])<.01&&Math.abs(start[1]+3.06)<.01)
+  assert.ok(Math.abs(bend[1]-6)<.1&&Math.abs(east[1]-bend[1])<.01&&Math.abs(east[0]-8.54)<.01)
+  assert.ok(Math.abs(exit[0]-east[0])<.01&&exit[1]>17)
+  // Intersect each horizontal slice with the actual triangles. Check
+  // ankles through head height as the floor drops through the building.
+  // The first sample's clearance circle touches the foot of the stair.
+  const toe=[0,start[1]+path.width/2]
+  for(const [a,b,floor] of [[toe,bend,1.61],[bend,east,.3],[east,exit,-.54]]){
+    for(const height of [.25,1.19,2.06]){
+      const cuts=gateSection(floor+height)
+      assert.ok(cuts.length>0)
+      for(let k=0;k<=70;k++){
+        const p=a.map((v,i)=>v+(b[i]-v)*k/70)
+        for(const [s,t] of cuts)if(segmentDistance(p,s,t)<path.width/2)assert.fail('blocked bend at '+p)
+      }
+    }
+  }
+})
+
+test('the shops clear both branches and their common descent to the fork',()=>{
+  const passage=route('Passage of Bab al-Amud'),lane=route('Descent to the market fork')
+  const west=route('Khan al-Zeit'),east=route('Al-Wad')
+  assert.deepEqual(lane.points[0],passage.points.at(-1))
+  assert.deepEqual(lane.points.at(-1),[-17,-457])
+  assert.deepEqual(lane.points.at(-1),west.points[0])
+  assert.deepEqual(lane.points.at(-1),east.points[0])
+  for(const [name,k] of [['Cotton merchants',0],['Iron Gate street',0],['Northern hara road',0],
+    ['The tanners’ lane',-1],['Bazaar steps',-1],['Street of the Hospice',-1],['Via Dolorosa',6]]){
+    assert.ok(linked(east,route(name).points.at(k)),name)
+  }
+  const fronts=period.buildings.filter(b=>b.points.every(([x,z])=>x> -79&&x<12&&z> -530&&z< -437))
+  assert.ok(fronts.length>=16)
+  for(const r of [passage,lane,west,east]){
+    for(let i=1;i<r.points.length;i++){
+      const a=r.points[i-1],b=r.points[i]
+      for(const {points} of fronts)for(let j=0;j<points.length;j++){
+        const u=points[j],v=points[(j+1)%points.length]
+        assert.ok(Math.min(segmentDistance(a,u,v),segmentDistance(b,u,v),
+          segmentDistance(u,a,b),segmentDistance(v,a,b))>=r.width/2,r.name+' near '+u)
+      }
+    }
+  }
+})
+
+test('the lower doorway, fork, al-Wad and Cotton junction follow the measured descent',()=>{
+  const entrance=period.pads.find(p=>inside([-63.1,-517.2],p.outline))
+  assert.equal(entrance.altitude,753.72)
+  const mark=byId('damascus'),[x,z]=xy(mark)
+  const middle=period.pads.find(p=>inside([x,z],p.outline)).altitude
+  assert.equal(middle,752.25)
+  const support=([u,v])=>middle+mark.footing(u-x,v-z)
+  assert.ok(Math.abs(support([-63.1,-517.2])-753.72)<.01)
+  assert.ok(Math.abs(support(route('Passage of Bab al-Amud').points[3])-750.58)<.02)
+  const ground=period.grade(()=>12)
+  for(const [u,v,ft] of [[-21,-477,2449],[-17,-457,2442.1],[50.5,-382,2427],
+    [93,-332,2418],[120,-300,2413],[180,-227,2407],[203.5,-115,2400],
+    [-22.7,-417,2440],[-21.2,-359,2453],[-16,-309,2457]]){
+    assert.ok(Math.abs(750+ground(u,v)-ft*.3048)<.13,'level near '+u+','+v)
+  }
+  let last=750.58
+  for(const r of [route('Descent to the market fork'),route('Al-Wad')]){
+    for(let i=1;i<r.points.length;i++){
+      const [x,z]=r.points[i-1],[u,v]=r.points[i]
+      const n=Math.ceil(2*Math.hypot(x-u,z-v))
+      for(let k=1;k<=n;k++){
+        const h=750+ground(x+(u-x)*k/n,z+(v-z)*k/n)
+        assert.ok(h<=last+.001,r.name+' rose at segment '+i)
+        last=h
+      }
+    }
+  }
+  assert.ok(Math.abs(last-729)<.1)
+  for(const p of [[-2661,394],[-617,1059],[-300,-28],[420,110],[0,-640]]){
+    assert.equal(ground(...p),12)
+  }
+})

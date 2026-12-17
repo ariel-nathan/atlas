@@ -1,4 +1,5 @@
 import {ll} from '../period.ts'
+import {flanks,gateFooting,marketGrade,shops,valley} from './midcentury/valley.ts'
 import type {Period} from '../period.ts'
 import type {Landmark,Point} from '../types.ts'
 import {colony,khan,scots} from './midcentury/nearby.ts'
@@ -12,7 +13,8 @@ import {sepulchre,redeemer,dormition} from './midcentury/churches.ts'
 import {david,jaffa} from './midcentury/west.ts'
 import {hotel,nayot} from './midcentury/modern.ts'
 import {galleries,galleryFooting,shrine} from './midcentury/campus.ts'
-import {ascension,damascus,magdalene,rockefeller,terminus,ymca} from './midcentury/skyline.ts'
+import {damascus} from './midcentury/damascus.ts'
+import {ascension,magdalene,rockefeller,terminus,ymca} from './midcentury/skyline.ts'
 
 function site(id:string,name:string,[x,z]:Point,clear:number,range:number,yaw:number,
               build:Landmark['build'],note:string):Landmark{
@@ -38,8 +40,9 @@ const landmarks:Landmark[]=[
     'The Ottoman gate had lost its clock tower decades earlier. The upper hotel rooms still overlooked the square on the city side.'),
   site('david','Tower of David',[-278,100],30,112,-1.02,david,
     'The tall Ottoman minaret and the broad stone tower frame a much lower court. The galleries of today’s museum came later.'),
-  site('damascus','Damascus Gate',[-56,-513],19,66,-2.47,damascus,
-    'A photograph from 1965 shows an open square in front of the carved stone gate at the head of the old market streets.'),
+  Object.assign(site('damascus','Damascus Gate',[-56,-513],16,73,-2.43,damascus,
+    'Fan-shaped steps lead into a bent passage behind the carved stone gate. Beyond it, the street falls to the fork between Khan al-Zeit and al-Wad.'),
+    {footing:gateFooting}),
   site('shrine','Shrine of the Book',book,24,86,-.38,shrine,
     'The museum opened in 1965. The white porcelain roof echoes a jar lid, facing a black basalt wall across the paved court.'),
   Object.assign(site('museum','Israel Museum galleries',museum,43,252,-1.14,galleries,
@@ -73,7 +76,8 @@ const landmarks:Landmark[]=[
     'The slender nineteenth-century bell tower rises about 64 metres on the ridge above At-Tur. Nearby convent buildings are approximate.')
 ]
 
-const midcentury:Period={
+const midcentury:Period & {grade:typeof marketGrade}={
+  grade:marketGrade,
   id:'midcentury',issue:'ATLAS-0019',year:1965,style:'midcentury',
   name:'Mid-century Jerusalem',
   summary:'The new Israel Museum steps up a western hillside. In the Old City, Maghrebi houses still stand beside the Western Wall and the Hurva lies in ruins.',
@@ -86,7 +90,7 @@ const midcentury:Period={
   landmarks,
   zones:[...core,...northAndEast,...west,...green,...courts],
   routes:[...oldRoutes,...roads],
-  buildings:blocks,
+  buildings:[...blocks,...shops,...flanks],
   pads:[
     ...pads,
     // Main court and lower terrace. The 20 m terrain grid beneath the
@@ -108,7 +112,7 @@ const midcentury:Period={
     {outline:around(...eastMuseum,88,55,-.27),altitude:762},
     {outline:around(...westTower,134,54,1.24),altitude:788},
     {outline:around(941,-208,27,29,-1.52),altitude:730},
-    {outline:around(-56,-513,37,23,-2.48),altitude:752},
+    ...valley,
     // Match the DEM at the passenger hall, keeping the adjacent platform level.
     {outline:around(-612,1074,46,130,.062),altitude:753.814}
   ]

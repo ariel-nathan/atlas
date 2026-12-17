@@ -1,48 +1,6 @@
 import type {M} from './stone.ts'
-import {arcade, arch, ashlar, block, cap, cross, cypress, disc, dusk,
+import {arcade, ashlar, block, cap, cross, cypress, disc, dusk,
   edge, flight, glass, lead, light, mason, old, pale, panel, pi, roof, shade, smooth, turn} from './stone.ts'
-
-export const damascus=mason(m=>{
-  m.push(0,0,0,-2.48)
-  block(m,0,0,35.8,15.84,-2.63,.08,old)
-  arch(m,0,4.29,0,5.32,2.49,10.96,13.49,ashlar,12)
-  block(m,0,0,15.17,13.49,10.96,12.54,ashlar)
-  for(const side of [-1,1]){
-    block(m,side*5.19,0,5.06,13.49,-2.71,11.06,ashlar)
-    block(m,side*12.19,1.82,9.31,17.72,-2.84,14.44,old)
-    block(m,side*12.19,1.82,9.6,17.94,14.42,14.78,pale)
-    for(const a of [0,side*pi/2,pi]){
-      m.push(side*12.19,0,1.82,a)
-      const w=Math.abs(a)===pi/2 ? 17.72:9.31
-      const d=w>10 ? 4.66:8.88
-      for(let j=0;j<13;j++){
-        const n=w>10?7:4
-        for(let i=0;i<n;i++)panel(m,w*((i+.5)/n-.5),j*1.07+.2,d+.06,w/n-.056,1.03,[ashlar,old,0xb49f82][(i+j*2)%3])
-      }
-      for(let j=0;j<Math.round(w/2);j++){
-        const x=w*((j+.5)/Math.round(w/2)-.5)
-        block(m,x,d-.27,1.21,.85,14.76,15.69,ashlar)
-        m.cylinder(x,15.95,d-.27,0,.87,.59,4,pale,pi/4)
-      }
-      m.pop()
-    }
-    for(const x of [2.89,4.16])block(m,side*x,6.91,.34,.42,.09,4.58,edge)
-    for(let i=0;i<4;i++)block(m,side*(3.29+1.12*i),6.85,.91,.57,10.46,11.13,pale)
-  }
-  block(m,0,6.92,12.1,.61,11.02,11.46,edge)
-  block(m,0,6.89,4.21,.45,7.22,8.39,pale)
-  panel(m,0,7.36,7.129,3.86,.88,old)
-  for(let i=0;i<14;i++){
-    const ring=(k:number,r:number):[number,number,number]=>[-r*Math.cos(pi*k/14),4.29+r*Math.sin(pi*k/14),6.993]
-    m.quad(ring(i,2.66),ring(i+1,2.66),ring(i+1,3.14),ring(i,3.14),i%2 ? old:edge)
-  }
-  for(const x of [-4.85,-2.42,0,2.42,4.85]){
-    const y=9.08-Math.abs(x)*.31
-    m.cylinder(x,y,6.94,.43,.43,.37,8,pale,0,pi/2)
-    m.cylinder(x,y,7.15,.26,.26,.08,8,old,0,pi/2)
-  }
-  m.pop()
-})
 
 export const ymca=mason(m=>{
   m.push(0,0,0,1.24)
