@@ -243,7 +243,7 @@ export const james=limestone(m=>{
 
 // Smaller religious houses along the western and eastern country roads.
 export const georgian=limestone(m=>{
-  m.push(0,0,0,.13)
+  // The later compound centroid is the common reference. Low ranges are conjectural.
   plinth(m,0,0,55,49,.16)
   for(const s of [-1,1]) {
     m.push(0,0,-s*16.8,s===1?0:pi)
@@ -252,7 +252,19 @@ export const georgian=limestone(m=>{
     m.push(s*18.97,0,0,-s*pi/2)
     cells(m,6,33.47,6.84)
     m.pop()
+    m.push(0,0,s*25,s===1?0:pi)
+    const h=s===1?6.57:7.11
+    m.box(0,h-.58,0,54.28,.17,.28,honey)
+    for(const x of [-21.4,-14.8,-9.67,1.87,8.14,20.81])
+      light(m,x,3.96,.76,1.08,.38,.11)
+    for(const x of [-25.4,-6.21,12.67,25.38]) {
+      m.box(x,2.45,.24,1.28,5.21,.61,honey)
+      m.box(x,5.12,.21,1.45,.22,.76,sand)
+    }
+    m.pop()
   }
+  // Crossing above the earlier church. The three small caps flank its drum.
+  m.push(0,0,-4.84)
   m.box(1,4.1,0,22.38,8.81,15.8,honey)
   m.box(1,8.52,0,22.64,.38,16.31,sand)
   m.push(-10.21,0,0,-pi/2)
@@ -264,19 +276,24 @@ export const georgian=limestone(m=>{
     for(let i=-2;i<=2;i++) light(m,i*4.15,3.74,1.17,1.88,.77,.12)
     m.pop()
   }
-  crossing(m,1,0,4.92,8.41,0xa78063)
-  for(const x of [-6.21,1,8.21]) {
-    m.push(x,8.69,-5.33)
-    dome(m,0,2.65,1.73,sand,12)
+  crossing(m,2.63,0,4.92,8.41,0xa78063)
+  for(const [x,z] of [[-5.65,-5.26],[-5.65,5.26],[8.97,-5.26]]) {
+    m.push(x,8.69,z)
+    m.cylinder(0,.21,0,2.24,2.28,.48,12,cream)
+    dome(m,.44,2.21,1.56,sand,12)
     m.pop()
   }
+  apse(m,12.01,0,3.08,7.21)
+  for(const s of [-1,1])apse(m,12.01,s*5.64,2.02,6.41)
+  m.pop()
   m.push(-27.2,0,0,-pi/2)
   portal(m,0,2.37,2.9)
   for(const s of [-1,1]) light(m,10.33*s,3.46,1.18,1.51,.63,.12)
   m.pop()
-  apse(m,12.01,0,3.67,7.21)
-  well(m,-13,10.51)
+  m.push(27.19,0,0,pi/2)
+  for(const x of [-12.35,-6.42,6.42,12.35])light(m,x,4.21,.77,1.18,.39,.1)
   m.pop()
+  well(m,-13,10.51)
 })
 
 export const bethany=limestone(m=>{

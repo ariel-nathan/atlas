@@ -263,6 +263,7 @@ test('the full widths of the revised approaches clear walls and raised masonry',
     ['aqsa','Eastern court and southern return','Lower court approach'],
     ['anne','Northern circuit','Approach to St Anne','East cloister path'],
     ['samuel','Northwestern ridge road'],
+    ['cross','Road to the western monastery'],
     ['karem','Road to the western monastery','Western valley path']
   ]
   for(const [id,...names] of checks) {
@@ -280,4 +281,24 @@ test('the full widths of the revised approaches clear walls and raised masonry',
   const valley=roads.find(r=>r.name==='Kidron valley road')
   for(const [a,b] of segments(wall.points))
     assert.ok(clearance(valley,[a,b])>wall.width/2+15)
+})
+
+test('the Georgian church sits over the surveyed core inside low domestic ranges',()=>{
+  const church=model('cross'),[x,z]=centre(church.site),v=church.vertices
+  const pad=pads.find(p=>inside([x,z],p.outline))
+  assert.ok(Math.hypot(x+2155.06,z-551)<.25&&Math.abs(pad.altitude-749)<.5)
+  let highest=0
+  for(let i=stride;i<v.length;i+=stride) {
+    if(v[i+1]>v[highest+1])highest=i
+    if(Math.abs(v[i])>16||v[i+2]<-14||v[i+2]>5)
+      assert.ok(v[i+1]<7.5,'the surrounding ranges remain low')
+  }
+  assert.ok(Math.hypot(x+v[highest]+2152.43,z+v[highest+2]-546.15)<.5)
+  for(const [u,t] of [[-5.65,-10.1],[-5.65,.42],[8.97,-10.1]]) {
+    const cap=ceilingAt(church,u,t)
+    assert.ok(cap>10&&cap<11)
+  }
+  for(const t of [-10.48,-4.84,.8])assert.ok(ceilingAt(church,13.47,t)>7)
+  const path=roads.find(r=>r.name==='Road to the western monastery')
+  assert.ok(path.points.some(([u,t])=>Math.hypot(u-x+27.2,t-z)<10))
 })
