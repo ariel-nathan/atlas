@@ -86,6 +86,62 @@ test('real dimensions distinguish the octagon, four porches, sixteen drum lights
   assert.ok(level(rock,4+.216+11.31,9).some(([x,z]) => Math.hypot(x-38.6,z) < .001))
 })
 
+function courtPoints(x,z,h,r) {
+  return level(rock,4+h).filter(([a,b]) => Math.hypot(a-x,b-z) <= r)
+}
+
+test('the western domes retain separate positions, column counts and levels', () => {
+  // Section through each shaft returns a hexagon. The Ascension dome has
+  // four shafts per face except for two on its southern side.
+  const outer = courtPoints(-40.09,-24.22,.472,4), inner = courtPoints(-40.09,-24.22,.4672,4)
+  assert.equal(outer.length,16*6)
+  assert.equal(inner.length,14*6)
+  assert.equal(courtPoints(-40.09,-24.22,7.8364,.8).length,6*6)
+  assert.equal(courtPoints(-40.09,-24.22,9.44,1).length,1)
+  for (const [x,z,r,n] of [[-24.88,-20.73,1.43,8],[-43.44,-82.42,1.77,8],[-70,-70,1.33,6]]) {
+    const points = courtPoints(x,z,.3568,2)
+    assert.equal(points.length,n*6)
+    for (const [a,b] of points) {
+      near(Math.hypot(a-x,b-z),r,.11)
+      assert.equal(courtHeight(a,b),4)
+    }
+    const base = courtPoints(x,z,.13,2.2)
+    assert.ok(base.length >= n)
+    for (const [a,b] of base) assert.equal(courtHeight(a,b),4)
+  }
+  // Eight rectangular window frames around the external wall of al-Khalili.
+  assert.equal(courtPoints(-49.76,-42.16,1.02,7).length,8*4)
+  const rim = courtPoints(-49.76,-42.16,5.098,4).map(([x,z]) => Math.hypot(x+49.76,z+42.16))
+  assert.equal(rim.filter(d => Math.abs(d-3.73) < .001).length,16)
+  assert.equal(rim.filter(d => Math.abs(d-3.71) < .001).length,16)
+})
+
+test('Yusuf sits on the lip west of the two-tier marble pulpit', () => {
+  const floor = courtPoints(-8.91,65.84,.164,2.2)
+  assert.equal(floor.length,4)
+  for (const [x,z] of floor) assert.equal(courtHeight(x,z),4)
+  assert.equal(courtPoints(-8.91,65.84,.2519,1.9).length,2*6)
+  const x = 5.08, z = 61.84
+  assert.equal(courtHeight(x,z),4)
+  assert.equal(courtPoints(x,z,2.2485,1.3).length,4*6)
+  assert.equal(courtPoints(x,z,4.5659,1).length,6*6)
+  assert.equal(courtPoints(x,z,5.602,1).length,24)
+})
+
+test('the two-storey Dome of Grammar has four lower south bays and unequal domes', () => {
+  const c = Math.cos(.19), s = Math.sin(.19)
+  const local = ([x,z]) => [c*(x+32.3)-s*(z-66.1),s*(x+32.3)+c*(z-66.1)]
+  const piers = courtPoints(-32.3,66.1,-.33,16).map(local)
+  assert.equal(piers.length,5*4)
+  for (const x of [-10.15,-5.29,-1.72,1.85,5.42]) {
+    assert.equal(piers.filter(([a,b]) => Math.abs(a-x) < .38 && Math.abs(b-5.52) < .62).length,4)
+  }
+  for (const [x,z,y] of [[-7.91,2.73,8.10],[8,3.14,5.86]]) {
+    const apex = courtPoints(-32.3,66.1,y,12).map(local)
+    assert.ok(apex.some(([a,b]) => Math.hypot(a-x,b-z) < .001))
+  }
+})
+
 test('the court preserves its western recess and the collision surface matches each flight', () => {
   const area = court.reduce((sum,[x,z],i) => {
     const [a,b] = court[(i+1)%court.length]
@@ -103,6 +159,10 @@ test('the court preserves its western recess and the collision surface matches e
     const a = stride*ix[i], b = stride*ix[i+1], c = stride*ix[i+2]
     const y = v[a+1]
     if (v[a+4] < .9999 || y <= 0 || y >= 4) continue
+    // A stair tread spans at least 9.73 m. Short horizontal caps on the
+    // lower school buttresses are also below court level.
+    const edge = (u,w) => Math.hypot(v[u]-v[w],v[u+2]-v[w+2])
+    if (Math.max(edge(a,b),edge(b,c),edge(a,c)) < 9) continue
     const x = (v[a]+v[b]+v[c])/3, z = (v[a+2]+v[b+2]+v[c+2])/3
     near(courtHeight(x,z),y)
     samples.set(y,(samples.get(y) ?? 0)+1)
@@ -228,7 +288,12 @@ for (const [site,mesh] of sites) {
     assert.deepEqual(build(site),mesh)
     assert.equal(v.length%stride,0)
     assert.equal(ix.length%3,0)
-    assert.ok(v.length/stride >= 4000 && v.length/stride <= 45000)
+    // The shrine mesh also holds eight stair arcades and the smaller
+    // monuments. It can span the 16-bit index limit in the same buffer.
+    const budget = site === shrine ? 70000 : 45000
+    assert.ok(v.length/stride >= 4000 && v.length/stride <= budget)
+    assert.ok(ix instanceof Uint32Array)
+    assert.equal(ix.reduce((a,b) => Math.max(a,b),0),v.length/stride-1)
     assert.ok(v.every(Number.isFinite) && ix.every(i => i < v.length/stride))
     let min = Infinity
     for (let i = 0; i < v.length; i += stride) {
