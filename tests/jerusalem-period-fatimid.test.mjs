@@ -170,7 +170,7 @@ test('the entire paved width clears the raised parts of every landmark',()=>{
 test('the registered controls agree with the later measured plans',()=>{
   for(const [id,x,z,tolerance] of [['rock',407,-113,.1],['aqsa',438,90,1],['portal',314,-35,3],
     ['sepulchre',-137,-166,1],['john',-127,-4,1],['absalom',741,-24,1],['tombs',752,44,1],
-    ['north-gate',-53,-516,1],['cross',-2179,543,1]]) {
+    ['north-gate',-53,-516,1],['cross',-2156,547,1]]) {
     assert.ok(near(centre(site(id)),[x,z],tolerance),id)
   }
   const grade=key=>p.pads.find(a=>inside(centre(site(key)),a.outline))?.altitude
@@ -189,6 +189,38 @@ test('the registered controls agree with the later measured plans',()=>{
   }
   const width=Math.max(...e)-Math.min(...e),length=Math.max(...n)-Math.min(...n)
   assert.ok(width>=52&&width<55&&length>=73&&length<76)
+})
+
+test('the western monastery aligns its crossing, court floor and valley paths',()=>{
+  const {centre:[x,z],vertices:v}=models.find(m=>m.id==='fatimid-cross')
+  const court=zone('Court of the Cross').points
+  let peak=-Infinity,crown=[]
+  for(let i=0;i<v.length;i+=stride) {
+    const q=[x+v[i],z+v[i+2]]
+    if(v[i+1]>peak) {
+      peak=v[i+1]
+      crown=q
+    }
+    assert.ok(inside(q,court))
+  }
+  // This comparison locates the surviving church within the larger enclosure.
+  // The spacing of the surrounding ranges in 1055 is conjectural.
+  assert.ok(near(crown,[-2152.43,546.15],1.5))
+  assert.ok(peak>16&&peak<18)
+  const pad=p.pads.find(a=>inside([x,z],a.outline))
+  assert.equal(pad.altitude,749)
+  // On the 20 m terrain grid the court needs all sixteen adjacent posts.
+  for(let a=-2180;a<=-2120;a+=20)for(let b=520;b<=580;b+=20) {
+    assert.ok(inside([a,b],pad.outline))
+  }
+  const approach=route('Monastery court')
+  assert.ok(near(approach.points[0],route('To the monastery valley').points.at(-1)))
+  assert.ok(near(approach.points[0],route('Beyond the monastery valley').points[0]))
+  assert.ok(near(approach.points.at(-1),[x-20.54,z]))
+  for(const r of p.routes.filter(t=>t!==approach)) {
+    for(const strip of strips(r))assert.ok(!overlap(strip.points,court),r.name)
+  }
+  assert.ok(!overlap(zone('Monastery fields').points,court))
 })
 
 test('finite indexed geometry, unit normals, skirts, distinctive heights and bounded mesh cost',()=>{

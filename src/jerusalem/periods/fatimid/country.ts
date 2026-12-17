@@ -1,6 +1,6 @@
 import type {Point} from '../../types.ts'
 import type {Trace,Zone} from '../../period.ts'
-import {ascent,azimuth,bethany,court,cross,east,kathisma,margin,mary,rect,shift,west,
+import {ascent,azimuth,bethany,court,cross,crossYaw,east,kathisma,margin,mary,rect,shift,west,
   westYaw,zechariah,zion} from './controls.ts'
 import {fabric,northLocal,space,springTurn,trace} from './plan.ts'
 
@@ -9,7 +9,7 @@ const western:Point=[-616,-142], coast:Point=[-1212,-285]
 const southwest:Point=[-471,479], north:Point=[-99,-833]
 const samuel:Point=[-4677,-6208], adasa:Point=[544,-5411]
 const hamra:Point=[325,754], village:Point=[565,746]
-const westMonastery:Point=[-2213,546]
+const westMonastery=shift(cross,crossYaw,-34,0)
 const roadBethany:Point=[2374,630],southBend:Point=[-1692,4181]
 function path(name:string,w:number,...points:Point[]) {return trace(name,'path',w,...points)}
 function field(name:string,...points:Point[]) {return space(name,'field',points)}
@@ -34,8 +34,8 @@ export const tracks:Trace[]=[
   path('Road toward the coast',3.39,coast,[-1744,-623],[-2308,-930],[-3371,-1396],[-3962,-1592],
     [-4571,-1704],[-5296,-1499],[-5987,-1620],[-6579,-1598],[-7246,-1974],[-7908,-2159]),
   path('To the monastery valley',2.72,coast,[-1334,38],[-1628,285],[-1958,336],
-    [-2149,431],[-2225,503],westMonastery),
-  path('Monastery court',1.97,westMonastery,shift(cross,.083,-20.54,0)),
+    [-2149,431],[-2194,505],westMonastery),
+  path('Monastery court',1.97,westMonastery,shift(cross,crossYaw,-20.54,0)),
   path('Beyond the monastery valley',2.46,westMonastery,[-2746,499],[-3400,643],[-4132,558],
     [-4755,375],[-5020,545],[-5707,781],[-6440,1004],[-7041,1154],[-7896,1479]),
   path('West valley track',2.06,[-396,21],southwest,[-821,708],[-1178,606],[-1628,285]),
@@ -66,7 +66,7 @@ export const countryside:Zone[]=[
   space('Lower court in the valley','square',rect(mary,32,23,-.27)),
   space('Ascension ring','open',rect(ascent,37,38,.047)),
   space('Kathisma foundations','open',rect(kathisma,44,44,.065)),
-  space('Court of the Cross','square',rect(cross,46,49,.083)),
+  space('Court of the Cross','square',rect(cross,46,49,crossYaw)),
   space('Land by the Bethany tomb','open',rect(shift(bethany,.081,-8,0),55,26,.081)),
   space('Western burial ground','cemetery',[[-902,-156],[-716,-141],[-538,-101],
     [-421,60],[-612,102],[-976,27],[-1030,-52],[-924,-63]]),

@@ -146,7 +146,9 @@ export const pads:NonNullable<Period['pads']>=[
     outline:rect([317+i,631+i*5],26,1),altitude:642.32-i*1.27,
   })),
   {outline:rect(kathisma,96,96),altitude:781.4},
-  {outline:rect(cross,79,81),altitude:746.8},
+  // This valley uses a 20 m terrain grid. Include the four surrounding
+  // grid lines on each axis so the entire 41 by 45 m court sits level.
+  {outline:rect(cross,74,68),altitude:749},
   {outline:rect(shift(bethany,.081,-8,0),91,56,.081),altitude:664},
   {outline:mamilla,altitude:771},
   {outline:rect(pool,42,77,.055),altitude:765},
