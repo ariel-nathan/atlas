@@ -372,5 +372,34 @@
     },
     "status": "claimed",
     "claimedAt": "2026-12-17T01:21:09.334Z"
+  },
+  {
+    "issue": {
+      "id": "ATLAS-0013",
+      "owner": "umayyad",
+      "branch": "history/jerusalem-umayyad",
+      "brief": "docs/research/jerusalem-umayyad.md",
+      "place": "Jerusalem · Umayyad city",
+      "period": "Circa 740 CE",
+      "from": "0740-01-01",
+      "until": "0741-01-01",
+      "bounds": [
+        [
+          35.146,
+          31.705,
+          35.316,
+          31.849
+        ]
+      ],
+      "focus": "Reconstruct the early Dome of the Rock, al-Aqsa complex, public colonnades, palace buildings and older church and streets before the mid-century earthquake.",
+      "criteria": [
+        "Documented civilian built environment, topography, public architecture, roads and land use for a single historical time slice. The nominal year indexes a period reconstruction.",
+        "No gameplay, residents, market economics, personal data, weapons or security systems. No present-day facades projected into the past.",
+        "Own the place and year exclusively. Supply a cited historical and geographic brief, original period meshes and plan, tests, attribution and PR body. Use the shared historical interface.",
+        "Distinguish observations, reconstruction, geography of uncertain scope, absence of evidence and genuine change."
+      ]
+    },
+    "status": "claimed",
+    "claimedAt": "2026-12-17T01:21:09.811Z"
   }
 ]
