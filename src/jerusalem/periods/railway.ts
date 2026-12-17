@@ -30,6 +30,12 @@ const railway:Period={
     {outline:[[-374,27],[-351,13],[-318,21],[-295,18],[-245,7],[-216,17],
       [-211,36],[-246,41],[-277,46],[-304,57],[-323,68],[-339,68],[-358,50],[-374,43]],
       altitude:770.58},
+    // Wilson’s lane rises from 2537 to 2540 ft behind the hotel.
+    // Two short transitional grades lead up to the shared terrain.
+    {outline:[[-296,-23],[-281,-24],[-220,-29],[-219,5],[-236,1],[-245,-9],[-279,-10],[-296,-11]],altitude:773.28},
+    {outline:[[-308,-52],[-264,-49],[-259,-30],[-297,-28]],altitude:774.19},
+    {outline:[[-314,-65],[-270,-66],[-264,-55],[-309,-57]],altitude:776.43},
+    {outline:[[-317,-78],[-278,-77],[-270,-71],[-314,-70]],altitude:779.05},
     railwayPad,
     mamillaBed
   ]
