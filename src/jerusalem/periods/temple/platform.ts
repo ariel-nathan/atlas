@@ -105,6 +105,13 @@ function southWestStair(m: MeshBuilder) {
   m.pop()
 }
 
+// The ground drops inside the retaining face so the southern thresholds
+// and their steps are clear of the modern surface. Keep the court level.
+export function porticoGrade(east: number, south: number) {
+  const outward = east*Math.sin(bearing)+south*Math.cos(bearing)
+  return outward<=4 ? 0 : -18*Math.min(1,(outward-4)/10)
+}
+
 function thresholds(m: MeshBuilder) {
   // Two double openings are a choice between competing reconstructions.
   for (const x of [-18,51]) {

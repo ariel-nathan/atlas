@@ -1,12 +1,12 @@
 import type { Period } from '../period.ts'
 import { rock, portico, palace, bethesda, siloam, quarry, houses, kidron } from './temple/controls.ts'
 import { sanctuary } from './temple/sanctuary.ts'
-import { enclosure } from './temple/platform.ts'
+import { enclosure, porticoGrade } from './temple/platform.ts'
 import { gardens } from './temple/palace.ts'
 import { twins, lowerWater } from './temple/basins.ts'
 import { residences } from './temple/houses.ts'
 import { cuttings, cliff } from './temple/rock.ts'
-import { ledge, northernRock, valley, ascent } from './temple/valley.ts'
+import { ledge, northernRock, valley, ascent, ascentGrade } from './temple/valley.ts'
 import { pads, zones, buildings } from './temple/plan.ts'
 import { routes } from './temple/routes.ts'
 
@@ -32,7 +32,7 @@ const temple: Period = {
     {
       id: 'temple-stoa', name: 'Royal Portico', ...portico, clear: 29, range: 361, yaw: -.29,
       note: 'Three aisles cross the southern edge of the platform. Josephus describes a high central roof. The stairs below reach much lower thresholds.',
-      build: enclosure
+      ...{ footing: porticoGrade }, build: enclosure
     },
     {
       id: 'temple-palace', name: 'Herod’s western palace', ...palace, clear: 56, range: 375, yaw: 1.14,
@@ -57,7 +57,7 @@ const temple: Period = {
     {
       id: 'temple-ascent', name: 'The stepped ascent', ...valley, clear: 21, range: 85, yaw: -.17,
       note: 'A coin of 30 or 31 CE lay beneath one stretch of paving. Bare patches suggest work in progress along the ascent. Their locations are illustrative.',
-      build: ascent
+      ...{ footing: ascentGrade }, build: ascent
     },
     {
       id: 'temple-siloam', name: 'Siloam and Birkat el-Hamra', ...siloam, clear: 38, range: 134, yaw: .68,

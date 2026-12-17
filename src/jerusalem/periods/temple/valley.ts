@@ -5,12 +5,20 @@ export const valley = { lon: 35.23459, lat: 31.77219 }
 export const ledge = { lon: 35.23323, lat: 31.77999 }
 export const grade = .103
 
+// Measure down the same rotated axis used for the sixteen five-metre beds.
+const fall = (i: number) => i*.57+.026*Math.max(i-10,0)**2
+export function ascentGrade(east: number, south: number) {
+  const along = east*Math.sin(grade)+south*Math.cos(grade)
+  // Hold the last bed level where the path continues down the valley.
+  return fall(8)-fall(Math.max(0,Math.min(15,8+along/5)))
+}
+
 /** One stretch of the Tyropoeon ascent, with bare fill between runs of flags. */
 export const ascent = stonework(m => {
   m.push(0,0,0,grade)
   for (let i=0; i<16; i++) {
     const z = -37.5+i*5
-    const y = 5.1-i*.57-.026*Math.max(i-10,0)**2
+    const y = 5.1-fall(i)
     m.box(0,y-4.17,z,9.47,8,5,sand)
     for (let j=0; j<4; j++) {
       // The advancing edges are interpretive. Only the corridor is continuous.
