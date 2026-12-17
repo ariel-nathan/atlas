@@ -5,7 +5,7 @@ import district from '../src/jerusalem/districts/kidron.ts'
 import {MeshBuilder, VERTEX_STRIDE as stride} from '../src/mesh.ts'
 
 const issue=JSON.parse(readFileSync(new URL('../docs/issues/ATLAS-0009.json',import.meta.url)))
-const [church,garden]=district.landmarks
+const [church,garden,mary,absalom,hezir]=district.landmarks
 
 function build(landmark) {
   const m=new MeshBuilder()
@@ -14,11 +14,15 @@ function build(landmark) {
 }
 
 const basilica=build(church), grove=build(garden)
+const gilded=build(mary), pillar=build(absalom), pair=build(hezir)
 
-test('the two anchors share the December claim, with the garden northwest of the nave',()=>{
+test('all five anchors share the December claim and follow the mapped slope',()=>{
   assert.equal(district.issue,issue.id)
   assert.equal(district.id,issue.owner)
-  assert.ok(district.summary.length<=240 && district.activities.length>=3)
+  assert.ok(district.summary.length<=240)
+  assert.equal(district.activities.length,3)
+  assert.deepEqual(district.landmarks.map(site=>site.id),
+    ['church-of-all-nations','gethsemane','mary-magdalene','absalom-monument','zechariah-benei-hezir'])
   assert.deepEqual([issue.from,issue.until],['2026-12-01','2027-01-01'])
   for (const {lon,lat,note} of district.landmarks) {
     assert.ok(issue.bounds.some(([w,s,e,n])=>w<=lon && lon<e && s<=lat && lat<n))
@@ -27,9 +31,17 @@ test('the two anchors share the December claim, with the garden northwest of the
   const west=(church.lon-garden.lon)*94710, north=(garden.lat-church.lat)*110880
   assert.ok(west>8 && west<9 && north>31 && north<33)
   assert.ok(Math.sin(church.yaw)<-.85)
+  const east=(mary.lon-church.lon)*94710,south=(church.lat-mary.lat)*110880
+  assert.ok(east>102 && east<105 && south>44 && south<46)
+  const pyramidSouth=(absalom.lat-hezir.lat)*110880+8.43
+  assert.ok(pyramidSouth>68 && pyramidSouth<70)
+  assert.ok(hezir.lon>absalom.lon && absalom.lat<church.lat)
 })
 
-for (const [site,data] of [[church,basilica],[garden,grove]]) {
+for (const [site,data,low,high] of [
+  [church,basilica,18,21],[garden,grove,5,9],[mary,gilded,25,28],
+  [absalom,pillar,19.69,19.71],[hezir,pair,15,17]
+]) {
   test(site.name+' has a repeatable, finite mesh with consistent winding and a skirt',()=>{
     const {vertices:v,indices:idx}=data
     const count=v.length/stride
@@ -40,12 +52,14 @@ for (const [site,data] of [[church,basilica],[garden,grove]]) {
     let bottom=0,top=0
     for (let i=0;i<v.length;i+=stride) {
       assert.ok(Math.abs(Math.hypot(v[i+3],v[i+4],v[i+5])-1)<1e-5)
-      assert.ok(Math.hypot(v[i],v[i+2])<29)
+      const radius=Math.hypot(v[i],v[i+2])
+      assert.ok(radius<29)
+      if(site!==church && site!==garden) assert.ok(radius<site.clear)
       bottom=Math.min(bottom,v[i+1])
       top=Math.max(top,v[i+1])
     }
     assert.ok(bottom<0 && bottom>=-1.5)
-    assert.ok(site===church ? top>18 && top<21 : top>5 && top<9)
+    assert.ok(top>low && top<high)
     for (let j=0;j<idx.length;j+=3) {
       const a=idx[j]*stride, b=idx[j+1]*stride, c=idx[j+2]*stride
       const x=v[b]-v[a],y=v[b+1]-v[a+1],z=v[b+2]-v[a+2]
@@ -63,15 +77,15 @@ for (const [site,data] of [[church,basilica],[garden,grove]]) {
 
 // Recover facade coordinates from the independently measured long edge.
 const yaw=Math.atan2(-33.73,5)
-const local=[]
-for (let i=0;i<basilica.vertices.length;i+=stride) {
-  const v=basilica.vertices
-  local.push([
-    v[i]*Math.cos(yaw)-v[i+2]*Math.sin(yaw),
-    v[i+1],
-    v[i]*Math.sin(yaw)+v[i+2]*Math.cos(yaw)
-  ])
+function facade(data,angle,dx=0,dz=0) {
+  const v=data.vertices, points=[]
+  for (let i=0;i<v.length;i+=stride) {
+    const x=v[i]-dx,z=v[i+2]-dz
+    points.push([x*Math.cos(angle)-z*Math.sin(angle),v[i+1],x*Math.sin(angle)+z*Math.cos(angle)])
+  }
+  return points
 }
+const local=facade(basilica,yaw)
 
 test('twelve shallow roof crowns form a three-by-four grid on the basilica',()=>{
   const peaks=local.filter(([,y,z])=>y>13.32 && z<11)
@@ -80,11 +94,10 @@ test('twelve shallow roof crowns form a three-by-four grid on the basilica',()=>
   assert.equal(new Set(peaks.map(([x,,z])=>Math.round(x)+','+Math.round(z))).size,12)
 })
 
-function frontSurface(x,y) {
+function frontSurface(x,y,points=local,idx=basilica.indices) {
   let depth=-Infinity
-  const idx=basilica.indices
   for (let i=0;i<idx.length;i+=3) {
-    const a=local[idx[i]],b=local[idx[i+1]],c=local[idx[i+2]]
+    const a=points[idx[i]],b=points[idx[i+1]],c=points[idx[i+2]]
     const u=b[0]-a[0],v=b[1]-a[1],s=c[0]-a[0],t=c[1]-a[1]
     const det=u*t-v*s
     if (Math.abs(det)<1e-8) continue
@@ -126,4 +139,48 @@ test('eight large, split olives have substantial timber around chest height',()=
   assert.equal(trunks.filter(n=>n>100).length,8)
   assert.ok(trunks[4]<100)
   assert.match(garden.note,/twelfth century/)
+})
+
+test('one large and six smaller gilded bulbs flare above their drums and taper to crosses',()=>{
+  const points=facade(gilded,Math.atan2(-6.24,2.54))
+  const crowns=[[0,-1.25,18.5,2.57],[0,-7.65,11.77,1.07],[6.7,5.02,15.82,.875]]
+  for(const sx of [-1,1]) for(const sz of [-1,1]) crowns.push([sx*3.21,-1.25+sz*3.21,16.75,1.32])
+  for(const [cx,cz,base,r] of crowns) {
+    const widths=[0,0,0]
+    let tip=0
+    for(let i=0;i<points.length;i++) {
+      const [x,y,z]=points[i],d=Math.hypot(x-cx,z-cz),v=gilded.vertices
+      if(d>r+.15 || y<base-.01 || v[i*stride+6]<.73 || v[i*stride+8]>.425) continue
+      const rise=(y-base)/r
+      if (rise>.008 && rise<.09) widths[0]=Math.max(widths[0],d)
+      if (rise>.4 && rise<.9) widths[1]=Math.max(widths[1],d)
+      if (rise>1.68 && rise<1.97) widths[2]=Math.max(widths[2],d)
+      tip=Math.max(tip,rise)
+    }
+    const [foot,belly,neck]=widths
+    assert.ok(foot>.6*r && belly>foot*1.16 && neck>.08*r && neck<.24*r,JSON.stringify({cx,cz,widths,r}))
+    assert.ok(tip>2.7)
+  }
+})
+
+test('Absalom’s damaged west face has a recess and the flower stands on a concave cone',()=>{
+  const points=facade(pillar,-1.655)
+  const surface=(x,y)=>frontSurface(x,y,points,pillar.indices)
+  assert.ok(surface(0,6.47)<2.66 && surface(.99,6.47)>3.39)
+  const foot=surface(0,13.58),middle=surface(0,16.04),neck=surface(0,18.51)
+  assert.ok(foot>2.8 && neck<.6 && neck>.32)
+  assert.ok(middle>neck && middle<(foot+neck)/2-.4)
+})
+
+test('two columns stand forward of the Hezir recess beside a 4.7 metre pyramid',()=>{
+  const porch=facade(pair,-Math.PI/2+.48,-5.72,-8.43)
+  const depth=x=>frontSurface(x,7.21,porch,pair.indices)
+  for(const gap of [-2.5,0,2.5]) assert.ok(depth(gap)<0)
+  for(const column of [-1.31,1.31]) assert.ok(depth(column)>.77)
+  const pyramid=facade(pair,-Math.PI/2+.049,5.72,8.43)
+  const s=y=>frontSurface(0,y,pyramid,pair.indices)
+  assert.ok(Math.abs(s(8.99)-3.34)<.04)
+  assert.ok(Math.abs(s(11.3)-1.685)<.04)
+  assert.ok(s(13.60)>.01 && s(13.60)<.08)
+  assert.ok(s(13.69)<0)
 })
