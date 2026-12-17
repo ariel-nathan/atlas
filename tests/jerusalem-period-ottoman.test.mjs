@@ -234,3 +234,88 @@ test('the two principal roofs preserve the period profiles', () => {
   }
   assert.ok(rim > 64 && high > 40,'open cone below the lost upper tower')
 })
+
+test('the 95 m vaulted street descends to the lower portal without burying its doorway', () => {
+  const market = site('cotton'), [x,z] = center(market)
+  const {footing} = market
+  const descent = d => footing(-Math.cos(.158)*d,Math.sin(.158)*d)
+  // Relative level on Wilson's sheet, about 2399 ft versus 2420 ft
+  // in the vicinity of the eastern court. The two spot levels do not
+  // establish a constant historical slope or the height of every sill.
+  assert.ok(Math.abs(descent(0)) < .001)
+  assert.ok(Math.abs(descent(95)-(2399-2420)*.3048) < .55)
+  assert.equal(descent(116),descent(95))
+  for (let d = 1; d <= 95; d++) assert.ok(descent(d) < descent(d-1))
+  const lane = period.routes.find(q => q.name === 'Street of the cotton merchants')
+  assert.ok(distance([x,z],lane.points.at(-1)) < .25)
+  assert.ok(distance([x-95*Math.cos(.158),z+95*Math.sin(.158)],lane.points[1]) < .55)
+  const {vertices:v} = build(market)
+  let floorPoints = 0
+  for (let i = 0; i < v.length; i += stride) {
+    const y = v[i+1] - footing(v[i],v[i+2])
+    if (v[i] < -92 && Math.abs(y) < .15) floorPoints++
+  }
+  assert.ok(floorPoints > 0)
+})
+
+test('the al-Wad junction stays level with the western sill and rises into the approach lane', () => {
+  const [x,z] = center(site('cotton'))
+  const point = run => [x-run*Math.cos(.158),z+run*Math.sin(.158)]
+  const platform = period.pads.find(p => inside(p.outline,[x,z]))
+  const landing = period.pads.find(p => inside(p.outline,point(100)))
+  const approach = period.pads.find(p => inside(p.outline,point(110)))
+  const [u,v] = point(100)
+  assert.equal(landing.altitude,platform.altitude + site('cotton').footing(u-x,v-z))
+  assert.ok(Math.abs(approach.altitude-landing.altitude-1) < .05)
+  // A short terrace at the crossing, confined to the vicinity of al-Wad.
+  const street = period.routes.find(r => r.name === 'Street of the cotton merchants')
+  const valley = period.routes.find(r => r.name === 'Al-Wad valley street')
+  const [fork] = street.points
+  assert.ok(inside(landing.outline,fork))
+  assert.ok(segments(valley.points).some(([a,b]) => pointSegmentDistance(fork,a,b) < .05))
+  for (const pad of [landing,approach]) {
+    assert.ok(pad.outline.every(q => distance(q,point(95)) < 24))
+  }
+})
+
+function marketWallsAt(l, height) {
+  const [x,z] = center(l)
+  const {vertices:v,indices:f} = build(l)
+  const out = []
+  for (let i = 0; i < f.length; i += 3) {
+    const hits = []
+    for (let j = 0; j < 3; j++) {
+      const a = f[i+j]*stride, b = f[i+(j+1)%3]*stride
+      const h = n => v[n+1]-(l.footing?.(v[n],v[n+2])??0)
+      const lo = h(a), hi = h(b)
+      if ((lo > height) === (hi > height)) continue
+      const t = (height-lo)/(hi-lo)
+      hits.push([x+v[a]+t*(v[b]-v[a]),z+v[a+2]+t*(v[b+2]-v[a+2])])
+    }
+    if (hits.length === 2 && distance(...hits) > .001) out.push(hits)
+  }
+  return out
+}
+
+test('the paved routes clear the portals and fountain at street and arch heights', () => {
+  const ways = period.routes.filter(r => ['street','path','lane'].includes(r.kind))
+  const l = site('cotton')
+  for (const height of [1.4, 4.1]) {
+    const [x,z] = center(l), lines = marketWallsAt(l,height)
+    const extent = lines.reduce((d,[a,b]) => Math.max(d,distance([x,z],a),distance([x,z],b)),0)
+    for (const r of ways) {
+      for (const [a,b] of segments(r.points)) {
+        if (pointSegmentDistance([x,z],a,b) > extent+r.width) continue
+        for (const [c,d] of lines) {
+          const gap = Math.min(
+            pointSegmentDistance(c,a,b),pointSegmentDistance(d,a,b),
+            pointSegmentDistance(a,c,d),pointSegmentDistance(b,c,d)
+          )
+          const label = l.id+' / '+r.name
+          assert.ok(!crosses([a,b],[c,d]),label)
+          assert.ok(gap >= r.width/2-.03,label+' gap '+gap.toFixed(2))
+        }
+      }
+    }
+  }
+})
