@@ -18,6 +18,20 @@ Gideon Avni, [*The Byzantine-Islamic Transition in Palestine*](https://deadseaqu
 
 I used the scale of the still-standing platform and its relation to the two main structures. Marcus Milwright, [*The Dome of the Rock and Its Umayyad Mosaic Inscriptions*](https://almuslih.org/wp-content/uploads/2024/11/Milwright-M-%E2%80%93-The-Dome-of-the-Rock-.pdf) (2016), pp. 23–29 and figs. 1.2–7, gives lengths of about 488 and 470 m on the west and east and 315 and 280 m across the north and south. Avni pp. 131–135, figs. 3.8–9, supports a higher central court and porticoes except on the east. I suggest their rhythm with open bays and shallow roofs. Their widths and spacing, the raised court edges, the steps and the four paved approaches are interpretive. Later freestanding arched scales and minarets are omitted.
 
+### Roof and terrace controls
+
+The [Wilson plan of 1864–65](https://commons.wikimedia.org/wiki/File:1865_Ordnance_Survey_of_Jerusalem_Old_City_full_map.jpg) shows the southern hall against the retaining wall. The [Survey of Palestine plan revised in 1945](https://www.nli.org.il/en/maps/NNL_ALEPH990023669910205171//NLI) distinguishes the hall, the north portico and the two shrines farther north. The pixel pairs locate the model centers on the two rectifications described under “Pools and street approaches”. The modern coordinates are rounded. The outlines and small symbols on the sheets allow several metres of uncertainty.
+
+| Feature | Wilson pixel | 1945 pixel | East, south from the scene origin in m | Longitude, latitude |
+| --- | --- | --- | --- | --- |
+| Rock, center of the dome | 2116, 2133 | 2350, 1690 | 407, −113 | 35.23530, 31.77802 |
+| Chain, column ring | 2177, 2123 | 2437, 1676 | 444, −119 | 35.23569, 31.77807 |
+| Prayer hall body, excluding the porch | 2168, 2463 | 2424, 2166 | 438.45, 89.57 | 35.23563, 31.77619 |
+
+I set the hall center 205 m from the Rock on an axis 8.8° east of south. The proposed crossing is another 23.7 m along that axis, near (442, 113) m. A center taken over the later porch and hall together falls several metres farther north. The Chain is about 37.5 m from the Rock. The sheets register the surviving compound. They cannot establish the width of the eighth-century hall, its crossing or the surviving condition of each portico in 740.
+
+On the 1945 plan the four outer turns lie near pixels (1983, 1236), (2728, 1102), (2846, 2178) and (2202, 2291), clockwise from the northwest. I simplify these to a rim through (253, −304), (567, −360), (618, 99) and (341, 142) m with a short return on the northwest. The model preserves a southern run of 280 m and approximates the northern one at 319 m. Later buildings obscure parts of the western edge. I register the lower courtyard group from the southwest corner and carry the two court roads and their slopes with it. The later maps supply no independent plan of those Umayyad buildings.
+
 ### Qubbat al-Sakhra and Qubbat al-Silsila
 
 The foundation text has 72 AH (691/92 CE). Whether the year refers to a start or completion is uncertain. Milwright pp. 49–51, 65–66 and 79 n. 1 gives the octagon's 53.75 m corner circle, a 20.4 m inner arc, pitched ambulatory roof, 16 drum lights and 36 outer windows. The shrine has four axial doors. Yusuf al-Natsheh, [Dome of the Rock](https://islamicart.museumwnf.org/database_item.php?id=monuments%3BISL%3Bpa%3BMon01%3B4%3Ben), Museum With No Frontiers, PA 04, “Description” and “How Monument was dated”, describes the original mosaic and its replacement with Ottoman tiles in the sixteenth century. Elizabeth June Adey, [University of Victoria thesis](https://dspace.library.uvic.ca/server/api/core/bitstreams/5a32619f-e1a4-4c6b-ab1a-df2decf2c81a/content) (1983), pp. 17–18, gives 9.5 m plus a parapet, springing at about 20.4 m, and proportions of openings. I follow Milwright's window total where the counts differ.
