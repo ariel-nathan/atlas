@@ -1,0 +1,25 @@
+{
+  "id": "ATLAS-0030",
+  "owner": "eighteenth",
+  "branch": "history/jerusalem-eighteenth",
+  "brief": "docs/research/jerusalem-eighteenth.md",
+  "place": "Jerusalem · The late Ottoman walled city",
+  "period": "Circa 1800 CE",
+  "from": "1800-01-01",
+  "until": "1801-01-01",
+  "bounds": [
+    [
+      35.146,
+      31.705,
+      35.316,
+      31.849
+    ]
+  ],
+  "focus": "Reconstruct Jerusalem around 1800 using dated historic depictions, archaeology and architectural studies. Study the Sepulchre before the 1808 fire, early modern foundations and the open countryside before nineteenth century expansion.",
+  "criteria": [
+    "One original Jerusalem reconstruction anchored in a dated archaeological or survey horizon. Map the extent of settlement and surrounding land, streets and public architecture in metres.",
+    "No demographic modeling, people, economics, weapons or operational security details. A model represents the fabric of a place.",
+    "Provide thorough primary and scholarly research, precise source locators, chronological comparisons, a geographic control table, explicit uncertainty, original code and tests, attribution and a pull request.",
+    "Use only the project’s native geometry writer and period schema. Keep historical assumptions visible."
+  ]
+}
