@@ -9,8 +9,8 @@ import {Game} from './game'
 async function start(){
   const params=new URLSearchParams(location.search)
   const site=params.get('site')
-  if(site==='jerusalem'||(!site&&!params.has('year')&&!params.has('mode')&&!params.has('legacy'))){
-    document.title='Atlas · Jerusalem, 2026'
+  if(site==='jerusalem'||(!site&&params.get('mode')!=='sandbox'&&!params.has('legacy'))){
+    document.title='Atlas · Jerusalem through time'
     const {startJerusalem}=await import('./jerusalem/start')
     return startJerusalem(params)
   }

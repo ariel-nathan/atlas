@@ -1,0 +1,87 @@
+import {escape as e,glyph,link} from './controls'
+import {date,type Entry} from './story'
+import type {Destination} from './modern'
+import {unproject} from './projection'
+import type {Navigator} from './navigator'
+
+export type Panel='notes'|'settings'|'places'|'help'|'place'
+export const heading:Record<Panel,string>={
+  notes:'Historical notes',settings:'Light and camera',places:'Explore Jerusalem',help:'Using Atlas',place:'Place notes'
+}
+const brief=(owner:string,label='Read the research brief')=>link('/docs/research/jerusalem-'+owner+'.md',label)
+
+export const coordinates=(lat:number,lon:number,precision=5)=>
+  Math.abs(lat).toFixed(precision)+'° '+(lat<0?'S':'N')+'  '+Math.abs(lon).toFixed(precision)+'° '+(lon<0?'W':'E')
+
+function plateNotes(page:Entry){
+  const plate=page.plate
+  if(!plate)return ''
+  return `<h3>Original survey</h3>
+    <p>${e(plate.name)}<br>${e(plate.credit)}</p><p>${e(plate.accuracy)}</p>
+    <p>${link(plate.source,'View source')}　${link('/survey/jerusalem/archive/'+page.year+'.json','Registration')}</p>`
+}
+export function placeNotes(site:Destination,page:Entry){
+  const {lat,lon}=unproject(site.x,0,site.z)
+  const languages=[site.he,site.ar].filter(Boolean).map(name=>'<bdi>'+e(name!)+'</bdi>').join(' · ')
+  return `<h3>${date(page.year)}　·　${e(site.area)}</h3>
+    <h2>${e(site.name)}</h2>${languages?'<p>'+languages+'</p>':''}
+    <p>${e(site.note)}</p>
+    <div class="j-coords">${coordinates(lat,lon)}</div>
+    <p>${site.owner==='gazetteer'?link('/docs/research/core-gazetteer.md','Location sources'):brief(site.owner)}</p>
+    <button class="j-link" data-action="places">${glyph('back',14)} All places in ${date(page.year)}</button>`
+}
+export function notes(page:Entry,map:boolean){
+  const plate=plateNotes(page)
+  const highlights=page.stops.slice(0,5).map(s=>`<button class="j-link" data-place="${e(s.id)}">${glyph('location',16)}${e(s.name)}</button>`).join('<br>')
+  return `<h3>Jerusalem　·　${date(page.year)}</h3>
+    <h2>${e(page.name)}</h2>
+    ${page.paperOnly?'':`<p>${e(page.summary)}</p>`}
+    ${map?plate:''}
+    ${page.changes.length?`<h3>Look for</h3><ul>${page.changes.map(row=>`<li>${e(row)}</li>`).join('')}</ul>`:''}
+    ${page.paperOnly?'':`<h3>How we know</h3><p>${e(page.evidence)}</p>`}
+    ${page.period?`<p>Individual sites use historical evidence. Ordinary buildings illustrate local forms and density. A roof changing between dates does not by itself mean a building was demolished.</p>${brief(page.id)}`:''}
+    ${page.id==='modern'?link('/survey/jerusalem/map.md','Data sources and methods'):''}
+    ${!map?plate:''}
+    ${highlights?`<h3>Explore this date</h3>${highlights}<br><button class="j-link" data-action="places">${glyph('search',16)} All ${page.stops.length} places</button>`:''}`
+}
+
+export function lightPanel(seconds:number,camera:Navigator){
+  return `<label for="j-sun">Sun position <output id="j-hour"></output></label>
+    <input id="j-sun" type="range" aria-label="Lighting time" min="300" max="1140" step="1" value="${Math.round(seconds%86400/60)}">
+    <p>All dates share the same December sunlight so shadows are comparable. Hours use the modern Jerusalem winter clock.</p>
+    <h3>Camera</h3>
+    <label for="j-pitch">Tilt <output id="j-degrees"></output></label>
+    <input id="j-pitch" type="range" aria-label="Camera tilt" min="3" max="90" value="${Math.round(camera.current.pitch*180/Math.PI)}">
+    <label for="j-yaw">Bearing <output id="j-bearing"></output></label>
+    <input id="j-yaw" type="range" aria-label="Compass bearing" min="-180" max="180" value="0">
+    <p><button data-action="plan" class="j-link">${glyph('sheet',17)} Top-down view</button></p>
+    <p><button data-action="copy" class="j-link">${glyph('link',17)} Copy a link to this view</button></p>`
+}
+
+export const usage=`<div class="j-keys">
+    <kbd>Drag</kbd><span>Move across the city</span>
+    <kbd>Scroll</kbd><span>Zoom in or out</span>
+    <kbd>Shift + drag</kbd><span>Orbit and tilt</span>
+    <kbd>W A S D</kbd><span>Move the camera</span>
+    <kbd>Q / E</kbd><span>Turn left or right</span>
+    <kbd>[　]</kbd><span>Move between dates</span>
+    <kbd>C</kbd><span>Compare two dates</span>
+    <kbd>H</kbd><span>Show or hide controls</span>
+    <kbd>Esc</kbd><span>Close panel or exit comparison</span>
+  </div>
+  <p>Drag the timeline to visit a dated reconstruction. The stops are evenly spaced for navigation. The years between them have no separate model.</p>
+  <p>In Compare, select either date at the top, then change it on the timeline. Drag the divider across a street. Both sides share one camera.</p>
+  <p>On touchscreens, drag to pan and pinch to zoom. Use the sun button for tilt and bearing.</p>
+  <h3>About the map</h3>
+  <p>The globe uses modern satellite imagery. Historical reconstructions focus on Jerusalem, especially the Old City. Outside the reconstructed area the landscape is illustrative. The cloud motion is animated.</p>
+  <p>Distances are in metres at the centre of the view. Surface relief derives from a modern elevation grid. Local platforms and foundations are modeled.</p>
+  <h3>Sources and licences</h3>
+  <p>${link('/globe/credits.txt','NASA Earth Observatory and global sources')}</p>
+  <p>Contains modified Copernicus Sentinel data 2026<br>${link('/survey/jerusalem/imagery/manifest.json','Satellite mosaic')}</p>
+  <p>${link('/survey/jerusalem/dem.md','Copernicus DEM notices and data')}</p>
+  <p>${link('https://www.openstreetmap.org/copyright','© OpenStreetMap contributors')}<br>
+    ${link('/survey/jerusalem/map.md','Adapted map and ODbL terms')}<br>
+    ${link('/survey/jerusalem/map.bin','Download adapted database')}</p>
+  <p>Height estimates © European Union, JRC (GHS-OBAT R2024A) / Overture Maps<br>
+    ${link('https://data.jrc.ec.europa.eu/dataset/f41a22f1-5741-4c41-86eb-6384654f6927','Height model')}</p>
+  <p>The 1865 and 1945 sheets are public domain. Open History at either date for registration errors, authors and source scans.</p>`

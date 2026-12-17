@@ -63,12 +63,12 @@ export class Navigator {
     })
     canvas.addEventListener('pointerup',e=>{
       this.points.delete(e.pointerId)
-      if(this.down&&!this.twist)this.onPick(e.clientX,e.clientY)
+      if(this.down&&!this.twist&&e.button===0)this.onPick(e.clientX,e.clientY)
       this.down=undefined
     })
     canvas.addEventListener('lostpointercapture',e=>{this.points.delete(e.pointerId)})
     addEventListener('keydown',e=>{
-      if(e.altKey||e.metaKey||e.ctrlKey||(e.target instanceof HTMLInputElement))return
+      if(e.altKey||e.metaKey||e.ctrlKey||e.defaultPrevented||e.target instanceof HTMLInputElement||e.target instanceof HTMLSelectElement||e.target instanceof HTMLTextAreaElement||e.target instanceof HTMLElement&&e.target.getAttribute('role')==='slider')return
       if(['w','a','s','d','q','e','arrowleft','arrowright','arrowup','arrowdown'].includes(e.key.toLowerCase())){
         e.preventDefault()
         this.keys.add(e.key.toLowerCase())

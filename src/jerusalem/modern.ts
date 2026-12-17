@@ -15,11 +15,26 @@ import kidron from './districts/kidron.ts'
 
 export const modern:District[]=[dome,jaffa,sepulchre,souk,hurva,james,damascus,zion,kidron]
 export type Destination=Stop&{id:string,name:string,owner:string,area:string,note:string,he?:string,ar?:string}
+const framing:Record<string,Partial<Stop>>={
+  'dome-of-the-rock':{range:141,lift:17,pitch:.47},
+  'al-qibli':{range:155,lift:9,pitch:.55},
+  'mamilla-avenue':{range:39,lift:3,pitch:.42},
+  'jaffa-gate':{range:43,lift:6,pitch:.39},
+  'damascus-gate':{range:71,lift:8,pitch:.38},
+  'dormition-tower':{range:94,lift:23,pitch:.38},
+  'dormition-abbey':{range:111,lift:14,pitch:.46},
+  'hurva-synagogue':{range:64,lift:13,pitch:.58},
+  'gethsemane':{range:69,lift:2},
+  'cardo':{range:32,lift:1.4},
+  'st-james':{range:84,lift:9,pitch:.62},
+  'suq-al-qattanin':{range:115,lift:6,pitch:.68},
+  'holy-sepulchre':{range:132,lift:14,pitch:.48}
+}
 export function stops(sites:Anchor[]):Destination[]{
   const points:Destination[]=sites.map(a=>({
     id:a.id,name:a.name.split(' · ')[0],owner:a.district.id,area:a.district.name,note:a.note,
     x:a.x,z:a.z,range:a.range,yaw:a.yaw,
-    lift:a.id==='dome-of-the-rock'?17:Math.min(12,a.range*.14),pitch:a.id==='dome-of-the-rock'?.46:.53,
+    lift:Math.min(13,a.range*.14),pitch:.53,...framing[a.id],
   }))
   for(const place of places){
     const [x,,z]=project(place.lon,place.lat)

@@ -8,7 +8,10 @@ import {loadElevation} from './elevation'
 import {Navigator} from './navigator'
 import {makeTerrain,terrainGround} from './terrain'
 import {makeRenderer} from './renderer'
-import {showHud} from './hud'
+import {createReader} from './reader'
+import {catalogue} from './story'
+import {configure} from './viewlink'
+import {viewer} from './viewer'
 
 export async function startJerusalem(params:URLSearchParams){
   const [engine,raw,map]=await Promise.all([connect(),loadElevation(),fetch('/survey/jerusalem/map.bin').then(r=>r.arrayBuffer())])
@@ -21,14 +24,15 @@ export async function startJerusalem(params:URLSearchParams){
   const plan=decodePlan(map)
   const renderer=await makeRenderer(engine,rings,modernCover(plan))
   const urban=createUrban(engine.device,map,rings,sites,ground)
-  const clock={time:15*86400+10*3600+36*60,rate:1,paused:false,elapsed:0}
-  const game={camera,engine,renderer,clock,ground,urban,plan,sites,points,fps:0,frames:0}
+  const clock={elapsed:0}
+  const list=catalogue(points,[])
+  const reader=createReader(renderer,camera,list,{layer:renderer.today,ground,plan,...urban},
+    async entry=>{throw Error('Missing snapshot for '+entry.year)})
+  const {r,stop}=configure(params,camera,reader)
+  if(!await reader.open(r))throw Error(reader.state.error||'Unable to open Jerusalem')
+  const hud=viewer(camera,reader,stop)
+  const game={camera,engine,renderer,clock,ground,urban,plan,sites,points,fps:0,frames:0,reader,hud}
   if(import.meta.env.DEV)Object.assign(window,{jerusalem:game})
-  const place=params.get('place')
-  const stop=points.find(s=>s.id===place||s.owner===place)
-  if(params.has('tour'))camera.tour(stop??points[0])
-  else if(!params.has('orbit'))camera.jump(stop??{x:136,z:-77,range:1330,yaw:-.41,pitch:.78,lift:13})
-  const hud=showHud(camera,clock,points)
   addEventListener('resize',()=>engine.resize())
   document.querySelector('#boot')?.remove()
   let then=performance.now(),mark=then,frames=0
@@ -36,12 +40,10 @@ export async function startJerusalem(params:URLSearchParams){
     const dt=Math.max(0,Math.min((now-then)/1000,.085));then=now
     if(now-mark>400){game.fps=1000*frames/(now-mark);frames=0;mark=now}
     frames++;game.frames++
-    if(!clock.paused)clock.time=(clock.time+dt*clock.rate)%(86400*31)
     clock.elapsed+=dt
     const v=camera.tick(dt)
-    urban.update(v,clock.elapsed)
-    renderer.render(v,clock.elapsed,clock.time,urban.draw)
-    hud.update(v)
+    reader.render(v,clock.elapsed)
+    hud.update(v,dt)
     requestAnimationFrame(frame)
   }
   frame(then)

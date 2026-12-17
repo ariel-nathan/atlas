@@ -11,7 +11,7 @@ export function levelLayout(device:GPUDevice){
     {binding:1,visibility,texture:{}},{binding:2,visibility,texture:{}}
   ]})
 }
-export function geography(device:GPUDevice,layout:GPUBindGroupLayout,year:number,rings:ReturnType<typeof makeTerrain>,field?:Mask){
+export function geography(device:GPUDevice,layout:GPUBindGroupLayout,year:number,rings:ReturnType<typeof makeTerrain>,upload:(bitmap:ImageBitmap,name:string)=>GPUTexture,field?:Mask){
   const surface:Surface[]=rings.map(({inner,outer,vertices,indices})=>({inner,outer,data:new Batch(device,{vertices,indices},'Jerusalem '+year+' · terrain '+outer)}))
   const info=device.createBuffer({size:32,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST})
   const data=new Float32Array([year,0,0,0,0,0,1,1])
@@ -25,17 +25,18 @@ export function geography(device:GPUDevice,layout:GPUBindGroupLayout,year:number
   const group=()=>device.createBindGroup({layout,entries:[
     {binding:0,resource:{buffer:info}},{binding:1,resource:cover.createView()},{binding:2,resource:atlas.createView()}
   ]})
-  let bind=group(),record:Extent|undefined
-  async function archive(){
+  let bind=group(),record:Extent|undefined,loading:Promise<Extent>|undefined
+  function archive(){
+    return loading??=load().catch(error=>{loading=undefined;throw error})
+  }
+  async function load(){
     if(record)return record
     if(year!==1865&&year!==1945)throw Error('No survey plate is available for this date')
     const url='/survey/jerusalem/archive/'+year
     const [metadata,image]=await Promise.all([fetch(url+'.json').then(r=>r.json() as Promise<Extent>),
       fetch(url+'.jpg').then(r=>r.blob()).then(b=>createImageBitmap(b,{colorSpaceConversion:'none'}))])
     const old=atlas
-    atlas=texture(image.width,image.height)
-    device.queue.copyExternalImageToTexture({source:image},{texture:atlas},[image.width,image.height])
-    image.close()
+    atlas=upload(image,'Survey '+year)
     old.destroy()
     const {west,east,north,south}=metadata
     data.set([west,north,1/(east-west),1/(south-north)],4)

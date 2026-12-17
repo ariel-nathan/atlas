@@ -78,7 +78,7 @@ export async function makeRenderer(engine:Engine,rings:ReturnType<typeof makeTer
     pipe('Block shadows','footprintDepth',[packed],undefined)
   ])
   const survey=await pipe('Geographic surface','land',[earth],'landscape',tiles.layout)
-  const layer=(year:number,land:ReturnType<typeof makeTerrain>,field?:Mask)=>geography(device,geoLayout,year,land,field)
+  const layer=(year:number,land:ReturnType<typeof makeTerrain>,field?:Mask)=>geography(device,geoLayout,year,land,tiles.upload,field)
   const today=layer(2026,rings,mask)
   const colorPass={solid:city,road:roads,model,block,pavement}
   const depthPass={solid:depth,road:depth,model:modelDepth,block:blocksDepth,pavement:blocksDepth}

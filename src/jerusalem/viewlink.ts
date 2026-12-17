@@ -1,0 +1,74 @@
+import type {Navigator,Stop} from './navigator'
+import {clamp} from '../math'
+import type {Reader} from './reader'
+import {project,unproject} from './projection'
+import {match,primary,readQuery,title,writeQuery,type Entry} from './story'
+import type {Destination} from './modern'
+
+export const overview:Stop={x:93,z:-24,range:1560,yaw:-.43,pitch:.82,lift:12}
+export const mapView:Stop={x:48,z:-18,range:1800,yaw:0,pitch:1.565,lift:0}
+export function fit(stop:Stop){
+  const width=innerWidth/Math.max(1,innerHeight)
+  return {...stop,range:stop.range*Math.max(1,Math.min(2.4,1.1/width))}
+}
+export function findStop(id:string|null,current:Entry,list:Entry[]):Destination|undefined{
+  if(!id)return
+  const all=[current,list.at(-1)!,...list]
+  for(const entry of all){
+    const point=entry.stops.find(s=>s.id===id||s.owner===id)
+    if(point)return point
+  }
+}
+function savedView(value:string|null){
+  if(!value)return
+  const vector=value.split(',').map(Number)
+  if(vector.length!==6||!vector.every(Number.isFinite))return
+  const [lon,lat,range,yaw,pitch,lift]=vector
+  if(Math.abs(lon-35.231)>.11||Math.abs(lat-31.777)>.08)return
+  const [x,,z]=project(lon,lat)
+  if(Math.max(Math.abs(x),Math.abs(z))>7801)return
+  return {x,z,range:clamp(range,2.4,28e6),yaw:yaw%(Math.PI*2),pitch:clamp(pitch,.045,1.565),lift:clamp(lift,0,80)}
+}
+export function configure(params:URLSearchParams,camera:Navigator,reader:Reader){
+  const r=readQuery(params,reader.list)
+  const focus=match(reader.list,primary(r))
+  const stop=findStop(params.get('place'),focus,reader.list)
+  const saved=savedView(params.get('view'))
+  const paper=r.left.map||r.right?.map
+  let selected=fit(stop??(paper?mapView:overview))
+  if(paper&&stop)selected={...selected,range:Math.max(310,selected.range*2),yaw:0,pitch:1.565,lift:0}
+  if(params.has('tour'))camera.tour(fit(stop??focus.stops[0]??mapView))
+  else if(saved)camera.jump(saved)
+  else if(!params.has('orbit'))camera.jump(selected)
+  if(camera.current.range>12500&&params.has('at')){
+    const [lon,lat]=params.get('at')!.split(',').map(Number)
+    if(Number.isFinite(lon)&&Number.isFinite(lat)){
+      camera.lon=clamp(lon,-180,180);camera.lat=clamp(lat,-85,85)
+    }
+  }
+  const position=Number(params.get('split'))
+  if(position>0)reader.state.split=clamp(position,.05,.95)
+  const sun=Number(params.get('sun'))
+  if(sun>=300&&sun<=1140)reader.state.seconds=15*86400+sun*60
+  return {r,stop}
+}
+
+export function linkTo(camera:Navigator,reader:Reader,place?:Destination,pose=true){
+  const {state}=reader
+  const q=writeQuery(state.selected)
+  if(place)q.set('place',place.id)
+  if(pose){
+    const {x,z,yaw,pitch,range,lift}=camera.current
+    const {lon,lat}=unproject(x,0,z)
+    q.set('view',[lon.toFixed(7),lat.toFixed(7),range.toFixed(2),yaw.toFixed(5),pitch.toFixed(5),lift.toFixed(2)].join(','))
+    if(range>12500)q.set('at',camera.lon.toFixed(6)+','+camera.lat.toFixed(6))
+  }
+  if(state.selected.right&&state.split!==.5)q.set('split',state.split.toFixed(3))
+  if(state.seconds%86400!==38160)q.set('sun',String(Math.round(state.seconds%86400/60)))
+  const href=new URL(location.href)
+  href.search=q.toString()
+  return href
+}
+export function caption(r:Reader['state']['selected']){
+  return 'Atlas · Jerusalem · '+title(r.left)+(r.right?' / '+title(r.right):'')
+}

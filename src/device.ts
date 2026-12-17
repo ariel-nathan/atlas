@@ -28,7 +28,7 @@ export function fail(error:unknown){
   document.getElementById('boot')?.remove()
   const box=document.createElement('div')
   box.style.cssText='position:fixed;inset:0;z-index:999;background:#08121c;display:grid;place-content:center;text-align:center;padding:4em;line-height:1.65'
-  box.innerHTML='<div style="color:#efd194;letter-spacing:5px">ATLAS</div><h2>Unable to start the simulation</h2><p style="max-width:480px"></p><button style="padding:12px;cursor:pointer" onclick="location.reload()">Try again</button>'
+  box.innerHTML='<div style="color:#efd194;letter-spacing:5px">ATLAS</div><h2>Unable to open Atlas</h2><p style="max-width:480px"></p><button style="padding:12px;cursor:pointer" onclick="location.reload()">Try again</button>'
   box.querySelector('p')!.textContent=String(error)
   document.body.append(box)
 }

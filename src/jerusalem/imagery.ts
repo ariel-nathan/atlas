@@ -33,22 +33,7 @@ export async function imagery(device:GPUDevice){
     const bitmap=await createImageBitmap(await images[i],{colorSpaceConversion:'none'})
     const {width,height}=item
     if(width!==bitmap.width||height!==bitmap.height)throw Error('Geographic extent mismatch for '+item.file)
-    const levels=Math.floor(Math.log2(Math.max(width,height)))+1
-    const tex=device.createTexture({label:item.file,size:[width,height],format,mipLevelCount:levels,
-      usage:GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.COPY_DST|GPUTextureUsage.RENDER_ATTACHMENT})
-    try{device.queue.copyExternalImageToTexture({source:bitmap},{texture:tex},[width,height])}
-    finally{bitmap.close()}
-    const cmd=device.createCommandEncoder()
-    for(let j=1;j<levels;j++){
-      const group=device.createBindGroup({layout:op.getBindGroupLayout(0),entries:[
-        {binding:0,resource:tex.createView({baseMipLevel:j-1,mipLevelCount:1})},
-        {binding:1,resource:sampler},
-      ]})
-      const pass=cmd.beginRenderPass({colorAttachments:[{
-        view:tex.createView({baseMipLevel:j,mipLevelCount:1}),loadOp:'clear',storeOp:'store',clearValue:[0,0,0,1]}]})
-      pass.setPipeline(op);pass.setBindGroup(0,group);pass.draw(3);pass.end()
-    }
-    device.queue.submit([cmd.finish()])
+    const tex=uploadImage(device,op,sampler,bitmap,item.file)
     views.push(tex.createView())
   }
   const stage=GPUShaderStage.FRAGMENT
@@ -60,5 +45,26 @@ export async function imagery(device:GPUDevice){
   const group=device.createBindGroup({layout,entries:[
     {binding:0,resource:{buffer:atlas}},{binding:1,resource:sampler},...views.map((resource,i)=>({binding:2+i,resource}))
   ]})
-  return {group,layout}
+  return {group,layout,upload:(bitmap:ImageBitmap,name:string)=>uploadImage(device,op,sampler,bitmap,name)}
+}
+
+function uploadImage(device:GPUDevice,op:GPURenderPipeline,sampler:GPUSampler,bitmap:ImageBitmap,name:string){
+  const {width,height}=bitmap
+  const levels=Math.floor(Math.log2(Math.max(width,height)))+1
+  const tex=device.createTexture({label:name,size:[width,height],format:'rgba8unorm',mipLevelCount:levels,
+    usage:GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.COPY_DST|GPUTextureUsage.RENDER_ATTACHMENT})
+  try{device.queue.copyExternalImageToTexture({source:bitmap},{texture:tex},[width,height])}
+  finally{bitmap.close()}
+  const cmd=device.createCommandEncoder()
+  for(let j=1;j<levels;j++){
+    const group=device.createBindGroup({layout:op.getBindGroupLayout(0),entries:[
+      {binding:0,resource:tex.createView({baseMipLevel:j-1,mipLevelCount:1})},
+      {binding:1,resource:sampler},
+    ]})
+    const pass=cmd.beginRenderPass({colorAttachments:[{
+      view:tex.createView({baseMipLevel:j,mipLevelCount:1}),loadOp:'clear',storeOp:'store',clearValue:[0,0,0,1]}]})
+    pass.setPipeline(op);pass.setBindGroup(0,group);pass.draw(3);pass.end()
+  }
+  device.queue.submit([cmd.finish()])
+  return tex
 }
