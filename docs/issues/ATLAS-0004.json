@@ -1,0 +1,25 @@
+{
+  "id": "ATLAS-0004",
+  "owner": "hurva",
+  "branch": "history/jerusalem-hurva",
+  "brief": "docs/research/jerusalem-hurva.md",
+  "place": "Jerusalem · Jewish Quarter · Hurva and the Cardo",
+  "period": "Present-day reconstruction, December 2026",
+  "from": "2026-12-01",
+  "until": "2027-01-01",
+  "bounds": [
+    [
+      35.23065,
+      31.7737,
+      35.2348,
+      31.77705
+    ]
+  ],
+  "focus": "The reconstructed Hurva Synagogue, its drum, dome and courtyard, and the nearby public Cardo.",
+  "criteria": [
+    "Use an exclusive WGS 84 anchor inside the assigned box. This is an editing boundary, not a political or neighborhood boundary.",
+    "Research published civilian sources before implementation. Distinguish contemporary evidence, historical context, inferences and illustrative simulation. Date every underlying dataset.",
+    "Deliver the detailed stylized landmark, test, complete brief with source locators and attribution, issue JSON, and proposed PR body on the designated branch.",
+    "Verify dimensions, orientation, material choices, pedestrian scale, surrounding culture and plausible civilian routines. No real personal information or security infrastructure."
+  ]
+}
