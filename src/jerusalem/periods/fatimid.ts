@@ -1,6 +1,6 @@
 import type {Landmark,Point} from '../types.ts'
 import type {Period} from '../period.ts'
-import {absalom,angle,ascent,azimuth,bethany,bethesda,cross,hall,john,kathisma,margin,market,
+import {absalom,angle,ascent,azimuth,bethany,bethesda,cross,crossYaw,hall,john,kathisma,margin,market,
   mary,mercy,north,northYaw,portal,rock,rotunda,shopYaw,sion,west,westYaw,zechariah} from './fatimid/controls.ts'
 import {gateOfMercy,portalHall,terrace} from './fatimid/courts.ts'
 import {prayerHall,shrines} from './fatimid/sanctuary.ts'
@@ -73,7 +73,7 @@ const period:Period={
       'The earlier church was circular, with its center open to the sky. The amount of standing masonry before the Latin rebuilding is unknown.'),
     site('bethany','Lazarus shrine at Bethany',bethany,.081,19,73,-.61,lazarium,
       'Excavators found a 27 by 16 metre church east of the court and tomb. The roof was rebuilt in the Latin period. How much survived here in 1055 is unclear.'),
-    site('cross','Monastery of the Cross',cross,.083,24,92,-.62,monastery,
+    site('cross','Monastery of the Cross',cross,crossYaw,24,92,-.62,monastery,
       'A manuscript copied here dates to 1055. The Georgian church may have been almost finished. The arrangement of the small domes follows later evidence.'),
     site('mamilla','Mamilla reservoir',[-982,-110],0,33,158,.36,westernReservoir,
       'The later masonry widens toward the eastern end. Runoff collected here above the western city pool. The water level and surviving courses in 1055 are unknown.'),
