@@ -487,6 +487,376 @@ function terrace(m: MeshBuilder) {
   for (const f of flights) courtStair(m,f)
 }
 
+// Smaller court monuments share the shrine's local frame. Roof profiles and
+// carving are schematic. Keep each support distinct at pedestrian height.
+function smallPost(m: MeshBuilder, x: number, z: number, h: number, r: number, color = IVORY) {
+  m.push(x,0,z)
+  const foot = Math.min(h*.11,1.6*r)
+  band(m,6,1.34*r,0,r,foot,MARBLE)
+  band(m,6,r,foot,.88*r,h-foot,color)
+  band(m,6,.88*r,h-foot,1.43*r,h,MARBLE)
+  m.pop()
+}
+
+function cap(m: MeshBuilder, r: number, base: number, rise: number, stone = false) {
+  const shades = stone ? [SAND,0xcbb89a,0xd3c3a8,0xe2d6c2] : [0x666e75,0x77818a,0x89959c,0x98a3aa]
+  for (let i = 0; i < 4; i++) {
+    const a = i*PI/8, b = (i+1)*PI/8
+    band(m,16,r*cos(a),base+rise*sin(a),i === 3 ? 0 : r*cos(b),base+rise*sin(b),shades[i])
+  }
+}
+
+function smallFinial(m: MeshBuilder, y: number, scale: number) {
+  const s = scale
+  m.cylinder(0,y+.2*s,0,.03*s,.06*s,.51*s,6,BRONZE)
+  m.sphere(0,y+.18*s,0,.11*s,.13*s,.11*s,GOLD,5)
+  for (let i = -5; i < 5; i++) {
+    function point(k: number, inner: boolean): V3 {
+      if (Math.abs(k) === 5) return [Math.sign(k)*s*.103,y+.683*s,0]
+      const a = k*(inner ? 2.01 : 2.38)/5, r = (inner ? .114 : .15)*s
+      return [r*sin(a),y+s*(inner ? .634 : .574)-r*cos(a),0]
+    }
+    const a = point(i,false), b = point(i+1,false), c = point(i+1,true), d = point(i,true)
+    m.quad(a,b,c,d,GOLD).quad(d,c,b,a,GOLD)
+  }
+}
+
+// Standing on an open ring of columns, with a pierced arcade and a low
+// stone base. The floor markers face the southern side of each pavilion.
+function pavilion(m: MeshBuilder, n: number, r: number, h: number, lowWall: number, stone: boolean) {
+  const half = PI/n, face = r*cos(half), side = 2*r*sin(half), top = h+.87*side
+  m.cylinder(0,.065,0,r+.21,r+.27,.13,n,SAND,-half)
+  m.cylinder(0,.154,0,r+.16,r+.17,.06,n,MARBLE,-half)
+  m.push(0,.184,0)
+  m.box(0,.015,.27,.81,.03,.87,0x975246)
+  m.cylinder(0,.017,.71,.405,.405,.035,12,0xa76251)
+  for (let i = 0; i < n; i++) {
+    m.push(0,0,0,i*2*half)
+    smallPost(m,-side/2,face,h,.108,i%3 ? IVORY : 0xc3bdb3)
+    if (lowWall && (i === 0 || i === 1 || i === n-1)) {
+      m.box(0,lowWall/2,face,side,lowWall,.17,SAND)
+      m.box(0,lowWall-.03,face,side,.06,.21,IVORY)
+    }
+    m.push(0,0,face)
+    arcade(m,side,h,side*.72,top,.25,0xd1bfa4,IVORY)
+    m.pop().push(0,0,0,-half)
+    panel(m,0,h,r+.125*cos(half),.25*sin(half),top-h,SAND)
+    m.pop().pop()
+  }
+  m.cylinder(0,top+.074,0,r+.18,r+.14,.17,n,IVORY,-half)
+  m.cylinder(0,top+.24,0,face+.07,face+.14,.19,16,SAND)
+  const rise = r*(stone ? .64 : .77)
+  cap(m,face+.06,top+.335,rise,stone)
+  smallFinial(m,top+.335+rise,.8)
+  m.pop()
+}
+
+function ascension(m: MeshBuilder) {
+  const r = 3.59, half = PI/8, face = 3.26*cos(half)
+  m.cylinder(0,.16,0,r+.08,r+.15,.32,8,MARBLE,-half)
+  m.cylinder(0,2.28,0,3.26,3.26,3.92,8,0xd6d0c7,-half)
+  for (let i = 0; i < 8; i++) {
+    m.push(0,0,0,i*PI/4).push(0,0,face)
+    // Four shafts per side except for the two on the south.
+    for (const k of [-1,1]) {
+      m.push(0,.32,0)
+      smallPost(m,k*1.09,.14,2.41,.095,MARBLE)
+      if (i) smallPost(m,k*.83,.14,2.41,.092)
+      m.pop()
+      m.box(k*.96,2.79,.15,.58,.14,.41,IVORY)
+    }
+    const span = 2*r*sin(half)
+    m.push(0,0,.135)
+    arcade(m,span,2.86,1.21,4.21,.27,0xd2c6b2,IVORY)
+    m.pop()
+    if (i === 4) {
+      panel(m,0,.32,.025,1.43,2.46,0x243736)
+      for (const k of [-1,1]) {
+        panel(m,.346*k,.34,.041,.66,2.29,0x305e52)
+        for (const y of [.56,1.58]) panel(m,k*.346,y,.056,.52,.86,0x224639)
+      }
+      m.box(0,.09,.32,1.87,.18,.65,SAND)
+    } else {
+      panel(m,0,.47,.018,1.37,2.05,IVORY)
+      for (const y of [.78,2.33]) panel(m,0,y,.027,1.35,.045,0xa49789)
+    }
+    m.pop().push(0,0,0,-half)
+    panel(m,0,2.86,r,.23,1.35,MARBLE)
+    m.pop().pop()
+  }
+  m.cylinder(0,4.32,0,r+.15,r,.21,8,IVORY,-half)
+  m.cylinder(0,4.55,0,3.28,3.34,.25,16,SAND)
+  cap(m,3.25,4.675,2.94)
+  // A tiny open lantern forms a second crown in place of a single spire.
+  m.cylinder(0,7.63,0,.76,.84,.25,12,MARBLE)
+  m.push(0,7.755,0)
+  for (let i = 0; i < 6; i++) {
+    m.push(0,0,0,i*PI/3)
+    smallPost(m,0,.53,.74,.076)
+    m.pop()
+  }
+  m.cylinder(0,.81,0,.76,.72,.15,12,IVORY)
+  cap(m,.737,.885,.80,true)
+  m.pop()
+}
+
+function khalili(m: MeshBuilder) {
+  const w = 8.47, d = 10.31
+  m.material = 14
+  m.box(0,2.33,0,w,4.66,d,0xc7b194)
+  m.box(0,.22,0,w+.26,.44,d+.26,OCHRE)
+  m.box(0,4.58,0,w+.24,.17,d+.23,MARBLE)
+  m.box(0,4.78,0,w+.012,.24,d+.012,SAND)
+  m.material = 0
+  for (let i = 0; i < 4; i++) {
+    const width = i%2 ? d : w
+    m.push(0,0,0,i*PI/2).push(0,0,(i%2 ? w : d)/2)
+    for (const k of [-1,1]) {
+      const x = k*width*.275
+      m.box(x,2.01,.03,1.4,1.98,.16,MARBLE)
+      panel(m,x,1.18,.12,1.1,1.69,INK)
+      for (let j = -2; j <= 2; j++) panel(m,x+j*.218,1.18,.16,.058,1.69,0x548565)
+      for (const y of [1.41,1.99,2.57]) panel(m,x,y,.17,1.11,.066,0x669571)
+      m.box(x,1.04,.17,1.56,.16,.33,IVORY)
+      m.box(k*(width/2-.27),2.52,.05,.38,3.95,.13,0xd0bd9f)
+    }
+    if (i === 1) {
+      m.box(0,1.34,.1,1.78,2.68,.25,MARBLE)
+      panel(m,0,0,.24,1.37,2.44,0x295045)
+      for (let j = -3; j <= 3; j++) panel(m,j*.175,.11,.264,.127,2.19,0x38624b)
+      m.box(0,3.16,.09,1.6,.68,.21,SAND)
+      panel(m,0,2.91,.21,1.36,.5,IVORY)
+    }
+    m.pop().pop()
+  }
+  m.cylinder(0,4.998,0,3.73,3.87,.20,16,MARBLE)
+  cap(m,3.71,5.098,1.72,true)
+  smallFinial(m,6.818,1)
+}
+
+function yusuf(m: MeshBuilder) {
+  // Two freestanding columns in the north and a full wall to the south.
+  m.box(0,.082,0,2.79,.164,2.86,MARBLE)
+  m.box(0,1.854,1.158,2.73,3.4,.46,LIMESTONE)
+  for (const k of [-1,1]) {
+    m.push(0,0,0,k*PI/2).push(0,0,1.14)
+    arcade(m,2.32,2.29,1.12,3.55,.42,LIMESTONE,IVORY)
+    m.pop().pop()
+    smallPost(m,k*1.14,-1.16,2.29,.159)
+    m.box(k*1.14,2.225,-1.16,.46,.13,.46,IVORY)
+    m.box(k*1.218,2.92,-1.23,.29,1.26,.31,LIMESTONE)
+    // The two inscription panels remain blank.
+    m.push(0,0,1.158+k*.235,k > 0 ? 0 : PI)
+    m.box(0,1.91,.057,1.60,.91,.15,OCHRE)
+    panel(m,0,1.55,.15,1.39,.72,MARBLE)
+    m.pop()
+  }
+  m.push(0,0,-1.16,PI)
+  arcade(m,2.28,2.29,1.12,3.55,.42,LIMESTONE,IVORY)
+  m.pop()
+  m.box(0,3.637,0,2.9,.18,2.96,MARBLE)
+  m.cylinder(0,3.825,0,1.42,1.47,.21,16,SAND)
+  cap(m,1.4,3.93,1.05,true)
+  smallFinial(m,4.98,1.41)
+}
+
+// Four horseshoe openings under the square roof. Above them the drum
+// narrows to six tiny trefoils, each carried on a separate marble shaft.
+function pulpitTier(m: MeshBuilder, n: 4 | 6, r: number, h: number, rise: number) {
+  const w = r*sin(PI/n), z = r*cos(PI/n)
+  const d = n === 4 ? .109 : .073
+  const outline = n === 4
+    ? [[-.72,0],[-.91,.32],[-.79,.6],[-.43,.77],[0,.84],[.43,.77],[.79,.6],[.91,.32],[.72,0]]
+    : [[-.77,0],[-.85,.33],[-.63,.51],[-.42,.45],[-.41,.7],[0,.88],
+       [.41,.7],[.42,.45],[.63,.51],[.85,.33],[.77,0]]
+  const frame = n === 4
+    ? [[-1,0],[-1,.34],[-1,1],[-.52,1],[0,1],[.52,1],[1,1],[1,.34],[1,0]]
+    : [[-1,0],[-1,.33],[-1,.67],[-1,1],[-.41,1],[0,1],[.41,1],[1,1],[1,.67],[1,.33],[1,0]]
+  for (let i = 0; i < n; i++) {
+    m.push(0,0,0,i*2*PI/n)
+    smallPost(m,-w,z,h,d)
+    m.box(-w,h*.963,z,2.7*d,h*.09,2.7*d,IVORY)
+    for (let j = 1; j < outline.length; j++) {
+      const [x,y] = outline[j-1], [u,v] = outline[j]
+      const a: V3 = [w*x,h+rise*y,z+d], b: V3 = [w*u,h+rise*v,z+d]
+      const c: V3 = [w*x,a[1],z-d], e: V3 = [w*u,b[1],z-d]
+      // Fit each voussoir to the frame, including the recurved edges.
+      const rim = (k: number, dz: number): V3 => [w*frame[k][0],h+rise*frame[k][1],z+dz]
+      m.quad(a,b,rim(j,d),rim(j-1,d),j%2 ? MARBLE : IVORY)
+      m.quad(e,c,rim(j-1,-d),rim(j,-d),SAND)
+      m.quad(c,e,b,a,OCHRE)
+    }
+    m.push(0,0,0,-PI/n)
+    panel(m,0,h,r+d*cos(PI/n),2*d*sin(PI/n),rise,LIMESTONE)
+    m.pop().pop()
+  }
+}
+
+function minbar(m: MeshBuilder) {
+  const south = flights[1]
+  m.push(south.x,0,south.z,south.yaw).push(-8.12,0,-1.26)
+  m.box(0,.96,0,1.84,1.92,1.86,0xd1c3ad)
+  m.box(0,2.01,0,1.96,.18,1.95,IVORY)
+  for (let j = 0; j < 9; j++) {
+    const h = 2.10*(j+1)/9
+    m.box(0,h/2,-3.25+(j+.5)*.26,1.42,h,.261,j%3 ? MARBLE : IVORY)
+  }
+  for (const k of [-1,1]) {
+    const x = k*.73
+    m.push(x,0,-3.43)
+    smallPost(m,0,0,2.18,.144)
+    m.box(0,2.14,0,.39,.17,.39,IVORY)
+    m.pop()
+    m.push(0,0,0,k*PI/2)
+    const a: V3 = [k*.9,0,.81], b: V3 = [k*3.33,0,.81], c: V3 = [k*.9,2.31,.81]
+    if (k > 0) m.tri(a,b,c,MARBLE)
+    else m.tri(b,a,c,MARBLE)
+    m.beam([k*3.31,.19,.755],[k*.87,2.43,.755],.17,IVORY,.18)
+    m.beam([k*2.79,.16,.82],[k*1.1,1.76,.82],.065,OCHRE)
+    m.box(k*1.89,.132,.78,1.94,.14,.17,SAND)
+    diamond(m,k*1.49,.54,.833,.39,.39,IVORY)
+    diamond(m,k*1.49,.54,.839,.21,.21,0x96775f)
+    m.push(0,0,.92)
+    panel(m,0,.18,.035,.80,.93,0x998171)
+    for (const edge of [-1,1]) {
+      m.box(edge*.47,.672,.036,.13,1.01,.15,MARBLE)
+      m.beam([edge*.47,1.15,.059],[0,1.73,.059],.127,MARBLE)
+    }
+    m.tri([-.40,1.11,.035],[.40,1.11,.035],[0,1.63,.035],0x998171)
+    for (const y of [.38,1.03]) diamond(m,0,y,.047,.17,.14,IVORY)
+    m.pop().pop()
+  }
+  m.box(0,2.34,-3.43,1.98,.24,.35,IVORY)
+  m.box(0,2.64,-3.43,1.59,.37,.28,MARBLE)
+  m.cylinder(0,2.85,-3.43,.56,.56,.23,12,SAND,0,PI/2)
+  m.push(0,0,-3.589,PI)
+  panel(m,0,2.49,0,1.3,.25,IVORY)
+  diamond(m,0,3.04,.01,.24,.19,MARBLE)
+  m.pop()
+  m.push(0,2.10,0)
+  pulpitTier(m,4,1.005,1.35,.93)
+  m.box(0,2.342,0,1.81,.14,1.81,SAND)
+  m.pop().push(0,4.512,0)
+  pulpitTier(m,6,.71,.49,.48)
+  m.cylinder(0,1.032,0,.818,.807,.133,6,MARBLE,-PI/6)
+  for (let i = 0; i < 24; i++) {
+    const a = i*PI/12, b = (i+1)*PI/12
+    const r = i%2 ? .74 : .66, t = 1.4-r
+    const p = polar(r,1.09,a), q = polar(t,1.09,b)
+    const u = polar(.84*r,1.43,a), v = polar(.84*t,1.43,b)
+    m.quad(p,q,v,u,i%2 ? IVORY : LIMESTONE)
+    m.tri(u,v,[0,1.83,0],i%2 ? MARBLE : IVORY)
+  }
+  smallFinial(m,1.83,.7)
+  m.pop().pop().pop()
+}
+
+// The Dome of Grammar straddles the two terraces. Four openings and
+// projecting buttresses face the lower court. The north arches are filled.
+function lowerSchool(m: MeshBuilder) {
+  m.push(0,-RISE,0)
+  m.box(0,1.53,.97,20.94,5.06,1.28,0xa39278)
+  m.box(7.97,1.52,3.01,5.28,5.04,5.53,LIMESTONE)
+  m.box(0,3.906,2.87,21.12,.23,5.91,MARBLE)
+  const piers = [-10.15,-5.29,-1.72,1.85,5.42]
+  for (let i = 0; i < piers.length; i++) {
+    const x = piers[i]
+    m.box(x,1.39,5.52,.62,4.52,1.14,LIMESTONE)
+    m.box(x,3.59,5.52,.74,.16,1.23,MARBLE)
+    if (!i) continue
+    const width = x-piers[i-1]
+    m.push(x-width/2,0,5.34)
+    arcade(m,width,1.48,2.21,3.80,.84,LIMESTONE,MARBLE)
+    m.pop()
+  }
+  m.push(-10.09,0,2.99,-PI/2)
+  arcade(m,4.79,1.48,2.21,3.80,.78,LIMESTONE,MARBLE)
+  m.box(-2.1,1.44,0,.74,4.72,.86,LIMESTONE)
+  m.pop().pop()
+}
+
+function tripleWindows(m: MeshBuilder, blocked: boolean) {
+  for (const i of [-1,0,1]) {
+    const x = i*1.21, w = i ? .6 : .9, h = i ? .8 : 1.2, sill = i ? 1.38 : 2.25
+    m.box(x,sill+h/2,.04,w+.26,h+.26,.08,MARBLE)
+    panel(m,x,sill,.095,w,h,blocked ? 0xaf9b80 : INK)
+    panel(m,x,sill+h+.04,.102,w+.37,.11,OCHRE)
+    for (const k of [-1,0,1]) diamond(m,x+k*.3,sill+h+.09,.11,.09,.065,IVORY)
+    if (!blocked) panel(m,x,sill,.10,.063,h,VERDIGRIS)
+  }
+}
+
+// Interwoven shafts flank the nineteenth-century north portal.
+function ropePortal(m: MeshBuilder) {
+  m.box(0,1.52,.105,2.09,3.04,.22,MARBLE)
+  panel(m,0,0,.23,1.63,2.79,0x1f423b)
+  for (let i = -3; i <= 3; i++) panel(m,i*.214,.06,.244,.167,2.62,0x36574b)
+  for (const k of [-1,1]) {
+    const x = 1.31*k
+    m.box(x,.337,.32,.56,.674,.61,IVORY)
+    for (const phase of [0,PI]) {
+      function strand(i: number): V3 {
+        const a = phase+i*PI/3
+        return [x+.126*cos(a),.66+i*.205,.33+.126*sin(a)]
+      }
+      for (let i = 0; i < 12; i++) {
+        m.beam(strand(i),strand(i+1),.17,phase ? MARBLE : IVORY)
+      }
+    }
+    m.box(x,3.196,.32,.46,.26,.45,LIMESTONE)
+    m.box(x,3.354,.32,.61,.12,.56,IVORY)
+    m.box(k*.99,3.96,.19,.74,.88,.34,MARBLE)
+    diamond(m,k*.99,3.96,.37,.29,.33,OCHRE)
+    diamond(m,k*.99,3.96,.38,.21,.23,IVORY)
+  }
+  m.box(0,3.48,.29,3.27,.18,.65,LIMESTONE)
+  m.box(0,4.43,.29,3.36,.19,.68,IVORY)
+}
+
+function grammarSchool(m: MeshBuilder) {
+  m.material = 14
+  m.push(-32.3,0,66.1,.19)
+  lowerSchool(m)
+  m.box(-7.91,2.21,2.75,5.30,4.42,6.04,0xcebea4)
+  m.box(2.65,2.21,3.14,15.82,4.42,5.26,0xd6c9b2)
+  m.box(-7.91,4.48,2.75,5.49,.15,6.23,MARBLE)
+  m.box(2.72,4.48,3.14,15.85,.15,5.44,IVORY)
+  m.material = 0
+  m.push(-7.91,0,-.27,PI)
+  tripleWindows(m,true)
+  m.pop().push(-7.91,0,5.77)
+  tripleWindows(m,false)
+  m.pop().push(-10.56,0,2.75,-PI/2)
+  tripleWindows(m,false)
+  m.pop()
+  for (let i = -1; i <= 1; i++) {
+    m.push(.06+i*3.57,0,.51,PI)
+    m.push(0,0,.056)
+    arcade(m,3.57,2.22,1.98,4.33,.125,0xd2bfa4,MARBLE)
+    m.pop()
+    if (i) light(m,1.03,2.25,.57,false,true)
+    else ropePortal(m)
+    m.pop().push(.06+i*3.57,0,5.77)
+    light(m,.89,2.71,.54,false,true)
+    m.pop()
+  }
+  m.push(-7.91,0,2.73)
+  m.cylinder(0,5.032,0,2.48,2.52,.96,16,LIMESTONE)
+  for (let i = 0; i < 16; i++) {
+    m.push(0,0,0,(i+.5)*PI/8)
+    m.box(0,5.35,2.52,.23,.35,.37,IVORY)
+    m.pop()
+  }
+  m.cylinder(0,5.60,0,2.81,2.72,.18,16,MARBLE)
+  cap(m,2.64,5.69,2.41)
+  m.cylinder(0,8.30,0,.086,.19,.46,8,LIMESTONE)
+  m.sphere(0,8.55,0,.14,.16,.14,IVORY,6)
+  m.pop().push(8,0,3.14)
+  m.cylinder(0,4.64,0,2.34,2.4,.18,16,LIMESTONE)
+  cap(m,2.33,4.73,1.13,true)
+  m.pop().pop()
+}
+
 function shrine(m: MeshBuilder) {
   const material = m.material
   terrace(m)
@@ -495,6 +865,23 @@ function shrine(m: MeshBuilder) {
   octagon(m)
   drum(m)
   chain(m)
+  m.pop()
+  m.push(0,RISE,0)
+  m.push(-40.09,0,-24.22,9*DEG)
+  ascension(m)
+  m.pop().push(-24.88,0,-20.73,5*DEG)
+  pavilion(m,8,1.43,1.93,.70,false)
+  m.pop().push(-43.44,0,-82.42,21*DEG)
+  pavilion(m,8,1.77,2.31,.27,false)
+  m.pop().push(-70,0,-70,9*DEG)
+  pavilion(m,6,1.33,1.99,0,true)
+  m.pop().push(-49.76,0,-42.16,10.55*DEG)
+  khalili(m)
+  m.pop().push(-8.91,0,65.84,10.9*DEG)
+  yusuf(m)
+  m.pop()
+  minbar(m)
+  grammarSchool(m)
   m.pop()
   m.material = material
 }
@@ -989,7 +1376,7 @@ const district: District = {
     {
       id: 'dome-of-the-rock', name: 'Dome of the Rock',
       lon: 35.235297, lat: 31.778018, clear: 47, range: 116, yaw: .62,
-      note: 'Marble panels meet blue tiles below the gilded dome. The small pavilion to the east is the Dome of the Chain. The tile patterns and stair heights are approximate.',
+      note: 'The Dome of the Chain stands east of the gilded octagon. The Ascension dome to the northwest bears a tiny second dome. Tile patterns, stair heights and al-Khidr’s position are approximate.',
       build: shrine,
     },
     {
