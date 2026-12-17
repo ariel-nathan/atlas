@@ -1,0 +1,42 @@
+# Fictional households in Jerusalem, December 2026
+
+CORE-LIFE · life agent · branch `core/life` · [issue 20](https://github.com/ariel-nathan/atlas/issues/20)
+
+## Scope and evidence
+
+The scenario runs from Tuesday 1 December 2026 at local midnight through 31 December. The upper bound is 1 January 2027, exclusive. A day is 86,400 local civil seconds. The historical frame is contemporary Jerusalem. This shared system creates no geographic claim and adds no geometry. It proposes activities for fictional residents at generic destinations supplied by the routing engine. No event below is evidence of any individual's whereabouts.
+
+Sources checked 16 December 2026, New York time. Each link identifies the basis for a design choice. The simulated period includes dates later than this check. Public listings for later dates are plans and could change.
+
+### Shopping and work
+
+- [iTravelJerusalem, Markets and Fairs in Jerusalem](https://www.itraveljerusalem.com/article/markets-and-fairs-in-jerusalem), undated, introduction, “The Old City”, “Mahane Yehuda Market” and “Bezalel Art Fair”. The market between Jaffa Road and Agrippas Street has produce stalls and places to eat. The guide singles out Friday shopping before Shabbat, distinguishes Old City opening patterns and describes ceramics, textiles and a weather-dependent Friday craft fair near Bezalel and Shatz. These support varied work in food, crafts and cafés. The article is visitor guidance and gives no employment frequencies.
+- [iTravelJerusalem, First-Time Visitors](https://www.itraveljerusalem.com/article/first-time-visitors), 7 April 2026, “Business Hours” and “The Sabbath & Holidays”. The broad Sunday to Friday description has exceptions, including some dining and entertainment. The model combines a shorter Friday trading day and a Saturday pause in its grocery rota with some weekend shifts in other occupations. This simplifies different venues. No single timetable applies across the city.
+- [iTravelJerusalem, Hanukkah in Jerusalem](https://www.itraveljerusalem.com/article/hanukkah-special-doughnuts), 21 October 2026, “Mahane Yehuda Market”, particularly the Agrippas Street bakery entries. Different opening times, Friday early finishes and filled doughnuts inspire a seasonal bakery memory. [Hebcal, Chanukah 2026](https://www.hebcal.com/holidays/chanukah-2026?i=on), opening paragraph and date table, places the observance from the evening of 4 December to nightfall on 12 December. The scenario allows advance baking on the 4th. It models a shop product without inferring personal observance.
+
+### Study and leisure
+
+- [Al-Quds University, معهد الطفل يفتتح مكتبة الأطفال في مدينة القدس](https://www.alquds.edu/ar/news-ar/staff-news-ar/53150/معهد-الطفل-يفتتح-مكتبة-الأطفال-في-مدين/), 14 January 2025, paragraphs 1–4. Books, storytelling, group activities and work with educators and families at a children's library offer a recent precedent for study and reading together. A 2025 report cannot establish attendance or school schedules in December 2026.
+- [Dar Al-Tifl Al-Arabi, أنشطة المكتبة](https://dartifl.org/أنشطة-المكتبة/), undated, sections on the book club, multipurpose hall and cultural café at Dar Isaaf Nashashibi in Sheikh Jarrah. The library and café list different hours. Book exchanges and workshops inspire social activities, with no promise that this specific venue is open or that anyone visited it.
+- [Jerusalem Municipality, גינות קהילתיות](https://jerusalem.datacity.org.il/dataset/community-gardens), “נתונים וקבצים”. The Hebrew catalogue describes an October 2023 list while the resources include a Hebrew workbook marked July 2025. This is evidence for community gardens in the city. The scenario uses a gardening activity without inferring any opening time or winter harvest. No rows or coordinates from the ODbL dataset are used.
+- [Alliance for Middle East Peace, Jerusalem International YMCA listing](https://www.allmep.org/all-events/jerusalem-international-ymca-annual-christmas-tree-lighting/), 29 November 2026, “The Annual Christmas Fair” and “Annual Christmas Eve Concert”. The announcement for the YMCA on King David Street includes food, crafts and music during the first three Thursday to Saturday periods in December and an evening concert on the 24th. This inspires a fictional musical outing on the 24th. The simulation makes no claim about actual performances or attendance at the YMCA.
+
+## Proposed simulation and uncertainties
+
+Give the routing engine repeatable daily plans in local seconds. Group residents in small, generated households. Use shared meals and budgets, recurring contact, study, work, shopping and personal interests to create a short record of daily life. Reconstruct a selected household on demand so that a change in camera, frame rate, query order or time direction cannot change a resident's past.
+
+Household structure, ages, occupations, names, scripts, interests, spending, needs and social connections are all authored for play. No census shares, income distributions, exact prices, real household records or surveyed travel are encoded. English, Hebrew and Arabic renderings describe the same person. Their choice affects only the display. A name has no effect on residence, relatives, work, earnings, activity or community participation. Repeated first names are expected. Use the generated numeric ID for selection.
+
+The simulation does not model weather, clothing, building interiors, changes of residence, school terms, statutory holidays or all local calendars. Routes and terrain are separate systems. All text and algorithms are original. Source pages provided context only, with no reuse of photographs, geographic data or personal information.
+
+## Implementation record
+
+`engine/src/life.rs` partitions each consecutive four IDs into one to three households. The first member is an adult, and a trailing partial household is valid. The templates allow solo residents, adults sharing a home, partners and three generations under one roof. Additional ties link compatible age groups in neighboring blocks of IDs for phone conversations. These are simulated relationships. An ID block carries no geographic or demographic meaning.
+
+The routing schedule has staggered wakes and shifts, classes, three meal windows, errands, free time and a shared dinner. Friday grocery trips end by 14:00. Some service roles work on Saturday. Dinner times overlap evening departures. Some adults take a stroll or meet at a café, inspired by the late café hours in the cultural programme above. The active interval includes travel time. Activity codes express intent. A meal, shift or purchase settles at its scheduled end even if a particular path cannot be traversed. This layer has no access to path feasibility, and the engine decides where to draw a resident.
+
+The selected profile replays at most four agendas from the start of December. Common resources settle chronologically, with ID order breaking exact ties. Each working resident brings home fictional credits. Retired residents draw weekly credits from an off-screen reserve. The pantry starts with nine portions per member and the buyer tries to stock eleven per member at a game price of two or three credits each. Available credits bound purchases. Exhausted stores may leave a meal unserved. This is a small open household budget, with no city-wide supply constraint, actual currency, surveyed cost of living or inference about local food access.
+
+Energy, satiety and social contact use integer rates. Low energy or satiety can prompt a quiet evening. Limited contact can lead to an online reading group. Other free evenings advance a small project, such as a recipe collection or a sketchbook. Dinner and phone contacts increment on both sides. A profile retains its ten most recent memories at the selected time. Seeking earlier reconstructs the corresponding memories without a global archive. Seasonal details include bakers filling trays of doughnuts during 4–12 December and some music enthusiasts attending a fictional evening concert on the 24th.
+
+`src/jerusalem/profile.ts` gives each resident a first name solely for display. One of 64 approximate trilingual spellings is chosen locally. Names differ within each group of 64 and repeat across groups. The translation is authored for this simulation and has no claim to represent a person's chosen spelling. Job and activity labels describe the same numerical state across languages. No externally collected names or profiles are used.
