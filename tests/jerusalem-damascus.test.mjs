@@ -6,7 +6,7 @@ import {overlaps} from '../tools/claims.mjs'
 import district from '../src/jerusalem/districts/damascus.ts'
 
 const issue = JSON.parse(readFileSync(new URL('../docs/issues/ATLAS-0007.json',import.meta.url),'utf8'))
-const gate = district.landmarks[0]
+const [gate,haus,museum] = district.landmarks
 const mesh = new MeshBuilder()
 gate.build(mesh)
 const {vertices,indices} = mesh.build()
@@ -22,12 +22,21 @@ test('December claim and dated geographic control at Bab al-Amud', () => {
   assert.equal(overlaps(issue,{...issue,from:'2026-12-31',until:'2027-01-01'}),true)
   assert.equal(overlaps(issue,{...issue,from:'2027-01-01',until:'2027-01-02'}),false)
   const [[west,south,east,north]] = issue.bounds
-  assert.equal(district.landmarks.length,1)
-  assert.ok(west<=gate.lon && gate.lon<east && south<=gate.lat && gate.lat<north)
+  assert.deepEqual(district.landmarks.map(l=>l.id),['damascus-gate','paulus-haus','rockefeller-museum'])
+  for (const site of district.landmarks) {
+    assert.ok(west<=site.lon && site.lon<east && south<=site.lat && site.lat<north)
+    assert.ok(site.clear>0 && site.range>site.clear && Number.isFinite(site.yaw))
+    assert.ok(site.note.length>32 && site.note.length<=240)
+  }
   close(gate.lon,35+13/60+49.47/3600,.000001)
   close(gate.lat,31+46/60+53.83/3600,.000001)
   assert.ok(Math.sin(gate.yaw)<0 && Math.cos(gate.yaw)<0)
-  assert.ok(district.summary.length<=240 && new Set(district.activities).size>=3)
+  assert.ok(district.summary.length<=240)
+  assert.equal(district.activities.length,3)
+  for (const [i,pattern] of [/round arch/i,/dome/i,/museum pool/i].entries()) {
+    assert.match(district.activities[i],pattern)
+    assert.ok(district.activities[i].length<80)
+  }
   assert.match(gate.note,/December 2026/)
 })
 
@@ -55,6 +64,10 @@ const points = Array.from({length:count},(_,i) => {
 // Intersect a line parallel to axis with the triangle soup. The other two
 // coordinates are given in ascending axis order. Ignore edge-on triangles.
 function hits(axis,u,v) {
+  return section(points,indices,axis,u,v)
+}
+
+function section(points,indices,axis,u,v) {
   const i = axis===0 ? 1 : 0, j = axis===2 ? 1 : 2, out = []
   for (let k=0; k<indices.length; k+=3) {
     const a = points[indices[k]], b = points[indices[k+1]], d = points[indices[k+2]]
@@ -107,31 +120,115 @@ test('the three flights descend to the level of the bridge', () => {
   for (let n=0; n<4; n++) close(floor(-19.83-n*.48),.28+.15*(n+1))
 })
 
-test('finite flat normals, outward winding and valid indices stay in budget', () => {
-  assert.ok(count>4000 && count<45000)
-  assert.ok(vertices.every(Number.isFinite))
-  assert.ok(indices.every(i=>i<count))
-  for (let i=0; i<vertices.length; i+=VERTEX_STRIDE) {
-    close(Math.hypot(vertices[i+3],vertices[i+4],vertices[i+5]),1)
-    for (let j=6; j<=8; j++) assert.ok(vertices[i+j]>=0 && vertices[i+j]<=1)
-  }
-  for (let k=0; k<indices.length; k+=3) {
-    const a=indices[k]*VERTEX_STRIDE, b=indices[k+1]*VERTEX_STRIDE, d=indices[k+2]*VERTEX_STRIDE
-    const x=vertices[b]-vertices[a], y=vertices[b+1]-vertices[a+1], z=vertices[b+2]-vertices[a+2]
-    const u=vertices[d]-vertices[a], v=vertices[d+1]-vertices[a+1], w=vertices[d+2]-vertices[a+2]
-    const i=y*w-z*v, j=z*u-x*w, l=x*v-y*u
-    const area=Math.hypot(i,j,l)
-    assert.ok(area>1e-7)
-    close((i*vertices[a+3]+j*vertices[a+4]+l*vertices[a+5])/area,1,.002)
-  }
+function inSiteFrame(landmark,degree) {
+  const m = new MeshBuilder()
+  landmark.build(m)
+  const {vertices:v,indices:i} = m.build()
+  const angle = degree*Math.PI/180, cs = Math.cos(angle), sn = Math.sin(angle)
+  const points=Array.from({length:m.vertexCount},(_,j) => {
+    const k=j*VERTEX_STRIDE
+    return [v[k]*cs-v[k+2]*sn,v[k+1],v[k]*sn+v[k+2]*cs]
+  })
+  return {points,vertices:v,indices:i,scan:(axis,u,w)=>section(points,i,axis,u,w)}
+}
+
+const guest = inSiteFrame(haus,22), rockefeller = inSiteFrame(museum,-13.5)
+test('the guesthouse faces the Old City with a recessed middle and a projecting octagon', () => {
+  close(haus.lon,35.2303448,.000001)
+  close(haus.lat,31.782706,.000001)
+  assert.ok(Math.abs(haus.yaw-22*Math.PI/180)<.35)
+  const front = (x,y) => Math.max(...guest.scan(2,x,y))
+  close(front(-18.1,6.76),12.48,.15)
+  close(front(-6,6.76),8.3,.05)
+  close(front(16.1,6.76),14.79,.05)
+  close(front(10.1,6.76),14.79-(15.63-10.1-9.04*Math.tan(Math.PI/8)),.05)
+  // The terrace pavilion has an open centre and stone corner piers.
+  assert.ok(front(-22.25,14.8)<8.6)
+  assert.ok(front(-20.31,14.8)>12.3)
+  assert.ok(front(-22.25,17.25)>12.3)
+  close(Math.max(...guest.scan(1,-22.24,9.92)),18.8,.04)
+  close(Math.max(...guest.points.map(p=>p[1])),19.45)
+  // Stay short of the mapped adjoining wall, which begins at x=26.7.
+  assert.ok(guest.points.every(([x,,z])=>z<-.2 || x<26.7))
 })
 
-test('repeated builds preserve caller material, transform and deterministic geometry', () => {
-  const next = new MeshBuilder()
-  next.material = 4
-  gate.build(next)
-  assert.equal(next.material,4)
-  assert.deepEqual(next.build(),{vertices,indices})
-  next.box(0,0,0,2,2,2,0xffffff)
-  assert.deepEqual([...next.build().vertices.slice(vertices.length,vertices.length+3)],[-1,-1,1])
+test('the museum retains four courts, sunken pool and open cloisters', () => {
+  close(museum.lon,35.2358588,.000001)
+  close(museum.lat,31.7843736,.000001)
+  assert.ok(Math.abs(museum.yaw-76.5*Math.PI/180)<.35)
+  const {scan}=rockefeller
+  for (const [x,z] of [[-12,-33],[14,-30],[14.2,42.2]]) assert.deepEqual(scan(1,x,z),[])
+  for (const s of [-1,1]) {
+    const level = offset => Math.max(...scan(1,-6.1,4.7+s*offset))
+    close(level(.62),.26)
+    close(level(2.95),.44)
+    close(level(8.02),1.14)
+    const side = (x,y) => Math.min(...scan(2,x,y).map(z=>(z-4.7)*s).filter(d=>d>7))
+    for (let i=0; i<6; i++) {
+      const x=-23.1+(i+.5)*5.15
+      close(side(x,3.82),13.6,.15)
+      close(side(x,6.43),10,.02)
+      close(side(x-2.32,3.82),10,.02)
+    }
+  }
+  const {vertices:v}=rockefeller
+  let water=0
+  for (let j=0; j<v.length; j+=VERTEX_STRIDE) if (v[j+9]===15) {
+    close(v[j+1],.26)
+    close(v[j+4],1)
+    water++
+  }
+  assert.equal(water,4)
 })
+
+test('the museum portal, high tower and fountain are on the long axis', () => {
+  const {scan,points}=rockefeller
+  close(Math.max(...points.map(p=>p[1])),26.18)
+  close(Math.max(...scan(1,18.72,4.77)),26.18)
+  const atAxis = scan(0,3.27,4.81)
+  close(Math.max(...atAxis),31.85,.16)
+  close(Math.max(...atAxis.filter(x=>x< -19)),-25.12,.08)
+  close(Math.min(...atAxis.filter(x=>x>4)),9.75,.14)
+  for (let i=0; i<5; i++) {
+    const heights=scan(1,34.36+.32*i,4.83)
+    close(Math.max(...heights),.74-.15*i)
+  }
+  const roof=points.filter(p=>Math.abs(p[1]-26.18)<.001)
+  const vertices=new Set(roof.map(([x,,z])=>[x.toFixed(2),z.toFixed(2)].join(',')))
+  assert.equal(vertices.size,9) // eight corners and cap centre
+  close(Math.max(...roof.map(p=>p[0]))-Math.min(...roof.map(p=>p[0])),11.64)
+})
+
+for (const [site,data] of [[gate,{vertices,indices}],[haus,guest],[museum,rockefeller]]) {
+  test(site.id+' has finite flat normals, consistent winding and valid indices within budget', () => {
+    const {vertices,indices}=data
+    const count=vertices.length/VERTEX_STRIDE
+    assert.ok(count>4000 && count<45000)
+    assert.ok(vertices.every(Number.isFinite))
+    assert.ok(indices.every(i=>i<count))
+    for (let i=0; i<vertices.length; i+=VERTEX_STRIDE) {
+      close(Math.hypot(vertices[i+3],vertices[i+4],vertices[i+5]),1)
+      for (let j=6; j<=8; j++) assert.ok(vertices[i+j]>=0 && vertices[i+j]<=1)
+    }
+    for (let k=0; k<indices.length; k+=3) {
+      const a=indices[k]*VERTEX_STRIDE, b=indices[k+1]*VERTEX_STRIDE, d=indices[k+2]*VERTEX_STRIDE
+      const x=vertices[b]-vertices[a], y=vertices[b+1]-vertices[a+1], z=vertices[b+2]-vertices[a+2]
+      const u=vertices[d]-vertices[a], v=vertices[d+1]-vertices[a+1], w=vertices[d+2]-vertices[a+2]
+      const i=y*w-z*v, j=z*u-x*w, l=x*v-y*u
+      const area=Math.hypot(i,j,l)
+      assert.ok(area>1e-7)
+      close((i*vertices[a+3]+j*vertices[a+4]+l*vertices[a+5])/area,1,.002)
+    }
+  })
+
+  test(site.id+' preserves caller material, transform and deterministic geometry', () => {
+    const {vertices,indices}=data
+    const next = new MeshBuilder()
+    next.material = 4
+    site.build(next)
+    assert.equal(next.material,4)
+    assert.deepEqual(next.build(),{vertices,indices})
+    next.box(0,0,0,2,2,2,0xffffff)
+    assert.deepEqual([...next.build().vertices.slice(vertices.length,vertices.length+3)],[-1,-1,1])
+  })
+}
