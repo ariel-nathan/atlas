@@ -1237,11 +1237,13 @@
         "Submit the brief, issue, review, tests and code in a pull request using native project geometry."
       ]
     },
-    "status": "in-review",
+    "status": "verified",
     "claimedAt": "2026-12-17T05:25:00.564Z",
     "head": "9f8f088be0a55cc066e4edf774ef07884b125a0a",
     "reviewer": "main-thread",
-    "reviewedAt": "2026-12-17T05:57:59.384Z"
+    "reviewedAt": "2026-12-17T05:57:59.384Z",
+    "receipt": "468d162399a47780e94b74d80eb8be7fdada76f4b151b9adde064c038f9a2947",
+    "verifiedAt": "2026-12-17T06:39:42.365Z"
   },
   {
     "issue": {
