@@ -1,5 +1,5 @@
 import type { Trace, Zone } from '../../period.ts'
-import { hills, north, plot, south, town, west } from './survey.ts'
+import { hills, metres, north, plot, south, town, west } from './survey.ts'
 
 export function outer(zones:Zone[],routes:Trace[]) {
   // Read the coloured road lines independently of the municipal boundary.
@@ -160,14 +160,41 @@ function southern(zones:Zone[], routes:Trace[]) {
   land('Southern cultivated slopes','field',307,1248,461,1203,407,1361,349,1442,197,1401)
   land('Baq’a fields','field',212,651,336,665,315,865,173,872)
   land('Southern orchards','grove',77,1291,204,1333,344,1650,205,1811,77,1826)
-  line('Julian’s Way · south','street',10,536,45.74,551,83,584,144,574,166,570,229,564,333,544,406,518,475,466,669,502,690)
-  line('Bethlehem highway','street',10,584,144,629,124,654,161,662,202,648,230,628,264,617,433,576,504,503,692,445,791,383,970,290,1170,211,1248,174,1362,116,1495,76,1593)
-  line('Hinnom to the station','street',8,673,45.96,671,61,638,61,628,82,629,124)
+  // The smaller symbols on sheet 4 distinguish the German Colony
+  // fork, the railway approach and the two arms of the valley road.
+  // Resolve these near the terminus against 14.A, 14.C and 13.D.
+  const local=plot(metres,zones,routes)
+  local.land('St Andrew’s and hospice grounds','garden',-580,836,-525,817,-488,859,-507,896,-559,918,-585,869)
+  local.land('Open east of the platform','open',-618,974,-576,982,-571,1088,-621,1093)
+  local.land('El Haririya garden plots','garden',-569,983,-515,967,-442,955,-454,1031,-481,1069,-558,1074)
+  local.land('Crossing at the school','garden',-721,1069,-693,1065,-683,1138,-699,1141,-722,1116)
+  local.land('Colony tennis','open',-832,1039,-805,1055,-830,1095,-853,1081)
+  local.land('Gardens below Talbiya','grove',-913,733,-784,669,-679,839,-727,991,-866,973)
+  local.land('Printing office yard','open',-565,1085,-504,1084,-486,1108,-512,1148,-568,1145)
+  local.line('Julian’s Way · south','street',8,
+    -756.67,589,-717.16,687.79,-644,837,-673,958,-704,1020,-712,1048,-690,1051,
+    -679,1135,-674,1241,-674,1321,-703,1435,-765,1575,-804,1728,-942,2243,-846.69,2298.21)
+  local.line('Bethlehem highway','street',6.8,
+    -644,837,-564,803,-533,799,-514,810,-485,856,-468,887,-449,927,-433,961,-432,1029,
+    -469,1086,-493,1141,-515,1202,-521,1254,-533,1421,-543.45,1616.03,-651.55,1804.53,
+    -844.05,2303.51,-996.97,2566.35,-1160.48,3041.42,-1405.7,3572.31,
+    -1613.94,3779.51,-1711.53,4082.07,-1864.46,4435.1,-1969.94,4695.21)
+  local.line('Hinnom to the station','street',7,-395.62,589.09,-401,629,-488,629,-514,685,-533,799)
   line('Talbiya streets','street',8,535,45,469,76,469,119,363,123)
   line('Talbiya cross street','lane',5,305,153,320,94,468,94)
-  line('Road through the German Colony','street',9,584,144,548,232,499,291,393,400,266,385,158,363)
-  line('Railway Station Road','street',7,577,163,598,204,603,230,648,230,701,258)
-  line('Abu Tur ridge','lane',5,627,289,691,280,733,306,776,293,807,324,785,400)
+  local.line('Road through the German Colony','street',6.8,
+    -712,1048,-740.41,1109.05,-792.14,1166.19,-841.02,1226.18,-904.76,1300.46,
+    -1021.67,1437.59,-1144.57,1543.28,-1468.44,1489.96,-1753.05,1431.99)
+  local.line('Station forecourt','street',7.4,
+    -601,1025,-591,1076,-574,1080,-501,1077,-469,1086)
+  local.line('Approach to the khan','lane',3.97,
+    -644,837,-623,842,-616,940,-617,973,-601,1025)
+  local.line('Path to St Andrew’s','lane',3.63,
+    -485,856,-504,853,-529,845,-544,847,-559,852,-554,870)
+  local.line('Colony cross street','lane',4.35,-676,1188,-723,1190,-753,1183,-771,1173,-792,1167,-860,1109,-921,1078)
+  local.line('West of the schools','lane',4.41,-753,1183,-781,1223,-858,1284)
+  local.line('Railway Station Road · east','lane',4.3,-469,1086,-433,1129,-351,1141,-322,1152)
+  local.line('Abu Tur ridge','lane',5,-521,1254,-436,1253,-348,1210,-238,1279,-124,1244,-43,1326,-101,1528)
   line('Baq’a gardens','lane',6,316,561,485,609,531,620)
   line('Talpiyot road and southern terminus','street',9,617,433,621,590,602,697,579,904,535,1002,426,1224,365,1437,378,1463)
   line('Road east of Talpiyot','street',7,609,658,654,663,731,745,764,758,839,772,962,782,1010,781)
@@ -175,7 +202,19 @@ function southern(zones:Zone[], routes:Trace[]) {
   line('Lane toward Sur Bahir','lane',4,386,1434,617,1403,756,1424,882,1502,1016,1458,838,1742)
   line('Silwan valley path','path',3,975,47,976,143,1020,242,1080,311,1173,354)
   line('Jericho Road · bend below Silwan','street',8,1518,47,1578,75,1657,78,1670,123,1766,129,1822,84,1905,47)
-  line('Jaffa–Jerusalem railway · station curve','rail',4,75,783,133,681,206,599,341,481,440,429,474,418,541,405,569,389,589,358,592,319,586,219,582,168)
+  local.line('Jaffa–Jerusalem railway · station curve','rail',3.1,
+    -1972.06,2546.46,-1819.14,2275.66,-1626.71,2057.87,-1270.85,1744.36,
+    -1009.91,1606.06,-920.3,1576.75,-715.94,1534.82,-638.77,1466.26,
+    -614.55,1392.03,-617.86,1280.53,-626.7,1197.66,-632.1,1057.65,-638.64,957.63,-644.33,851.91)
+  // Join the measured turntable and siding stubs to the southern approach.
+  // Fewer individual points are resolved at this scale than on sheet 14.C.
+  local.line('Western siding','rail',2.68,-670.6,1067,-667,1127,-655,1222,-638,1293,-626,1325,-618,1361,-614.55,1392.03)
+  local.line('Turntable road · west','rail',2.68,-664.49,1067,-661,1121,-653,1175,-647,1226,-638,1293)
+  local.line('Turntable road · centre','rail',2.68,-659,1067,-655,1123,-649,1174,-641,1222,-626,1325)
+  local.line('Turntable road · east','rail',2.68,-652.7,1067,-649,1120,-644,1174,-638,1227,-626,1325)
+  local.line('Customs siding','rail',2.68,-646.49,1067,-642,1124,-636,1186,-627,1198)
+  local.line('Platform siding','rail',2.68,-642.1,1067,-639,1119,-627,1198)
+  local.line('Shed approach','rail',2.68,-646.49,994,-646.49,985.6)
 }
 
 function western(zones:Zone[], routes:Trace[]) {

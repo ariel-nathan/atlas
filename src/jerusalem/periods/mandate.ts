@@ -1,7 +1,8 @@
 import type { Period, Trace, Zone } from '../period.ts'
 import type { Landmark, Point } from '../types.ts'
-import { city, south, town } from './mandate/survey.ts'
+import { city, fourteenA, fourteenC, metres, town } from './mandate/survey.ts'
 import { oldCity, pads } from './mandate/oldCity.ts'
+import { grades } from './mandate/levels.ts'
 import { outer } from './mandate/outer.ts'
 import { aqsa, hall, rock, sanctuary } from './mandate/east.ts'
 import { hurva, mughrabi, tiferet } from './mandate/quarters.ts'
@@ -9,7 +10,8 @@ import { dormition, omar, redeemer, sanSalvador, sepulchre } from './mandate/chu
 import { citadel, citadelCentre, damascus, jaffa } from './mandate/gates.ts'
 import { hotel, ymca } from './mandate/julian.ts'
 import { institutions } from './mandate/institutions.ts'
-import { augusta, gethsemane, imperial, museum, notreDame, station, trinity } from './mandate/public.ts'
+import { assembly, customs, khan, press, scots, station, yard } from './mandate/terminus.ts'
+import { augusta, gethsemane, imperial, museum, notreDame, trinity } from './mandate/public.ts'
 
 const zones:Zone[]=[], routes:Trace[]=[]
 oldCity(zones,routes)
@@ -43,8 +45,8 @@ const landmarks:Landmark[]=[
     'The Ottoman clock tower had been removed in 1922. The road beside the gate connects Mamilla and Jaffa Road to the head of David Street.'),
   site('mandate-citadel','Citadel and Tower of David',city(...citadelCentre),39,213,-.97,citadel,
     'The Ottoman minaret and the great rectangular tower mark opposite corners of a long courtyard south of Jaffa Gate.'),
-  site('mandate-imperial','New Imperial Hotel',city(291,840),23,101,-.76,imperial,
-    'This Greek Orthodox building near Jaffa Gate dates to the late nineteenth century. Iron balconies overlook the lane. The courtyard elevation is conjectural.'),
+  site('mandate-imperial','Hotel Citadel · later the New Imperial',metres(-278,20),12,61,-.33,imperial,
+    'Five balcony bays face the square inside Jaffa Gate. The hotel above the shops is labelled Citadel on the survey. Its owners later used the name Imperial.'),
   site('mandate-damascus','Damascus Gate · Bab al-Amud',city(562,336),19,93,-2.6,damascus,
     'The recessed entrance sits between two tall flanking towers. Inside the gate the principal lanes fork toward the bazaars and the Valley.'),
   site('mandate-zion','Dormition Abbey',city(430,1445),25,139,-.69,dormition,
@@ -55,8 +57,20 @@ const landmarks:Landmark[]=[
     'The long hotel opened in 1931 across Julian’s Way from the YMCA. This is the intact pre-1946 elevation, with the upper tiers estimated from a period view.'),
   site('mandate-museum','Palestine Archaeological Museum',town(995,450),37,162,-1.3,museum,
     'Opened in 1938, the museum has an octagonal entrance tower, stone galleries and a pool on the axis of the courtyard.'),
-  site('mandate-station','Jerusalem railway station',south(594,239),21,109,-1.4,station,
-    'Single-storey wings flank the central building beside the terminus of the Jaffa line. The station roof had been altered during the Mandate.'),
+  site('mandate-station','Jerusalem railway station',metres(-617,1059),13,89,1.36,station,
+    'The passenger building faces a forecourt at the head of the Jaffa line. The station history dates the new concrete roof to the war years. Its profile is approximate.'),
+  site('mandate-yard','Turntable and sidings',metres(-659,1004),13,91,-.66,yard,
+    'Six tracks run beside the turntable on the western side of the railway yard. The northern shed and connections follow the larger survey plan in outline.'),
+  site('mandate-customs','Customs house',metres(-601,1119),13,107,-1.22,customs,
+    'Goods from the coast passed through this long building south of the station. The plan marks it separately from the passenger hall.'),
+  site('mandate-khan','Courtyard khan',metres(-594,958),12,92,-.97,khan,
+    'A stone range bends around an open courtyard above the forecourt. The building’s first purpose is uncertain. Its conversion into a theatre came later.'),
+  site('mandate-scots','St Andrew’s Church and Hospice',fourteenA(462,1470),14,111,-.18,scots,
+    'The low dome and bell tower of the Scottish church rise above the khan. The nearby hostel follows the same ridge overlooking the Hinnom valley.'),
+  site('mandate-assembly','German Colony assembly hall',fourteenC(126,637),8,61,-.48,assembly,
+    'The Templers built this hall in 1882. Beyond its tiled roof and bell turret lie the school buildings and villas along the German Colony road.'),
+  site('mandate-press','Government Printing Office',metres(-522,1093),19,89,-2.88,press,
+    'Austen St Barbe Harrison designed the printing works beside the station in 1937. Paper came by rail. Three workshop wings extend behind the long street front.'),
   site('mandate-trinity','Holy Trinity Cathedral',town(533,568),26,107,-.72,trinity,
     'Consecrated in 1872, the cathedral is the centre of the Russian Compound. The smaller turrets ring its central dome. The historic green is approximate.'),
   site('mandate-notre-dame','Notre Dame de France',city(105,529),38,170,2.18,notreDame,
@@ -80,6 +94,7 @@ const period:Period={
     'Iron braces cover the south entrance of the Holy Sepulchre.',
     'The YMCA tower and King David Hotel face each other across Julian’s Way.'
   ],
-  zones,routes,pads,landmarks,buildings:institutions()
+  zones,routes,landmarks,buildings:institutions(),
+  pads:[...pads,...grades]
 }
 export default period
