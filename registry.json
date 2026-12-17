@@ -120,8 +120,11 @@
         "Verify dimensions, orientation, material choices, pedestrian scale, surrounding culture and plausible civilian routines. No real personal information or security infrastructure."
       ]
     },
-    "status": "claimed",
-    "claimedAt": "2026-12-17T00:52:29.572Z"
+    "status": "in-review",
+    "claimedAt": "2026-12-17T00:52:29.572Z",
+    "head": "11029762281d278d6b30e833cbcfe055d2de5cd9",
+    "reviewer": "main-thread",
+    "reviewedAt": "2026-12-17T01:15:25.186Z"
   },
   {
     "issue": {
