@@ -1,5 +1,5 @@
 import type {MeshBuilder, V3} from '../../mesh.ts'
-import type {District} from '../types.ts'
+import type {District, Point} from '../types.ts'
 
 // Controls, measurements and attribution are in docs/research/jerusalem-hurva.md.
 // Wall helpers draw in a local elevation with +z facing the viewer.
@@ -424,15 +424,13 @@ function synagogue(m:MeshBuilder) {
 
 const district:District = {
   id:'hurva',
-  name:'Jewish Quarter · Hurva and the Cardo',
+  name:'Hurva, the Cardo and Western Wall Plaza',
   issue:'ATLAS-0004',
-  summary:'A white stone dome rises over the Hurva courtyard. A short walk southwest, five reassembled columns mark the edge of the Byzantine Cardo beside remains of later shops.',
+  summary:'The white dome of the rebuilt Hurva stands northeast of the exposed Byzantine Cardo. Farther east, the broad stone plaza descends to the Western Wall, also known as al-Buraq.',
   activities:[
-    'Crossing the square for prayers at the Hurva',
-    'Pausing in the narrow western courtyard',
-    'Comparing the carved capitals of the open Cardo',
-    'Sweeping the paving beside the old shop thresholds',
-    'Walking north to open a shop in the covered market'
+    'A circular iron balcony runs below the Hurva dome.',
+    'Five reconstructed columns stand on the raised edge of the Cardo.',
+    'Smooth borders frame the projecting faces of the lowest stones at the Western Wall.'
   ],
   landmarks:[
     {
@@ -446,6 +444,12 @@ const district:District = {
       clear:10,range:26,yaw:2.03,
       note:'Five reconstructed columns stand beside the exposed Byzantine street. The bank also preserves evidence of later shops. The steps and changes of level are approximate.',
       build:cardo
+    },
+    {
+      id:'western-wall', name:'Western Wall and plaza', lon:35.23425164,lat:31.77665826,
+      clear:15,range:64,yaw:-1.24,
+      note:'In June 1967 Israel demolished the Mughrabi Quarter and displaced its residents to create this plaza. Seven courses of Herodian stone rise above the lower paving. The step layout is approximate.',
+      build:westernWall
     }
   ]
 }
@@ -676,4 +680,318 @@ function cardo(m:MeshBuilder) {
     m.sphere(-5.01+.17*sin(j),.46,z,.38,.32+.128*cos(j),.35,pick([0x667041,0x85824c,0x6b713e],j),5)
   }
   m.pop()
+}
+
+// Western Wall Plaza. The local elevation frame runs south along the masonry
+// and west across the square. Both exported controls use Jerusalem's tangent
+// x,z in metres. See the WGS 84 endpoints and vertical evidence in the brief.
+export const plazaAltitude = 728
+const wallYaw=.173443803, wallX=323.794853, wallZ=35.132189, wallHalf=29.592753
+const offset=16, firstStep=28, lastStep=34, tread=.6, riser=.15, low=.05
+const westEdge=85.5, high=731.1-plazaAltitude
+const landing=low+11*riser
+const outward=(w:number,s:number):Point => [
+  wallX-w*cos(wallYaw)+s*sin(wallYaw),wallZ+w*sin(wallYaw)+s*cos(wallYaw)
+]
+
+// Cross sections at breaks in the perimeter. Repeating a distance gives
+// a return at a corner, including the short southwestern extension.
+const outline:[west:number,north:number,south:number][]=[
+  [0,-wallHalf,wallHalf],[4.7,-29.54,wallHalf],[4.7,-29.54,20.96],
+  [22.7,-29.24,21.21],[22.7,-22.27,21.21],[firstStep,-22.1,21.32],
+  [lastStep,-21.91,22.51],[49.5,-21.67,32.21],[55,-21.45,55.84],
+  [60.5,-21.23,59.34],[81.5,-20.4,59.83],[westEdge,-20.24,63.03],
+  [westEdge,38.18,63.03],[88.92,38.22,65.74]
+]
+export const plaza:Point[]=[
+  ...outline.flatMap(([w,n],i)=>i && w===outline[i-1][0] && n===outline[i-1][1] ? [] : [outward(w,n)]),
+  ...outline.flatMap(([w,,s],i)=>i && w===outline[i-1][0] && s===outline[i-1][2] ? [] : [outward(w,s)]).reverse()
+]
+
+function pavement(w:number) {
+  if (w<firstStep-1e-7) return low
+  if (w<lastStep-1e-7) return low+(1+Math.floor((w-firstStep+1e-7)/tread))*riser
+  return landing+(high-landing)*Math.min(1,(w-lastStep)/(westEdge-lastStep))
+}
+
+/** Finished paving rise above plazaAltitude. The caller clips to plaza
+ * and keeps the underlying grade flat, including under the upper square. */
+export function plazaRise(x:number,z:number) {
+  return pavement((wallX-x)*cos(wallYaw)+(z-wallZ)*sin(wallYaw))
+}
+
+const flags=[0xd3c5ad,0xd6c8b2,0xd5c6ae,0xdaceba,0xcebfa7,0xd3c5ad,0xd6c8b2,0xccbba5]
+const joint=0xa8967d, coping=0xe2d6be
+
+// Stable per-stone choices, independent of build order and the current date.
+function grain(n:number) {
+  n=Math.imul(n^(n>>>16),0x45d9f3b)
+  n=Math.imul(n^(n>>>16),0x45d9f3b)
+  return ((n^(n>>>16))>>>0)/4294967296
+}
+
+function plazaPaving(m:MeshBuilder) {
+  const skirt=-.58
+  for (let i=1;i<outline.length;i++) {
+    const [a,n0,s0]=outline[i-1], [b,n1,s1]=outline[i]
+    if (b===a) {
+      const h=pavement(a)
+      if (s1<s0) face(m,s1,s0,skirt,h,a,stone)
+      if (n1>n0) face(m,n0,n1,skirt,h,a,stone)
+      continue
+    }
+    const stairs=a===firstStep
+    const count=stairs ? Math.round((b-a)/tread) : Math.ceil((b-a)/1.04)
+    const north=(w:number)=>n0+(n1-n0)*(w-a)/(b-a)
+    const south=(w:number)=>s0+(s1-s0)*(w-a)/(b-a)
+    for (let r=0;r<count;r++) {
+      const w=a+(b-a)*r/count, e=a+(b-a)*(r+1)/count
+      // Evaluate within each tread so the vertical step has two distinct lips.
+      const y=stairs ? pavement((w+e)/2) : pavement(w)
+      const h=stairs || e===firstStep ? y : pavement(e)
+      const l=north(w), L=north(e), u=south(w), U=south(e)
+      const p:V3=[l,y,w], q:V3=[L,h,e], v:V3=[U,h,e], t:V3=[u,y,w]
+      m.quad([l,skirt,w],[L,skirt,e],q,p,stone)
+      m.quad([u,skirt,w],t,v,[U,skirt,e],stone)
+      // Dark bedding shows in the narrow seams between the flagstones.
+      m.quad([l,y-.017,w],[L,h-.017,e],[U,h-.017,e],[u,y-.017,w],joint)
+      if (stairs || w===lastStep) {
+        m.quad([l,y-riser,w],[l,y-.041,w],[u,y-.041,w],[u,y-riser,w],0xb9a387)
+        m.quad([l,y-.041,w],p,t,[u,y-.041,w],coping)
+      }
+      if (e===outline.at(-1)![0]) face(m,L,U,skirt,h,e,stone)
+      // Cap the offsets at the two sides of the lower apron.
+      if (r===0 && i===1) m.quad([l,skirt,w],p,t,[u,skirt,w],stone)
+      const seed=i*113+r
+      const gap=.018, z=e-gap, top=h+(y-h)*gap/(e-w)
+      const band=stairs || r===0 && (a===lastStep || a===60.5)
+      let x=l
+      for (let j=0;x<u;j++) {
+        const k=seed*151+j
+        const span=j===0 && r%2 ? .81 : 1.36+.55*grain(k)
+        const end=x+span>u-.55 ? u : x+span
+        const c=band ? coping : flags[Math.floor(grain(k+419)*flags.length)]
+        const start=j===0 ? north(z) : x
+        const finish=end===u && U-u<.75 ? south(z) : end
+        m.quad([x,y,w],[start,top,z],[finish-gap,top,z],[end-gap,y,w],c)
+        x=end
+      }
+      // Cut individual slabs where the square widens abruptly to the south.
+      if (U-u>=.75) {
+        const cut=(s:number):V3=>[s,y+(h-y)*(s-u)/(U-u),w+(e-w)*(s-u)/(U-u)]
+        const limit=south(z)
+        for (let j=0;x<limit;j++) {
+          const end=x+2>limit ? limit : x+1.46
+          m.quad(cut(x),[x,top,z],[end-gap,top,z],cut(end-gap),pick(flags,j+seed))
+          x=end
+        }
+      }
+      if (!stairs) {
+        const mid=(w+e)/2, yt=(y+h)/2+.005
+        m.quad([north(mid),yt,mid],[north(mid+.013),yt,mid+.013],
+          [south(mid+.013),yt,mid+.013],[south(mid),yt,mid],0xb6a791)
+      }
+    }
+  }
+}
+
+function westernWall(m:MeshBuilder) {
+  m.push(0,0,0,wallYaw).push(offset,0,0,-pi/2)
+  plazaPaving(m)
+  wallMasonry(m)
+  // Keep the west pavement continuous into the relief at the foot of the wall.
+  m.quad([-wallHalf,low-.003,-.13],[-wallHalf,low-.003,0],
+    [wallHalf,low-.003,0],[wallHalf,low-.003,-.13],stone)
+  stoneBench(m)
+  m.pop()
+  m.pop()
+}
+
+// Broad, dressed lower blocks. A thin sloping edge leads from the dark joint
+// to the flat drafted border. A second, worn bevel surrounds a low boss.
+const limestone=[0xcfb692,0xceb897,0xd9bb98,0xd6c0a0,0xdec7a8,0xe2cdb2,0xd2b793,0xcab294,0xd8c29e,0xdcc8ac]
+const ashlars=[0xdac2a1,0xd5bc99,0xdcc5a6,0xc8ae8f,0xd5bf9d,0xcdb596,0xdbc29f,0xd9c6a7]
+const upper=[0xd7c4ac,0xdac7ac,0xcdb699,0xe0ceb4,0xccb699,0xdfccb0,0xd4bfa1,0xe2d3b9,0xd0bb9c]
+const sample=(palette:number[],k:number) => palette[Math.floor(grain(k)*palette.length)]
+
+// On many blocks close to paving level the raised panel survives only in
+// fragments. Jagged edges and broad facets suggest erosion at walking scale.
+function worn(m:MeshBuilder,l:number,r:number,b:number,t:number,d:number,k:number,c:number) {
+  const centre:V3=[l+(r-l)*(.44+.12*grain(k)),(b+t)/2,d+.112]
+  const skin:V3[]=[], bed:V3[]=[], edge:V3[]=[]
+  for (let i=0;i<4;i++) {
+    const n=i%2 ? 2 : 4
+    for (let j=0;j<n;j++) {
+      const a=j/n, g=k+i*33+j*117, u=.037+grain(g+11)*.091
+      const x=i===1 ? r : i===3 ? l : i===0 ? l+a*(r-l) : r-a*(r-l)
+      const y=i===0 ? b : i===2 ? t : i===1 ? b+a*(t-b) : t-a*(t-b)
+      const dx=x===l ? u : x===r ? -u : 0, dy=y===b ? u : y===t ? -u : 0
+      bed.push([x,y,d])
+      edge.push([x+dx*.45,y+dy*.45,d+.018+grain(g+50)*.047])
+      skin.push([x+dx,y+dy,d+.071+.042*grain(g+7)])
+    }
+  }
+  for (let i=0;i<skin.length;i++) {
+    const j=(i+1)%skin.length
+    const accent=grain(k+i*3)>.69 ? sample(ashlars,k+i*17) : c
+    m.quad(bed[i],bed[j],edge[j],edge[i],0xb19a7e)
+    m.quad(edge[i],edge[j],skin[j],skin[i],accent)
+    m.tri(skin[i],skin[j],centre,c)
+    // Worn inclusions follow the face rather than hovering over the joint.
+    if (grain(k+740+i)<.61) {
+      const p=(a:number,b:number):V3=>[
+        centre[0]*a+skin[i][0]*b+skin[j][0]*(1-a-b),
+        centre[1]*a+skin[i][1]*b+skin[j][1]*(1-a-b),
+        centre[2]*a+skin[i][2]*b+skin[j][2]*(1-a-b)+.003
+      ]
+      const a=.035+.41*grain(k+52+i), b=.155+grain(k+35+i)*.16
+      const u=.028+.071*grain(k+33+i), v=.02+.069*grain(k+5*i)
+      const start=p(a,b), tip=p(a+u,b-v)
+      m.tri(start,tip,p(a+u*.6,b+v),0xbfa581)
+      m.tri(tip,start,p(a+.018,b-.11),accent)
+    }
+  }
+}
+
+function dressed(m:MeshBuilder,l:number,r:number,b:number,t:number,d:number,k:number,early:boolean) {
+  const stone=sample(early ? limestone : ashlars,k+73)
+  if (early && grain(k+253)<(b<2 ? .84 : .17)) {
+    worn(m,l,r,b,t,d,k,stone)
+    return
+  }
+  const c=d+.045+grain(k+23)*.034
+  const outer:V3[]=[[l,b,d],[r,b,d],[r,t,d],[l,t,d]]
+  const rim:V3[]=outer.map(([x,y],i)=>[
+    x+(x===l ? 1 : -1)*(.015+.029*grain(k+89+i)),
+    y+(y===b ? 1 : -1)*(.014+.025*grain(k+96+i)),c
+  ])
+  for (let i=0;i<4;i++) {
+    const j=(i+1)%4
+    m.quad(outer[i],outer[j],rim[j],rim[i],i===0 ? 0xb09879 : stone)
+  }
+  if (!early) {
+    m.quad(rim[0],rim[1],rim[2],rim[3],stone)
+    return
+  }
+
+  const margin=.046+.061*grain(k+10)
+  const inner:V3[]=rim.map(([x,y],i)=>[
+    x+(i===0 || i===3 ? 1 : -1)*margin,y+(i<2 ? 1 : -1)*margin,c
+  ])
+  const depth=.009+.034*grain(k+24)
+  const boss:V3[]=inner.map(([x,y],i)=>[
+    x+(i===0 || i===3 ? 1 : -1)*(.03+.059*grain(k+84+i)),
+    y+(i<2 ? 1 : -1)*(.034+.068*grain(k+7+i)),c+depth
+  ])
+  const light=grain(k+80)<.4 ? sample(ashlars,k+45) : stone
+  const centre:V3=[l+(r-l)*(.31+grain(k+4)*.38),b+(t-b)*.44,c+depth+.018*grain(k+60)]
+  for (let i=0;i<4;i++) {
+    const j=(i+1)%4
+    m.quad(rim[i],rim[j],inner[j],inner[i],light)
+    m.quad(inner[i],inner[j],boss[j],boss[i],stone)
+    m.tri(boss[i],boss[j],centre,stone)
+  }
+}
+
+function wallMasonry(m:MeshBuilder) {
+  const bottom=[.81,1.22,1.14,1.21,1.12,1.16,1.15,1.28,1.14,1.23,1.26]
+  const beds:number[]=[]
+  const top=19+low, small=(19-bottom.reduce((a,b)=>a+b,0))/17
+  let b=low
+  for (let row=0;row<28;row++) {
+    const t=b+(bottom[row]??small), early=row<7, plain=row<11
+    const d=-.088-.024*Math.min(row,11)
+    beds.push(b)
+    const base=row ? b : -.58
+    // Per-course core provides a continuous bed, stepped back on the lower
+    // courses. The east side overlaps the shared platform for a closed seam.
+    const back=b-low<10.6 ? 4.2 : 2.72
+    const coreTop=row===27 ? t-.06 : t
+    m.box(0,(base+coreTop)/2,(d-back)/2,wallHalf*2,coreTop-base,d+back,plain ? 0x8b755d : 0xad977c)
+    let x=-wallHalf
+    for (let i=0;x<wallHalf;i++) {
+      const k=1009*row+5*i+359
+      const width=early ? 1.51+2.92*grain(k) : plain ? 1.15+1.6*grain(k) : .49+.76*grain(k)
+      const end=x+width>wallHalf-(early ? 1.2 : plain ? .77 : .31) ? wallHalf : x+width
+      if (plain) dressed(m,x+.01,end-.01,b+.009,t-.009,d+.005,k,early)
+      else if (row<27) face(m,x+.007,end-.007,b+.008,t-.008,d+.026,sample(upper,k+94))
+      else {
+        const height=t-b-.022-.054*grain(k+17)
+        m.box((x+end)/2,top-height/2,-1.498,end-x-.019,height,2.494,sample(upper,k+94))
+      }
+      if (row<2) {
+        if (i>0) {
+          for (let j=0;j<3;j++) {
+            const h=.17+.26*j+.17*grain(k+63*j)
+            paper(m,x,b+(t-b)*h,d,k+j,true)
+          }
+        }
+        const left=x+.23+.26*grain(k+351)
+        for (let j=0;j<2;j++) {
+          const s=left+j*(end-x)*(.28+.24*grain(k+63))
+          paper(m,s,t,d,k+31*j,false)
+          if (grain(k+14+j)>.21) paper(m,s+.068+.071*grain(k+31),t,d,k+31*j+9,false)
+        }
+      }
+      x=end
+    }
+    b=t
+  }
+  wallPlants(m,beds)
+}
+
+// Small unlettered folds set back in the vertical and horizontal joints.
+function paper(m:MeshBuilder,x:number,y:number,d:number,k:number,vertical:boolean) {
+  const c=sample([0xeee8d6,0xf4edda,0xdddcca,0xe7dfc3,0xf7f3e6],k+8)
+  const w=.018+.028*grain(k+29), h=.012+.019*grain(k+34)
+  const p=(a:number,b:number,z:number):V3=>vertical ? [x-b*h,y+a*w,d+z] : [x+a*w,y+b*h,d+z]
+  const a=p(-1,-.65,.061), b=p(.88,-.5,.071), t=p(-.12,1,.094)
+  m.tri(a,b,t,c)
+  m.tri(a,t,p(-.84,.34,.024),0xcabda6)
+  m.tri(b,p(.58,.19,.015),t,0xe6deca)
+}
+
+// Winter wall plants. Fine bent stems emerge from one seam and trail down.
+// Small separate folds of grey-green leaf mark other crevice plants.
+function wallPlants(m:MeshBuilder,beds:number[]) {
+  const dry=[0x77654b,0x6d583f,0x907654,0x8a694a]
+  const olive=[0x657043,0x757744,0x565b39,0x777044]
+  const clumps=[
+    [-26.3,6,.97],[-25.5,5,.55],[-23.6,12,.73],[-20.2,8,1.56],[-19.3,8,.82],
+    [-17.7,4,.76],[-16.9,17,1.13],[-11.6,6,.52],[-8.7,10,.98],[-8.1,10,.56],
+    [-4.3,5,.55],[-.9,8,.94],[3.6,3,.73],[5.5,13,1.27],[6.1,13,.83],
+    [10.4,8,.62],[17.2,16,.7],[22.1,5,1.09],[22.7,5,.8],[26.3,12,1.22]
+  ]
+  for (const [x,row,size] of clumps) {
+    const y=beds[row], d=-.012-.024*Math.min(row,11)
+    for (let j=0;j<9;j++) {
+      const k=Math.floor((x+36)*131)+j
+      const dx=size*(grain(k)-.5)*1.23, drop=size*(grain(k+83)*.92-.14)
+      const z=d+size*(.15+.28*grain(k+753)), width=.021*size
+      const root:V3=[x,y,d-.064], bend:V3=[x+dx*.48,y+.153*size,d+.14*size]
+      const tip:V3=[x+dx,y-drop,z], elbow:V3=[bend[0]-width,bend[1]+width,bend[2]]
+      const color=sample(dry,k+99)
+      m.tri(root,bend,elbow,color)
+      m.tri(elbow,bend,tip,color)
+      const side:V3=[tip[0]+dx*.26+.06,tip[1]+.122,tip[2]-.03]
+      const leaf:V3=[(bend[0]+tip[0])/2,(bend[1]+tip[1])/2,(bend[2]+tip[2])/2]
+      m.tri(leaf,tip,side,sample(olive,k+53))
+      if (j%2===0) {
+        const mid:V3=[tip[0]+.059,tip[1]-.073,z+.137]
+        m.tri(tip,mid,side,sample(olive,k+81))
+      }
+    }
+  }
+}
+
+// Short lengths of the stepped stone seat at the west edge.
+function stoneBench(m:MeshBuilder) {
+  for (const [start,n] of [[-18,9],[6,11]]) {
+    for (let i=0;i<n;i++) {
+      const x=start+1.67*i
+      const w=westEdge-.36, y=pavement(w)
+      m.box(x,y+.226,w-.296,1.651,.542,1.213,pick(ashlars,i))
+      m.box(x,y+.604,w,1.653,.272,.621,pick(block,i))
+    }
+  }
 }
