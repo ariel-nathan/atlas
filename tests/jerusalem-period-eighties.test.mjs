@@ -111,7 +111,7 @@ test('local, non-degenerate and consistently wound geometry within the mesh budg
       if(!(area>1e-8))assert.fail(s.id+' bad triangle '+k/3)
     }
   }
-  assert.ok(count<300000)
+  assert.ok(count<320000)
 })
 
 function distance([x,z],[a,b],[c,d]){
@@ -256,4 +256,95 @@ test('the Khan and St Andrew’s are distinct buildings across the railway appro
   const bell=extent('andrew')
   assert.ok(bell.high[1]>20&&bell.high[1]<26)
   assert.ok(bell.high[0]-bell.low[0]>58&&bell.high[0]-bell.low[0]<65)
+})
+
+test('the Sherover doors face the square and the Marcus Street flight descends east',()=>{
+  const theatre=find('theatre')
+  const [x,z]=point(theatre)
+  assert.ok(Math.hypot(x+1459,z-898)<.01)
+  assert.ok(theatre.yaw>.39&&theatre.yaw<.7)
+  const a=.641,c=Math.cos(a),s=Math.sin(a)
+  const lobby=local('theatre',a).filter(p=>p.rgb===0x2e4247)
+  const front=Math.max(...lobby.map(p=>p.z))
+  const xs=lobby.map(p=>p.x)
+  assert.ok(Math.abs(Math.max(...xs)-Math.min(...xs)-16.72)<.01)
+  const mid=(Math.max(...xs)+Math.min(...xs))/2
+  assert.ok(Math.abs(c*mid+s*(front+.935)-36.5)<.015)
+  assert.ok(Math.abs(c*(front+.935)-s*mid-13.35)<.015)
+  const model=local('theatre',0)
+  const steps=model.filter(p=>p.rgb===0xc8b99f&&p.x>88.9&&p.x<94.8&&p.y>0&&p.y<1.5)
+  assert.equal(groups(steps,'y'),10)
+  assert.ok(steps.some(p=>p.x>94&&p.y<.15))
+  assert.ok(steps.some(p=>p.x<89.1&&p.y>1.48))
+  assert.ok(model.some(p=>p.z< -19&&p.y>26))
+  assert.ok(period.routes.some(r=>r.name==='Leidesdorf garden walk'&&r.points.length>=6))
+  assert.ok(period.zones.some(q=>q.name==='Moon Grove'&&q.use==='garden'))
+  assert.ok(model.every(p=>p.x> -40||p.y<10))
+  assert.ok(!period.zones.some(q=>q.name==='Surface parking opposite the theatre'))
+})
+
+test('the Shrine lawn, resting stones and five bowed garden walls clear the paths',()=>{
+  const model=local('shrine',0)
+  const stones=model.filter(p=>p.rgb===0xc0ad91)
+  assert.equal(stones.length,4*24)
+  for(const p of stones){
+    const r=Math.hypot(p.x+1,p.z-44)
+    assert.ok(r>5&&r<5.9&&p.y>=.49&&p.y<1)
+  }
+  const walls=model.filter(p=>p.rgb===0xb3926f&&p.y>0)
+  assert.equal(groups(walls,'y'),5)
+  const low=walls.filter(p=>p.y<1)
+  assert.ok(low.some(p=>p.x< -34.9&&p.z>120&&p.z<134))
+  assert.ok(low.some(p=>p.x> -24&&p.z<80))
+  const reserve=period.zones.find(q=>q.name==='Shrine and upper garden walks')
+  assert.equal(reserve.use,'open')
+  for(const p of [[-2580,375],[-2580,420],[-2584,532],[-2662,438],[-2690,498]]){
+    assert.ok(inside(p,reserve.points))
+  }
+})
+
+test('outdoor stair meets the west side of the gallery court on an 11.2 m grid',()=>{
+  const lid=point(find('shrine')),halls=point(find('museum'))
+  const grade=p=>period.pads.find(a=>inside(p,a.outline)).altitude
+  const walk=local('shrine',0)
+  const flights=walk.filter(p=>p.rgb===0xd8c7a8&&Math.abs(p.x-68.6)<.01&&p.z>40&&p.y>.5)
+  assert.equal(groups(flights,'y'),30)
+  const top=walk.find(p=>Math.abs(p.x-86.28)<.01&&p.z>145&&p.y>5)
+  const gallery=local('museum',0)
+  const court=gallery.find(p=>Math.abs(p.x+32.725)<.01&&p.z>10&&p.y>0)
+  assert.ok(Math.abs(lid[0]+top.x-halls[0]-court.x)<.01)
+  assert.ok(Math.abs(grade(lid)+top.y-grade(halls)-court.y)<.01)
+  const lights=gallery.filter(p=>p.rgb===0x66818b)
+  assert.equal(new Set(lights.map(p=>Math.round(p.z*100))).size,16)
+  assert.ok(lights.every(p=>p.z>47&&p.z<63&&p.y>10))
+  const centres=new Set()
+  for(const {x,z,rgb} of gallery){
+    if(rgb!==0xd3c9b4)continue
+    const a=x/11.2-.5,b=z/11.2-.5
+    if(Math.abs(a-Math.round(a))<1e-5&&Math.abs(b-Math.round(b))<1e-5){
+      centres.add([Math.round(a),Math.round(b)].join(','))
+    }
+  }
+  assert.equal(centres.size,62)
+  assert.equal(centres.has('-2,10'),false)
+})
+
+test('the two civic approaches leave the nearby streets unobstructed',()=>{
+  for(const name of ['theatre','shrine','museum']){
+    const [x,z]=point(find(name))
+    const nearby=[]
+    for(const r of period.routes.filter(r=>r.kind==='street')){
+      for(let i=1;i<r.points.length;i++){
+        if(distance([x,z],r.points[i-1],r.points[i])<230)nearby.push([r,i])
+      }
+    }
+    assert.ok(nearby.length>0)
+    for(const p of local(name,0)){
+      for(const [r,i] of nearby){
+        if(distance([x+p.x,z+p.z],r.points[i-1],r.points[i])<r.width*.5){
+          assert.fail(name+' overlaps '+r.name)
+        }
+      }
+    }
+  }
 })

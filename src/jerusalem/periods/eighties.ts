@@ -7,7 +7,8 @@ import {sepulchre,omar,redeemer,dormition,magdalene,nations,ascension} from './e
 import {jaffa,citadel,damascus,james} from './eighties/gates.ts'
 import {railway,freight,bus,ymca,kingDavid,notreDame,rockefeller,mill,mamilla} from './eighties/civic.ts'
 import {andrew,khan} from './eighties/stationRoad.ts'
-import {clal,plazaHotel,theatre,gilo,shrine,museum} from './eighties/modern.ts'
+import {theatre} from './eighties/talbiya.ts'
+import {clal,plazaHotel,gilo,shrine,museum} from './eighties/modern.ts'
 import {core,lanes,pads} from './eighties/plan.ts'
 import {districts} from './eighties/districts.ts'
 import {arteries} from './eighties/streets.ts'
@@ -89,12 +90,12 @@ const landmarks:Landmark[]=[
     'A broad podium and office slab occupy the former Alliance school site. The complex opened in 1978. A displaced stone gate recalls the earlier school.'),
   site('plaza-hotel','Jerusalem Plaza Hotel',[-1248,74],26,126,1.1,plazaHotel,
     'The hotel opened in 1973. Deep rows of balconies catch the afternoon light on a tall slab above the older roofs of central Jerusalem.'),
-  site('theatre','Sherover Theatre',[-1458,898],27,92,-.72,theatre,
-    'The original 1971 hall stands above a broad flight of steps in Talbiya. The 1986 expansion is still years away. The relief over the doors is abstracted.'),
-  site('shrine','Shrine of the Book',[-2661,394],21,73,-.52,shrine,
-    'A square pool surrounds the white ceramic dome. To its east, the stairs descend between stone rails in front of the black basalt wall.'),
-  site('museum','Israel Museum galleries',[-2542,526],45,147,1.1,museum,
-    'Square galleries climb the hill in multiples of twelve metres. The grouping illustrates the architects’ modular design. The exact extent of the 1980 galleries is uncertain.'),
+  site('theatre','Sherover Theatre',[-1459,898],27,151,.59,theatre,
+    'A broad stone square climbs from Marcus Street to the low glazed doors. Look above the relief for the high stage loft. The planted ground to the west still lies open before the Crown extension.'),
+  site('shrine','Shrine of the Book',[-2661,394],21,82,-.52,shrine,
+    'Walk past the lawn to the square pool under a tiled white dome. East of the water the stair disappears below a dark basalt wall. Four stone seats form a circle among the trees.'),
+  site('museum','Israel Museum galleries',[-2542,526],25,183,-.69,museum,
+    'An outdoor stair leads up past the sculpture garden. The stone galleries on the hill have grown since 1965. A narrow band of windows separates each pale wall from the edge of its roof.'),
   site('gilo','Gilo hillside housing',[-3840,5220],23,90,-.96,gilo,
     'Overlapping terraces and an external stair follow the hillside. This example interprets a 1973–76 housing design. Its position within Gilo is illustrative.')
 ]
