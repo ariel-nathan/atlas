@@ -1,0 +1,176 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { MeshBuilder, VERTEX_STRIDE } from '../src/mesh.ts'
+import { ll } from '../src/jerusalem/period.ts'
+import period from '../src/jerusalem/periods/temple.ts'
+import { bearing, deck, frame, mount, plateau, rock, stoaAt, west } from '../src/jerusalem/periods/temple/controls.ts'
+import { grade, valley } from '../src/jerusalem/periods/temple/valley.ts'
+
+const issue = JSON.parse(readFileSync(new URL('../docs/issues/ATLAS-0011.json',import.meta.url),'utf8'))
+const [[w,s,e,n]] = issue.bounds
+const [left,bottom] = ll(w,s)
+const [right,top] = ll(e,n)
+const near = (a,b,tolerance=.01) => assert.ok(Math.abs(a-b)<tolerance, a+' differs from '+b)
+const distance = ([x,z],[u,v]) => Math.hypot(x-u,z-v)
+const inside = ([x,z],p) => p.reduce((hit,[a,b],i) => {
+  const [c,d] = p[(i+1)%p.length]
+  return (b>z)!==(d>z) && x<a+(z-b)*(c-a)/(d-b) ? !hit : hit
+},false)
+const edges = p => p.map((a,i)=>[a,p[(i+1)%p.length]])
+const area = p => edges(p).reduce((s,[[x,z],[u,v]])=>s+x*v-u*z,0)/2
+const cross = ([a,b],[c,d],[x,z]) => (c-a)*(z-b)-(d-b)*(x-a)
+const intersect = ([a,b],[c,d]) =>
+  cross(a,b,c)*cross(a,b,d)<0 && cross(c,d,a)*cross(c,d,b)<0
+const local = spot => ll(spot.lon,spot.lat)
+const site = id => period.landmarks.find(l=>l.id==='temple-'+id)
+const route = name => period.routes.find(r=>r.name===name)
+const allPoints = [
+  ...period.zones.map(z=>z.points), ...period.routes.map(r=>r.points),
+  ...period.pads.map(p=>p.outline), ...period.buildings.map(b=>b.points),
+  period.landmarks.map(local)
+]
+
+test('Temple period belongs to the accepted year and geographic box',()=>{
+  assert.equal(period.issue,issue.id)
+  assert.equal(period.id,issue.owner)
+  assert.equal(period.year,30)
+  assert.deepEqual([issue.from,issue.until],['0030-01-01','0031-01-01'])
+  assert.equal(period.style,'herodian')
+  assert.equal(period.changes.length,3)
+  assert.ok(period.name.length<=30)
+  for (const points of allPoints) for (const [x,z] of points)
+    assert.ok(x>=left && x<right && z<=bottom && z>top, 'outside the claim '+[x,z])
+  assert.equal(period.landmarks.length,10)
+  assert.equal(new Set(period.landmarks.map(l=>l.id)).size,10)
+  assert.equal(new Set(period.routes.map(r=>r.name)).size,period.routes.length)
+  for (const l of period.landmarks) {
+    assert.ok(l.name.length && l.note.length>45 && l.note.length<240)
+    assert.ok(l.clear>0 && l.range>l.clear && Number.isFinite(l.yaw))
+  }
+})
+
+test('Simple nonzero polygons and no overlapping developed wards',()=>{
+  const developed = period.zones.filter(z=>['dense','residential','suburb','village','ruin'].includes(z.use))
+  assert.ok(developed.length>=20)
+  const lots = [...period.zones,...period.pads.map(p=>({points:p.outline,name:'pad'})),...period.buildings]
+  for (const {name,points} of lots) {
+    assert.ok(points.length>=3 && Math.abs(area(points))>10,name)
+    const segs = edges(points)
+    for (const seg of segs) {
+      assert.ok(distance(...seg)>.1,name)
+      assert.ok(!segs.some(other=>intersect(seg,other)),name)
+    }
+  }
+  for (const [i,a] of developed.entries()) {
+    assert.ok(a.density>0 && a.density<=1 && a.floors>0)
+    for (const b of developed.slice(i+1)) {
+      const crossed = edges(a.points).some(seg=>edges(b.points).some(other=>intersect(seg,other)))
+      assert.ok(!crossed && !a.points.some(p=>inside(p,b.points)) && !b.points.some(p=>inside(p,a.points)),
+        a.name+' overlaps '+b.name)
+    }
+  }
+  for (const l of period.landmarks)
+    assert.ok(period.zones.some(z=>z.use==='open' && inside(local(l),z.points)),l.name)
+})
+
+test('Retaining wall lengths, court, plateau and palace controls agree',()=>{
+  const outline = plateau.map(p=>mount(...p))
+  const sides = edges(outline).map(seg=>distance(...seg))
+  for (const [i,m] of [315,470,280,485].entries()) near(sides[i],m,.8)
+  near(area(outline)/10000,14.2,.1)
+  const mountPad = period.pads.find(p=>p.altitude===738)
+  const [x,z] = local(site('stoa'))
+  near(distance([x,z],mount(...stoaAt)),0)
+  for (const p of [local(rock),[x,z]]) {
+    assert.ok(inside(p,mountPad.outline))
+    assert.equal(period.pads.filter(k=>inside(p,k.outline)).length,1)
+  }
+  near(distance(west(0,-152),west(0,152)),304)
+  assert.ok(inside(local(site('palace')),period.pads.find(p=>p.altitude===775).outline))
+  assert.ok(!inside(local(site('quarry')),outline))
+})
+
+test('Northern limit, aqueduct fragments and stepped route represent the early horizon',()=>{
+  assert.ok(!period.routes.some(r=>/third wall|cardo|decumanus/i.test(r.name)))
+  assert.equal(period.routes.filter(r=>r.kind==='aqueduct').length,2)
+  assert.ok(period.routes.some(r=>r.name.startsWith('Second Wall')))
+  assert.ok(period.routes.some(r=>r.name.startsWith('First Wall')))
+  for (const route of period.routes) {
+    assert.ok(route.points.length>=2 && route.width>0)
+    if (route.kind==='wall') assert.ok(route.height>0)
+    for (let i=1; i<route.points.length; i++) assert.ok(distance(route.points[i-1],route.points[i])>.1)
+  }
+  const rise = frame(valley,grade)
+  const north = route('Tyropoeon ascent · northern end')
+  const south = route('Tyropoeon ascent · southern end')
+  near(distance(north.points.at(-1),rise(0,-40)),0)
+  near(distance(south.points[0],rise(0,40)),0)
+  assert.equal(south.kind,'path')
+  near(south.width,7.5,.2)
+  assert.ok(distance(south.points.at(-1),local(site('siloam')))<56)
+  assert.ok(local(site('siloam'))[1]>local(site('palace'))[1]+490)
+  assert.ok(local(site('bethesda'))[1]<Math.min(...plateau.map(p=>mount(...p)[1])))
+})
+
+test('All landmark meshes are finite, rigid, indexed and within the shared budget',()=>{
+  let total = 0
+  for (const l of period.landmarks) {
+    const m = new MeshBuilder()
+    m.material = 5
+    m.push(4,2,-8,.4)
+    l.build(m)
+    assert.equal(m.material,5)
+    m.pop()
+    assert.throws(()=>m.pop(),RangeError)
+    const {vertices:v,indices:t} = m.build()
+    const size = v.length/VERTEX_STRIDE
+    total+=size
+    assert.ok(size>2200,l.name)
+    assert.equal(t.length%3,0)
+    assert.ok(v.every(Number.isFinite) && t.every(i=>i<size))
+    let lo = Infinity, hi = -Infinity, stone = 0
+    for (let i=0; i<v.length; i+=VERTEX_STRIDE) {
+      lo=Math.min(lo,v[i+1]-2)
+      hi=Math.max(hi,v[i+1]-2)
+      if (v[i+9]===14) stone++
+      near(Math.hypot(v[i+3],v[i+4],v[i+5]),1,1e-5)
+    }
+    assert.ok(stone>0 && lo<0 && hi>3 && hi<65,l.name)
+    for (let i=0; i<t.length; i+=3) {
+      const a=t[i]*VERTEX_STRIDE, b=t[i+1]*VERTEX_STRIDE, c=t[i+2]*VERTEX_STRIDE
+      const ux=v[b]-v[a], uy=v[b+1]-v[a+1], uz=v[b+2]-v[a+2]
+      const vx=v[c]-v[a], vy=v[c+1]-v[a+1], vz=v[c+2]-v[a+2]
+      const winding=(uy*vz-uz*vy)*v[a+3]+(uz*vx-ux*vz)*v[a+4]+(ux*vy-uy*vx)*v[a+5]
+      assert.ok(winding>1e-7,l.name)
+    }
+  }
+  assert.ok(total<300000,'vertex budget exceeded')
+})
+
+test('The outer slab and sanctuary meet at a common level after anchor translation',()=>{
+  const m = new MeshBuilder()
+  const [x,z]=local(site('stoa'))
+  m.push(x,0,z)
+  site('stoa').build(m)
+  m.pop()
+  const v=m.build().vertices
+  const corners=plateau.map(p=>mount(...p))
+  const found=new Set()
+  for (let i=0;i<v.length;i+=VERTEX_STRIDE) {
+    if (Math.abs(v[i+1]-deck)>.001 || v[i+4]<.999) continue
+    for (const [k,p] of corners.entries())
+      if (distance(p,[v[i],v[i+2]])<.001) found.add(k)
+  }
+  assert.equal(found.size,4)
+  const model=new MeshBuilder()
+  site('sanctuary').build(model)
+  const a=model.build().vertices
+  let high=-Infinity, east=-Infinity
+  for (let i=0;i<a.length;i+=VERTEX_STRIDE) {
+    high=Math.max(high,a[i+1])
+    if (a[i+1]>45) east=Math.max(east,a[i]*Math.cos(bearing)-a[i+2]*Math.sin(bearing))
+  }
+  near(high,60.1,.25)
+  assert.ok(east>32 && east<36)
+})
