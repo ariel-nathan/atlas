@@ -3,6 +3,7 @@ import {
   hip, dome, drum, seams, finial, lead, darkLead, ash, cream, shade,
   pane, chalk, stone, sand, timber, umber
 } from './masonry.ts'
+import {cottonPortal, courtStop} from './cotton.ts'
 
 function northPorch(m:M) {
   m.push(0,0,-36.24,pi)
@@ -175,30 +176,14 @@ function portico(m:M,start:number,end:number,n:number) {
   m.pop()
 }
 
-/** Western arcade, cotton merchants' portal and distinct tower profiles.
- * The elongated court is graded as one surface by the period plan. */
+/** The court face is registered to the western arcade. The lower market
+ * has a separate anchor so its hull follows the narrow street. */
 export function cottonGate(m:M) {
-  m.push(-310,0,111)
+  m.push(-courtStop[0],0,-courtStop[1])
   for(const [start,end,n] of [[-328,-253,11],[-248,-167,12],[-162,-120,6],[-102,-43,9]]){
     portico(m,start,end,n)
   }
-  m.push(west(-111),0,-111,pi/2+Math.atan(.17))
-  block(m,0,-1.3,-4.41,18.63,16.84,8.83,stone)
-  recess(m,0,.01,.067,8.71,14.43,ash,.27,4.39,14)
-  ring(m,0,10.05,.117,8.71,4.39,.37,cream,umber,.27,18)
-  for(let i=0;i<4;i++){
-    ring(m,0,9.87-i*.67,.133,7.8-i*1.12,3.91-i*.56,.32,stone,cream,.27)
-  }
-  recess(m,0,.13,.151,4.48,7.89,shade,.21,2.14)
-  ring(m,0,5.88,.171,4.61,2.13,.43,ash,cream,.21)
-  panel(m,0,4.51,.185,4.47,.77,cream)
-  for(const sign of [-1,1]){
-    block(m,sign*5.85,-.4,.41,2.56,10.47,.82,stone)
-    block(m,sign*5.85,9.83,.43,2.72,.42,.9,cream)
-    for(let j=0;j<3;j++)panel(m,sign*7.78,12+j*1.18,.054,2.95,.49,ash)
-    for(const i of [7.37,8.25])recess(m,sign*i,12.29,.078,.7,1.71,pane)
-  }
-  m.pop()
+  cottonPortal(m)
   m.push(337.65,0,-66.4,.14)
   block(m,0,-1,0,5.88,9.94,5.88,cream)
   faces(m,5.88,5.88,()=>{
