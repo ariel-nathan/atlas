@@ -2,15 +2,20 @@ import type { M } from './craft.ts'
 import { arcade, ash, block, dome, edge, facade, finial, lead, pale, pi, row, shade,
   stone, tier, windowArch, wood } from './craft.ts'
 import { city } from './survey.ts'
+import { damascusSquare, jaffaSquare } from './squares.ts'
 import type { Point } from '../../types.ts'
 
-function crown(m:M,w:number,d:number,h:number) {
+function crown(m:M,w:number,d:number,h:number,pointed=false) {
   block(m,0,h,0,w+.38,.46,d+.38,pale)
   facade(m,w,d,length=>{
     const n=Math.max(2,Math.floor(length/2.43))
     row(n,length/n,x=>{
       block(m,x,h+.46,0,1.19,.8,.62,stone)
       block(m,x,h+1.26,0,.91,.19,.53,pale)
+      if(pointed){
+        block(m,x,h+1.45,0,.64,.45,.51,stone)
+        tier(m,x,h+1.9,0,.37,.41,ash,4,.11,14,pi/4)
+      }
     })
   })
 }
@@ -48,6 +53,7 @@ function entrance(m:M,width:number,h:number,d:number) {
 }
 
 export function jaffa(m:M) {
+  jaffaSquare(m)
   m.push(0,0,0,-2.37)
   entrance(m,12.93,11.37,11.61)
   crown(m,12.93,11.61,11.37)
@@ -55,17 +61,69 @@ export function jaffa(m:M) {
   m.pop()
 }
 
+/** The outer frame is pointed, but the actual opening is rectangular.
+ * Keep the central passage free all the way through the block. */
+function amudDoor(m:M) {
+  for(const s of [-1,1]){
+    block(m,s*6.07,-1.77,0,7.86,7.64,11.8,stone)
+    block(m,s*2.22,.15,.02,.16,5.7,11.75,wood,0)
+  }
+  block(m,0,5.87,0,20,8.77,11.8,stone)
+  m.push(0,0,5.91)
+  for(const s of [-1,1]){
+    block(m,s*3.38,.14,.21,.54,6.18,.46,ash)
+    block(m,s*3.68,.16,.38,.19,6.33,.26,pale)
+    block(m,s*3.43,6.14,.26,.91,.38,.74,pale)
+    const arc=(i:number,r:number):[number,number,number]=>{
+      const a=Math.acos(.33)*i/9
+      return [s*(r*Math.cos(a)-1.68),6.39+.89*r*Math.sin(a),.44]
+    }
+    for(let i=0;i<9;i++){
+      const a=arc(i,4.74),b=arc(i,5.34),c=arc(i+1,5.34),d=arc(i+1,4.74)
+      m.material=14
+      if(s===1)m.quad(a,b,c,d,i%2?stone:ash)
+      else m.quad(b,a,d,c,i%2?stone:ash)
+      m.beam(a,d,.13,pale)
+      m.beam(b,c,.13,pale)
+      m.quad([a[0],a[1],-.04],a,d,[d[0],d[1],-.04],ash)
+    }
+  }
+  block(m,0,5.86,.11,4.51,.47,.24,ash)
+  block(m,0,7.44,.11,2.56,.99,.21,pale)
+  block(m,0,7.57,.23,2.25,.7,.09,ash)
+  m.pop()
+}
+
 export function damascus(m:M) {
   m.push(0,0,0,-2.42)
-  entrance(m,20,14.64,11.8)
-  crown(m,20,11.8,14.64)
+  damascusSquare(m)
+  amudDoor(m)
+  // The inner elevation has a second, round arch and a medallion.
+  // Its depth is abbreviated to preserve the short descending lane.
+  m.push(0,0,-6.57,pi)
+  arcade(m,1,5.1,3.45,2.58,1.38,stone,.79,11)
+  for(const s of [-1,1]){
+    block(m,s*3.6,-.82,0,1.42,9.12,1.5,stone)
+    block(m,s*3.08,-.46,.76,.29,4.52,.28,pale)
+  }
+  block(m,0,6.62,0,6.21,1.68,1.52,stone)
+  block(m,0,8.3,0,8.91,.29,1.78,pale)
+  roundel(m,0,7.4,.8,.51)
+  for(let i=0;i<12;i++){
+    const a=i*pi/12,b=(i+1)*pi/12
+    const stoneEdge=(q:number,r:number):[number,number,number]=>
+      [r*Math.cos(q),3.55+(r+.18)*Math.sin(q),.88]
+    m.quad(stoneEdge(a,2.62),stoneEdge(a,3.04),stoneEdge(b,3.04),stoneEdge(b,2.62),i%2?ash:pale)
+  }
+  m.pop()
+  crown(m,20,11.8,14.64,true)
   block(m,0,-1.3,1,41.79,1.46,14.2,ash)
   for(const s of [-1,1]){
     m.push(s*15.46,0,3.06,s*.045)
     block(m,0,-1.8,0,11.05,18.6,18.11,stone)
     block(m,0,3.61,0,11.21,.43,18.3,ash)
     block(m,0,14.11,0,11.26,.27,18.42,pale)
-    crown(m,11.05,18.11,16.8)
+    crown(m,11.05,18.11,16.8,true)
     m.push(0,0,9.09)
     row(3,2.51,x=>{
       block(m,x,14.33,.38,1.16,1.31,.82,stone)
@@ -77,7 +135,7 @@ export function damascus(m:M) {
   }
   m.push(0,0,5.93)
   for(const s of [-1,1]){
-    for(const [u,v,r] of [[4.58,4,.58],[4.8,6.51,.46],[3.86,8.51,.61],[2.93,10.21,.4],[1.56,11.42,.56]]) {
+    for(const [u,v,r] of [[4.58,4,.58],[4.8,6.51,.46],[4.66,8.51,.52],[3.69,10.52,.44],[1.95,11.68,.48]]) {
       roundel(m,s*u,v,.09,r)
     }
     block(m,s*6.43,1.42,.21,.53,10.88,.53,pale)

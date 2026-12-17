@@ -1,3 +1,4 @@
+import { streetHead } from './squares.ts'
 import type { M } from './craft.ts'
 import { arcade, around, ash, block, cross, dome, facade, glass, iron, lead, light, pale,
   pi, row, shade, stone, terrace, tier, windowArch, wood } from './craft.ts'
@@ -172,6 +173,7 @@ export function gethsemane(m:M) {
 /** Hotel Citadel. Salmon 1936 no. 31 and 1945 no. 45. The main
  * entrance faces the square. The diagonal lane passes the west corner. */
 export function imperial(m:M) {
+  streetHead(m)
   const shutter=0x687567, linen=0xe3d4b3
   m.push(0,0,0,.09)
   const balcony=(x:number,y:number,w:number)=>{

@@ -41,6 +41,14 @@ function quarter(e:number,n:number,x:number,y:number,width:number,height:number)
 export const fourteenA=quarter(171250,131250,102,371,1244,1244)
 export const fourteenC=quarter(171250,130625,100,368,1249,1253)
 export const thirteenD=quarter(170625,130625,100,369,1249,1250)
+export const tenB=quarter(171875,132500,104,375,1243,1242)
+
+/** U runs west along the front of Damascus Gate, V out to Nablus Road. */
+export const amud:Sheet=(u,v)=>{
+  const [x,z]=city(562,336),s=Math.sin(-2.42),c=Math.cos(-2.42)
+  return [x+c*u+s*v,z-s*u+c*v]
+}
+
 export function metres(x:number,z:number):Point{return [x,z]}
 export function read(project:Sheet, uv:number[]):Point[] {
   const points:Point[] = []

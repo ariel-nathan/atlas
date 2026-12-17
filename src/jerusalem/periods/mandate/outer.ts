@@ -1,10 +1,11 @@
 import type { Trace, Zone } from '../../period.ts'
-import { hills, metres, north, plot, south, town, west } from './survey.ts'
+import { city, hills, metres, north, plot, south, town, west } from './survey.ts'
 
 export function outer(zones:Zone[],routes:Trace[]) {
   // Read the coloured road lines independently of the municipal boundary.
   // The dark stipple in the Old City is replaced by the larger-scale plan.
   const {land,homes,line} = plot(town,zones,routes)
+  const local=plot(metres,zones,routes)
   homes('Mea Shearim and Beit Yisrael','dense',.7,2,.3,
     346,239, 443,103, 513,80, 647,176, 588,230, 525,316, 450,301)
   homes('Bukhara and Geula','residential',.57,2,.57,
@@ -64,10 +65,14 @@ export function outer(zones:Zone[],routes:Trace[]) {
   land('Hinnom terraces','grove',634,808,679,825,668,901,650,915)
 
   // The three sides of the Mandate commercial triangle remain distinct.
-  line('Jaffa Road','street',13,75,365,87,376,126,388,168,390,205,398,246,427,285,461,349,497,414,550,479,601,528,623,568,635,610,671,672,738,693,775,700,776)
+  line('Jaffa Road','street',13,75,365,87,376,126,388,168,390,205,398,246,427,285,461,349,497,414,550,479,601,528,623,568,635,604.5,679)
+  local.line('Jaffa Road · shops to gate','street',9.4,
+    ...town(604.5,679),-528,-144,-517,-121,-500,-97,-448,-52,-416,-22,-399,-8,-365,20,-346,35,-340,45)
   line('King George Avenue','street',13,378,452,350,496,304,550,276,609,282,710,304,758,350,840)
   line('Ben Yehuda Street','street',9,316,534,358,535,414,550)
-  line('Street of the Prophets','street',10,246,427,266,420,337,432,377,452,490,481,547,468,616,466,650,480,684,481,735,520,785,548)
+  local.line('Street of the Prophets','street',8.1,
+    ...town(246,427),-1468,-903,-1281,-872,-1175,-819,-878,-742,-727,-776,-546,-781,
+    -456,-744,-366,-742,-259,-648,-188,-610,-150,-591,-111,-571,-97,-571)
   line('Strauss Street and Geula','street',8,378,452,389,414,406,367,454,338,474,263,469,215,493,171,545,115)
   line('Bukhara lanes','lane',6,240,279,251,251,305,210,361,138,407,88)
   line('Mea Shearim Street','street',7,268,238,284,246,369,274,440,309,505,315,570,348,642,370)
@@ -80,15 +85,22 @@ export function outer(zones:Zone[],routes:Trace[]) {
   line('South Rehavia link','lane',5,215,712,237,786,255,853,295,941)
   line('Street southwest of Mamilla','street',9,350,840,401,892,463,936,526,980,536,984)
   line('West of the Russian Compound','street',8,477,600,495,632,531,709,531,723)
-  line('Mamilla Road','street',11,531,722,577,730,633,749,690,775,700,776)
-  line('Julian’s Way','street',11,611,670,566,698,532,705,531,723,512,755,498,816,501,859,507,901,528,941,536,984)
-  line('Hinnom valley road','street',8,688,777,684,828,687,871,673,907,673,980,673,984)
+  local.line('Mamilla Road','street',10.3,-770,-104,-648,-83,-523,-55,-476,-37,-436,-22,-399,-8)
+  line('Julian’s Way','street',11,604.5,679,566,698,532,705,531,723,512,755,498,816,501,859,507,901,528,941,536,984)
+  local.line('Hinnom valley road','street',7.3,-340,45,-349,58,-353,76,-352,129,
+    -367,176,-359,290,-396,385,-396,579,-396,589)
   line('King David approach','lane',6,501,842,509,848,511,865,512,876,509,894)
-  line('West of the walls','street',12,700,776,694,773,626,710,611,670,595,611,588,532,594,478,609,421,642,370,687,311,717,271,750,209,743,151,758,102,773,94,823,105)
-  line('New Gate to Damascus Gate','street',10,611,670,684,627,742,591,783,548,805,524)
-  line('Nablus road','street',10,788,542,757,474,749,428,726,358,727,308,739,277,749,208)
-  line('Salah al-Din axis','street',9,915,488,858,441,813,354,775,305,741,273)
-  line('Northern and eastern approach','street',10,783,548,837,513,913,490,970,483,1045,470,1072,496,1112,554,1090,618,1118,635,1124,670,1141,705,1165,900)
+  line('West of the walls','street',12,604.5,679,611,670,595,611,588,532,594,478,609,421,642,370,687,311,717,271,750,209,743,151,758,102,773,94,823,105)
+  local.line('Road along the northern wall','street',9.2,
+    ...town(604.5,679),-560,-225,-537,-237,-483,-269,-458,-284,-426,-304,-381,-345,
+    -214,-451,-176,-491,-121,-552,-97,-571)
+  local.line('Lane to New Gate','lane',4.4,-458,-284,-465,-275,-458.7,-261.5,...city(143,610))
+  local.line('Nablus road','street',8.2,-97,-571,-88,-591,-100,-617,-136,-697,-174,-760,
+    -195,-882,-256,-1067,...town(728.4,318.9),...town(731.2,301.5),...town(733.8,286),
+    ...town(742,269),-195,-1464)
+  line('Salah al-Din axis','street',9,915,488,858,441,813,354,775,305,742,269)
+  local.line('Northern and eastern approach','street',9.2,-97,-571,-84,-591,-58,-610,-26,-629,18,-646,
+    37,-657,237,-718,387,-736,585,-771,656,-702,762,-548,704,-379,777,-334,793,-241,838,-149,901,367)
   line('St Stephen’s Gate to the Kidron','lane',5.5,1040,622,1089,608,1118,619,1157,640)
   line('Sheikh Jarrah to the ridge','street',9,746,206,783,216,856,256,930,271,996,285,1056,304)
   line('Bethlehem branch by the railway terminus','lane',6,535,975,560,974,583,981)
