@@ -1,0 +1,25 @@
+{
+  "id": "ATLAS-0031",
+  "owner": "railway",
+  "branch": "history/jerusalem-railway",
+  "brief": "docs/research/jerusalem-railway.md",
+  "place": "Jerusalem · The railway and a new entrance",
+  "period": "Circa 1898 CE",
+  "from": "1898-01-01",
+  "until": "1899-01-01",
+  "bounds": [
+    [
+      35.146,
+      31.705,
+      35.316,
+      31.849
+    ]
+  ],
+  "focus": "Reconstruct November 1898 with the recently opened passage by Jaffa Gate, the railway, the city, villages and new neighbourhoods. Check the new church, walls and road works against dated plans and photographs. Exclude the Jaffa clock tower.",
+  "criteria": [
+    "One original Jerusalem reconstruction anchored in a dated archaeological or survey horizon. Map the extent of settlement and surrounding land, streets and public architecture in metres.",
+    "No demographic modeling, people, economics, weapons or operational security details. A model represents the fabric of a place.",
+    "Provide thorough primary and scholarly research, precise source locators, chronological comparisons, a geographic control table, explicit uncertainty, original code and tests, attribution and a pull request.",
+    "Use only the project’s native geometry writer and period schema. Keep historical assumptions visible."
+  ]
+}
