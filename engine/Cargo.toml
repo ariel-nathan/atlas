@@ -1,0 +1,15 @@
+[package]
+name = "atlas-geography"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+name = "geography"
+crate-type = ["rlib", "cdylib"]
+
+[profile.release]
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

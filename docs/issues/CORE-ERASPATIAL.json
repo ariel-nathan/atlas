@@ -1,0 +1,8 @@
+{
+  "id": "CORE-ERASPATIAL",
+  "owner": "eraspatial",
+  "branch": "core/eraspatial",
+  "brief": "docs/research/core-eraspatial.md",
+  "title": "Standalone Rust historical geometry kernel",
+  "focus": "Create a portable Rust and WASM spatial kernel for querying and comparing historical footprints. No people or economic simulation."
+}
