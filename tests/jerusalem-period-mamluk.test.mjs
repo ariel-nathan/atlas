@@ -1,0 +1,203 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {MeshBuilder,VERTEX_STRIDE} from '../src/mesh.ts'
+import {ll} from '../src/jerusalem/period.ts'
+import p from '../src/jerusalem/periods/mamluk.ts'
+import {pick} from '../src/jerusalem/periods/mamluk/survey.ts'
+import {cotton} from '../src/jerusalem/periods/mamluk/streets.ts'
+import {sepulchre} from '../src/jerusalem/periods/mamluk/sepulchre.ts'
+import {upperCourt} from '../src/jerusalem/periods/mamluk/rock.ts'
+
+const claim=JSON.parse(readFileSync(new URL('../docs/issues/ATLAS-0023.json',import.meta.url)))
+const [[w,s,e,n]]=claim.bounds
+const [xmin,zmin]=ll(w,n),[xmax,zmax]=ll(e,s)
+const within=([x,z])=>x>xmin&&x<xmax&&z>zmin&&z<zmax
+const dist=([a,b],[u,v])=>Math.hypot(u-a,v-b)
+const sites=new Map(p.landmarks.map(a=>[a.id.slice('mamluk-'.length),a]))
+const anchor=id=>ll(sites.get(id).lon,sites.get(id).lat)
+const edges=ps=>ps.map((a,i)=>[a,ps[(i+1)%ps.length]])
+const signed=([x,z],[a,b],[u,v])=>(a-x)*(v-z)-(b-z)*(u-x)
+const area=ps=>edges(ps).reduce((sum,[a,b])=>sum+signed([0,0],a,b)/2,0)
+
+// Winding with shared edges excluded. Two districts can border the same lane.
+function interior(pt,ps){
+  let wind=0
+  for(const [a,b] of edges(ps)){
+    const d=signed(a,b,pt)
+    if(Math.abs(d)<1e-6&&dist(a,pt)+dist(b,pt)-dist(a,b)<1e-6)return false
+    if(a[1]<=pt[1]&&b[1]>pt[1]&&d>0)wind++
+    if(a[1]>pt[1]&&b[1]<=pt[1]&&d<0)wind--
+  }
+  return wind!==0
+}
+function crosses([a,b],[c,d]){
+  const opposite=(a,b,c,d)=>signed(a,b,c)*signed(a,b,d)<-1e-6
+  return opposite(a,b,c,d)&&opposite(c,d,a,b)
+}
+function render(build){
+  const m=new MeshBuilder()
+  m.material=2
+  build(m)
+  assert.equal(m.material,2)
+  assert.throws(()=>m.pop(),RangeError)
+  return m.build()
+}
+
+test('The single 1490 date is tied to ATLAS-0023 and the named author',()=>{
+  assert.equal(p.issue,'ATLAS-0023')
+  assert.equal(p.issue,claim.id)
+  assert.equal(p.id,claim.owner)
+  assert.equal(p.style,'mamluk')
+  assert.equal(p.year,1490)
+  assert.equal(claim.from,'1490-01-01')
+  assert.equal(claim.until,'1491-01-01')
+  assert.ok(p.name.length<=30&&p.evidence.length>60)
+  assert.equal(p.changes.length,3)
+  assert.equal(sites.size,p.landmarks.length)
+  assert.equal(sites.size,28)
+  for(const [id,a] of sites){
+    assert.equal('mamluk-'+id,a.id)
+    assert.ok(a.name&&a.note.length>50&&a.note.length<=240,id)
+    assert.ok(a.clear>0&&a.range>a.clear&&Number.isFinite(a.yaw)&&within(anchor(id)),id)
+  }
+  // Independent controls in geographic degrees. These allow for the width
+  // of a building when the anchor is the court rather than the dome.
+  for(const [id,lon,lat,r] of [
+    ['rock',35.23543,31.778,13],['sepulchre',35.22972,31.77847,10],
+    ['jaffa',35.22762,31.77663,8],['damascus',35.23036,31.78162,14],
+    ['james',35.22905,31.77459,14],['qibli',35.235644,31.776238,2],
+    ['cross',35.20825,31.77202,13]
+  ])assert.ok(dist(anchor(id),ll(lon,lat))<r,id)
+})
+
+test('All polygons are simple and the developed districts have disjoint interiors',()=>{
+  const developed=[]
+  const errors=[]
+  for(const {name,points,density,use,floors} of [
+    ...p.zones,...p.pads.map(({outline:points},i)=>({name:'pad '+i,points}))
+  ]){
+    if(!points.every(within)||!(area(points)>0))errors.push(name+' scope or winding')
+    const sides=edges(points)
+    if(sides.some(a=>dist(...a)<.05||sides.some(b=>crosses(a,b))))errors.push(name+' geometry')
+    if(!['dense','residential','suburb','ruin','village'].includes(use))continue
+    assert.ok(density>0&&density<=1&&floors>=1&&floors<3,name)
+    for(const b of developed){
+      const overlaps=sides.some(a=>edges(b.points).some(c=>crosses(a,c)))||
+        points.some(a=>interior(a,b.points))||b.points.some(a=>interior(a,points))
+      if(overlaps)errors.push(name+' overlaps '+b.name)
+    }
+    developed.push({name,points,use})
+  }
+  assert.deepEqual(errors,[])
+  assert.ok(developed.filter(a=>a.use==='village').length>=14)
+  assert.ok(developed.some(a=>a.name.includes('Maghariba')&&interior(pick(1750,2265),a.points)))
+  const basin=p.zones.find(a=>a.name==='Mamilla Pool')
+  assert.ok(interior(ll(35.22062,31.77798),basin.points))
+  assert.ok(area(basin.points)>5000&&area(basin.points)<5900)
+})
+
+test('A broken town perimeter coexists with the long Haram retaining walls',()=>{
+  const [court]=p.pads
+  assert.equal(court.altitude,739)
+  for(const id of ['rock','qibli','chain','iron','cotton','ashrafiyya','qaytbay','northwest','northeast']){
+    assert.ok(interior(anchor(id),court.outline),id)
+  }
+  let long=0,fragments=0
+  for(const r of p.routes) {
+    assert.ok(r.width>0&&r.points.length>=2&&r.points.every(within),r.name)
+    assert.notEqual(r.kind,'rail')
+    const lengths=r.points.slice(1).map((a,i)=>dist(a,r.points[i]))
+    assert.ok(lengths.every(x=>x>.05),r.name)
+    if(r.kind!=='wall')continue
+    const length=lengths.reduce((a,b)=>a+b)
+    if(r.name.includes('enclosure'))long+=length
+    else {
+      assert.ok(r.height<=3&&length<136,r.name)
+      fragments+=length
+    }
+  }
+  assert.ok(long>759&&long<842)
+  assert.ok(fragments>400&&fragments<1100)
+  for(const [name,id0,id1] of [['David Street','jaffa','three-lanes'],['Chain Street','three-lanes','chain']]){
+    const r=p.routes.find(r=>r.name===name)
+    assert.ok(dist(r.points[0],anchor(id0))<(id0==='three-lanes'?77:2))
+    assert.ok(dist(r.points.at(-1),anchor(id1))<(id1==='three-lanes'?77:4))
+  }
+})
+
+test('The bridge and both channel ends share a support plane',()=>{
+  const [x,z]=anchor('bridge'),pad=p.pads.find(p=>interior([x,z],p.outline))
+  assert.equal(pad.altitude,732)
+  const pool=p.zones.find(z=>z.name.includes('al-Sultan'))
+  for(const v of pool.points)assert.ok(interior(v,pad.outline))
+  const ends=p.routes.filter(t=>t.kind==='aqueduct'&&t.height>4)
+  assert.equal(ends.length,2)
+  for(const s of [-1,1]){
+    const at=[x+s*28.97*Math.cos(.35),z-s*28.97*Math.sin(.35)]
+    assert.ok(interior(at,pad.outline))
+    assert.ok(ends.some(t=>t.points.some(v=>dist(v,at)<.5)))
+  }
+})
+
+test('Meshes restore the drawing state and stay deterministic, finite and within budget',()=>{
+  let total=0
+  for(const [id,l] of sites) {
+    const mesh=render(l.build),{vertices:v,indices:i}=mesh
+    assert.deepEqual(mesh,render(l.build),id)
+    const count=v.length/VERTEX_STRIDE
+    assert.ok(count>500&&Number.isInteger(count)&&i.length%3===0&&i.length>0,id)
+    assert.ok(i.every(k=>k<count)&&v.every(Number.isFinite),id)
+    let bottom=Infinity,top=-Infinity,stone=0
+    const [x,z]=anchor(id)
+    for(let k=0;k<v.length;k+=VERTEX_STRIDE){
+      assert.ok(within([v[k]+x,v[k+2]+z]),id)
+      assert.ok(Math.abs(Math.hypot(v[k+3],v[k+4],v[k+5])-1)<1e-5,id)
+      assert.ok(v[k+9]===14||v[k+9]===15,id)
+      if(v[k+9]===14)stone++
+      bottom=Math.min(bottom,v[k+1])
+      top=Math.max(top,v[k+1])
+    }
+    assert.ok(stone>count*.85&&bottom<0&&bottom>=-6&&top>3&&top<50,id)
+    total+=count
+  }
+  assert.ok(total>250000&&total<300000,String(total))
+})
+
+// Intersect vertical rays with the actual triangles. A dark panel drawn on
+// top of a solid roof would fail the daylight checks.
+function highest(mesh,x,z) {
+  const {vertices:v,indices:i}=mesh
+  let y=-Infinity
+  for(let j=0;j<i.length;j+=3){
+    const a=10*i[j],b=10*i[j+1],c=10*i[j+2]
+    const ux=v[b]-v[a],uz=v[b+2]-v[a+2],vx=v[c]-v[a],vz=v[c+2]-v[a+2]
+    const d=ux*vz-uz*vx
+    if(Math.abs(d)<1e-9)continue
+    const A=((x-v[a])*vz-(z-v[a+2])*vx)/d,B=((z-v[a+2])*ux-(x-v[a])*uz)/d
+    if(A>=-1e-6&&B>=-1e-6&&A+B<=1.000001)y=Math.max(y,v[a+1]+A*(v[b+1]-v[a+1])+B*(v[c+1]-v[a+1]))
+  }
+  return y
+}
+function local(build){
+  const m=new MeshBuilder()
+  build(m)
+  return m.build()
+}
+
+test('The thirty roof lights, the open Anastasis cone and raised court are physical geometry',()=>{
+  const hall=local(cotton)
+  for(let i=0;i<30;i++){
+    const z=-4-3*i
+    assert.ok(highest(hall,.05,z)<.25,'roof light '+i)
+    assert.ok(highest(hall,.05,z-.876)>7.1,'vault '+i)
+  }
+  const church=local(sepulchre)
+  assert.ok(highest(church,-16.43,-.42)<22.5)
+  assert.ok(highest(church,-11.43,-.42)>31)
+  assert.ok(highest(church,-1.72,19.16)>44)
+  const court=local(upperCourt)
+  assert.ok(Math.abs(highest(court,31.53,25.14)-4.23)<.001)
+  assert.ok(highest(court,0,0)>37)
+  assert.ok(highest(court,39.46,.24)>16)
+})
