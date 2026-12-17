@@ -1,0 +1,29 @@
+{
+  "pixelOrder": "x right, y down from top-left edge of ct012054.tif",
+  "coordinateOrder": "WGS 84 longitude, latitude in decimal degrees",
+  "fit": [
+    {"id":"north", "pixel":[1254,694], "lonLat":[35.217223,31.866547], "reference":"OurAirports IL-0023, former Jerusalem airfield midpoint"},
+    {"id":"nativity", "pixel":[1145,2702], "lonLat":[35.20758333,31.70430556], "reference":"Wikidata Q194504 P625, Church of the Nativity"},
+    {"id":"knesset", "pixel":[1123,1802], "lonLat":[35.20555556,31.77666667], "reference":"Wikidata Q16129617 P625, Knesset building"},
+    {"id":"dome", "pixel":[1445,1786], "lonLat":[35.23527778,31.77805556], "reference":"Wikidata Q172077 P625, Dome of the Rock"},
+    {"id":"battir", "pixel":[443,2370], "lonLat":[35.13966909,31.73043186], "grid":[163317,126427], "reference":"Survey 16/12, railway southern turn at Battir"},
+    {"id":"soreq", "pixel":[713,1609], "lonLat":[35.16571669,31.79253417], "grid":[165788,133312], "reference":"Survey 16/13, highway and valley crossing by Motza"}
+  ],
+  "check": [
+    {"id":"station", "pixel":[1329,1920], "lonLat":[35.22469444,31.76688889], "reference":"Wikidata Q2920513 P625, Jerusalem–Khan station"},
+    {"id":"haniya", "pixel":[655,2169], "lonLat":[35.16046949,31.74696254], "grid":[165289,128259], "reference":"Survey 16/12, rail arc north of Kh. el Haniya"},
+    {"id":"malha", "pixel":[934,2135], "lonLat":[35.18653665,31.74980071], "grid":[167759,128573], "reference":"Survey 16/12, first high arc southeast of El Maliha"},
+    {"id":"shufat", "pixel":[1426,1402], "lonLat":[35.23352069,31.80954548], "grid":[172209,135198], "reference":"Survey 17/13, east road junction south of Shu‘fat"},
+    {"id":"jericho", "pixel":[1967,1742], "lonLat":[35.28439933,31.78086349], "grid":[177029,132020], "reference":"Survey 17/13, southern inflection on the older road to Jericho"},
+    {"id":"sepulchre", "pixel":[1379,1779], "lonLat":[35.2297422,31.7783835], "way":1022672085, "reference":"OSM, Holy Sepulchre"},
+    {"id":"jaffa", "pixel":[1361,1806], "lonLat":[35.2275435,31.7766282], "way":391433915, "reference":"OSM, street meeting the western wall at Jaffa Gate"},
+    {"id":"northeast", "pixel":[1459,1716], "eastSouth":[545.55,-748.85], "way":137726904, "reference":"OSM, northeast wall corner"},
+    {"id":"southeast", "pixel":[1464,1814], "eastSouth":[621,101.8], "way":391433907, "reference":"OSM, southeast wall corner"},
+    {"id":"southwest", "pixel":[1364,1852], "eastSouth":[-308.6,453.45], "way":511655207, "reference":"OSM, southwest wall corner"},
+    {"id":"northwest", "pixel":[1341,1778], "eastSouth":[-503.05,-156.8], "way":391433919, "reference":"OSM, westernmost wall turn near the northwest corner"},
+    {"id":"mamilla", "pixel":[1259,1821], "lonLat":[35.21769127,31.77522021], "survey1945":[1744,2177], "reference":"1945-wide, Terra Sancta junction by Mamilla cemetery"},
+    {"id":"king-george", "pixel":[1259,1722], "lonLat":[35.21781038,31.78324311], "survey1945":[1751,1625], "reference":"1945-wide, King George and Jaffa Road"},
+    {"id":"italian-hospital", "pixel":[1334,1712], "lonLat":[35.22473609,31.78401343], "survey1945":[2158,1572], "reference":"1945-wide, junction southeast of the Italian Hospital"}
+  ],
+  "licence": "Wikidata CC0, OurAirports public domain, Survey of Palestine public domain. Check rows with a way ID © OpenStreetMap contributors, ODbL 1.0. See https://www.openstreetmap.org/copyright and public/survey/jerusalem/map.md."
+}
