@@ -122,6 +122,64 @@ test('the aqueduct meets both sides of the bridge and branches to the fountain',
   assert.ok(endpoints.some(p => distance(p,center(site('pool-fountain'))) < .1))
 })
 
+// In the project frame, x increases eastward and z increases southward.
+// Mamilla falls west of Wilson. Its control is Survey of Palestine sheet 2.
+// The other three are independent readings on the 1945 Old City sheet.
+test('the four reservoirs agree with the surveys and preserve the banks at Mamilla', () => {
+  const controls = [
+    ['Mamilla basin',-980,-111],
+    ['Hezekiah’s Pool',-190,-23],
+    ['Sultan’s Pool',-446,531],
+    ['Pool of Siloam',344,681]
+  ]
+  for (const [name,x,z] of controls) {
+    const water = period.zones.find(q => q.use === 'water' && q.name === name)
+    const mid = a => (Math.max(...a)+Math.min(...a))*.5
+    const position = [mid(water.points.map(p => p[0])),mid(water.points.map(p => p[1]))]
+    assert.ok(distance(position,[x,z]) < 9,name)
+  }
+  const pool = period.zones.find(q => q.name === 'Mamilla basin').points
+  const [a,b,c] = pool
+  assert.ok(Math.abs(distance(a,b)-89) < 2)
+  assert.ok(Math.abs(distance(b,c)-59) < 2)
+  assert.ok(b[1]-a[1] > 3 && b[1]-a[1] < 10)
+  const cemetery = period.zones.filter(q => q.use === 'cemetery' && q.name.includes('Mamilla'))
+  // Burial area on every side of the basin, including the ground to the north.
+  for (const p of [[-1020,-230],[-1100,-108],[-844,-115],[-1002,-54]]) {
+    assert.ok(cemetery.some(q => inside(q.points,p)))
+  }
+  for (const q of cemetery) {
+    assert.ok(!pool.some(p => inside(q.points,p)))
+    assert.ok(!q.points.some(p => inside(pool,p)))
+    assert.ok(!loop(q.points).some(e => loop(pool).some(f => crosses(e,f))))
+  }
+})
+
+function pointSegmentDistance(p,a,b) {
+  const x = b[0]-a[0], z = b[1]-a[1]
+  const t = Math.max(0,Math.min(1,((p[0]-a[0])*x+(p[1]-a[1])*z)/(x*x+z*z)))
+  return distance(p,[a[0]+t*x,a[1]+t*z])
+}
+
+test('the full width of each approach clears the modeled water', () => {
+  for (const pool of period.zones.filter(z => z.use === 'water')) {
+    for (const r of period.routes) {
+      const context = r.name+' / '+pool.name
+      assert.ok(!r.points.some(p => inside(pool.points,p)),context)
+      for (const [a,b] of segments(r.points)) {
+        for (const [c,d] of loop(pool.points)) {
+          assert.ok(!crosses([a,b],[c,d]),context)
+          const gap = Math.min(
+            pointSegmentDistance(a,c,d),pointSegmentDistance(b,c,d),
+            pointSegmentDistance(c,a,b),pointSegmentDistance(d,a,b)
+          )
+          assert.ok(gap > r.width/2,context)
+        }
+      }
+    }
+  }
+})
+
 test('landmarks are deterministic, within budget and have valid indexed faces', () => {
   let total = 0
   for (const l of sites.values()) {

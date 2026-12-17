@@ -107,7 +107,7 @@ const courts: Zone[] = [
 ]
 
 const slopes: Zone[] = [
-  area('Sultan’s Pool','water',[594,2825, 708,2818, 735,2887, 725,3068, 603,3087, 610,2935]),
+  area('Sultan’s Pool','water',[605,2834, 710,2826, 730,2887, 725,3068, 607,3082, 608,2935]),
   area('Terraced olives of the western valley','grove',[60,2260, 281,2209, 466,2305, 485,2494, 426,2711, 240,2802, 51,2711]),
   area('The upper Hinnom slope','grove',[480,2376, 725,2308, 754,2417, 718,2645, 621,2773, 523,2711]),
   area('Burial ground outside Zion Gate','cemetery',[885,2856, 1103,2860, 1071,2950, 992,3015, 1035,3159, 899,3191]),
@@ -117,7 +117,8 @@ const slopes: Zone[] = [
   area('Lower valley burial ground','cemetery',[1371,3262, 1695,3095, 1778,3193, 1713,3375, 1456,3412]),
   area('Eastern slope of the southern spur','grove',[1754,2528, 1901,2498, 1985,2569, 1948,2723, 1801,2879, 1623,2866]),
   area('Gardens by Silwan','garden',[1979,2678, 2186,2593, 2195,2732, 2061,3054, 1908,3124, 1870,3003]),
-  area('Pool of Siloam','water',[1841,3152, 1866,3154, 1870,3187, 1848,3189]),
+  // The smaller water surface above the old basin, clear of the bank path.
+  area('Pool of Siloam','water',[1848,3165, 1857,3162, 1865,3186, 1856,3189]),
   area('Lower Kidron cultivation','garden',[1887,3204, 2123,3021, 2077,3220, 1915,3527, 1818,3491]),
   area('Mount of Olives burial slopes','cemetery',[2457,1919, 2654,1858, 2654,2678, 2418,2659, 2379,2517, 2449,2223]),
   area('Gethsemane olive plots','grove',[2491,1635, 2622,1647, 2632,1845, 2448,1917]),
@@ -151,11 +152,32 @@ const villages: Zone[] = [
   outer('Al-Thuri','village',[35.23014,31.76482, 35.23091,31.7649, 35.23108,31.76432, 35.23039,31.76412, 35.23005,31.76455],-.1)
 ]
 
+// Beyond Wilson’s western margin. Tangent metres from Survey of Palestine
+// sheet 2, centre near pixel (521, 1808.5). Smith I, p. 113 gives 89 × 59 m.
+// Four strips leave the basin and banks clear of the cemetery ground cover.
+const mamilla: Zone[] = [
+  { name: 'Mamilla basin', use: 'water', points: [
+    [-1023,-144],[-934,-137],[-939,-78],[-1028,-85]
+  ] },
+  { name: 'Mamilla burial ground', use: 'cemetery', points: [
+    [-1244,-160],[-1212,-279],[-1198,-342],[-1063,-386],[-988,-365],
+    [-915,-296],[-868,-207],[-794,-154],[-925,-145],[-1030,-153]
+  ] },
+  { name: 'West of Mamilla basin', use: 'cemetery', points: [
+    [-1244,-160],[-1030,-153],[-1037,-77],[-1255,-73]
+  ] },
+  { name: 'East of Mamilla basin', use: 'cemetery', points: [
+    [-925,-145],[-794,-154],[-797,-108],[-827,-91],[-881,-74],[-931,-69]
+  ] },
+  { name: 'South of Mamilla basin', use: 'cemetery', points: [
+    [-1255,-73],[-1037,-77],[-931,-69],[-881,-74],[-963,-26],
+    [-1061,24],[-1187,112],[-1229,39]
+  ] }
+]
+
 const fields: Zone[] = [
-  outer('Mamilla burial ground','cemetery',[35.2169,31.7781, 35.22185,31.7782, 35.2221,31.7764, 35.2181,31.7757]),
-  outer('Mamilla basin','water',[35.22024,31.77708, 35.22103,31.77706, 35.22105,31.77662, 35.22022,31.77661]),
   outer('Westward olive slopes','grove',[35.2105,31.7762, 35.2162,31.7758, 35.2172,31.7719, 35.2135,31.7706, 35.2102,31.7721]),
-  outer('High fields above the western approach','field',[35.211,31.781, 35.2167,31.7816, 35.2201,31.7796, 35.2168,31.7785, 35.2119,31.7787]),
+  outer('High fields above the western approach','field',[35.211,31.781, 35.2167,31.7816, 35.2181,31.7802, 35.2174,31.7785, 35.2119,31.7787]),
   outer('Lower groves of Lifta','grove',[35.1914,31.7984, 35.1935,31.7986, 35.1934,31.7953, 35.1909,31.796]),
   outer('Fields above Lifta','field',[35.1956,31.7969, 35.1998,31.7972, 35.2017,31.7943, 35.1971,31.7938]),
   outer('Qalunya streamside plots','garden',[35.1535,31.7945, 35.15514,31.7945, 35.1576,31.7935, 35.1558,31.7928, 35.1527,31.7936]),
@@ -176,7 +198,7 @@ const fields: Zone[] = [
   outer('Lower southern groves','grove',[35.2382,31.7389, 35.2407,31.7376, 35.2397,31.7351, 35.2369,31.7362])
 ]
 
-export const zones = [...fabric,...courts,...slopes,...villages,...fields]
+export const zones = [...fabric,...courts,...slopes,...mamilla,...villages,...fields]
 
 function trace(name: string, kind: Stroke, width: number, line: number[], height?: number): Trace {
   return { name, kind, points: points(line), width, height }
@@ -284,12 +306,12 @@ const approaches: Trace[] = [
   trace('Mary’s tomb','path',2.82,[2542,1637, 2571,1626, 2576,1595]),
   trace('Down the Kidron','path',2.64,[2422,1618, 2357,1783, 2380,1912, 2395,2073, 2412,2179, 2413,2266, 2291,2475, 2196,2711, 2103,3036, 1936,3238]),
   trace('Monuments in the valley','path',2.24,[2395,2073, 2452,2096, 2441,2208, 2412,2179]),
-  trace('Footpath to Silwan','path',2.41,[1806,2505, 1808,2517, 1741,2577, 1674,2634, 1786,2823, 1799,3011, 1857,3172, 1936,3238]),
-  trace('The village hillside','lane',2.56,[1857,3172, 2018,3133, 2103,3036, 2239,3011, 2277,2893, 2288,2741, 2355,2631]),
+  trace('Footpath to Silwan','path',2.41,[1806,2505, 1808,2517, 1741,2577, 1674,2634, 1786,2823, 1799,3011, 1815,3115, 1835,3175, 1839,3197, 1870,3204, 1936,3238]),
+  trace('The village hillside','lane',2.56,[1870,3204, 1896,3211, 1953,3188, 2018,3133, 2103,3036, 2239,3011, 2277,2893, 2288,2741, 2355,2631]),
   trace('Ridge to Nabi Daud','path',3.84,[1154,2833, 1155,2850, 1155,2892, 1115,2923, 1095,2963, 1085,3017]),
   trace('Western slope of Zion','path',2.87,[1155,2850, 1063,2858, 891,2854, 856,2914, 792,3057, 719,3096]),
-  trace('Hinnom road','street',4.37,[855,2203, 851,2191, 832,2184, 820,2180, 767,2268, 778,2442, 751,2826, 739,3048, 719,3096, 664,3100, 602,3103, 576,3161, 643,3306]),
-  trace('Western road by Mamilla','street',4.17,[820,2180, 676,2137, 468,2052, 273,2021, 96,2037]),
+  trace('Hinnom road','street',4.37,[855,2203, 851,2191, 832,2184, 820,2180, 767,2268, 778,2442, 751,2826, 743,3048, 719,3096, 664,3100, 602,3103, 576,3161, 643,3306]),
+  trace('Western path by Mamilla','path',3.21,[820,2180, 676,2137, 468,2052, 273,2021, 148,2042, 96,2056]),
   trace('Jaffa road above the valley','street',4.81,[820,2180, 772,2131, 586,1998, 483,1843, 283,1679, 110,1561]),
   trace('Track linking the two main approaches','path',2.41,[483,1843, 614,1737, 851,1586, 1036,1416, 1184,1231]),
   trace('Tracks to the northwestern terraces','path',2.24,[110,1561, 366,1222, 466,938, 692,467, 1010,209]),
@@ -311,8 +333,8 @@ const approaches: Trace[] = [
   beyond('Through Lifta','path',2.7,ll(35.1962,31.79131),[
     35.19648,31.79321, 35.19476,31.79505, 35.19466,31.79653, 35.19297,31.79967, 35.19239,31.80213, 35.18907,31.80471
   ]),
-  beyond('Way to ʿAyn Karim','path',3.22,survey(96,2037),[
-    35.22128,31.77693, 35.21987,31.77643, 35.21554,31.77622, 35.21174,31.77592, 35.207,31.77563,
+  beyond('Way to ʿAyn Karim','path',3.22,survey(96,2056),[
+    35.22128,31.77693, 35.21987,31.77643, 35.21865,31.77577, 35.2177,31.7759, 35.21554,31.77622, 35.21174,31.77592, 35.207,31.77563,
     35.20053,31.7751, 35.19646,31.77414, 35.18903,31.77362, 35.18354,31.77071, 35.17544,31.7698,
     35.17156,31.76899, 35.16584,31.76679, 35.16195,31.76792
   ]),
