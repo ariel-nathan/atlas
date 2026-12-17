@@ -2,7 +2,7 @@
 
 Closes #31
 
-The minimap agent authored CORE-MINIMAP on `core/minimap` for [issue 31](https://github.com/ariel-nathan/atlas/issues/31). This shared sidebar control uses the December 2026 Jerusalem plan and makes no new geographic claim.
+The minimap agent authored CORE-MINIMAP on `core/minimap` for [issue 31](https://github.com/ariel-nathan/atlas/issues/31). This shared sidebar control displays the December 2026 Jerusalem survey or a separate historical reconstruction and makes no new geographic claim.
 
 [Research brief](https://github.com/ariel-nathan/atlas/blob/core/minimap/docs/research/core-minimap.md) · `docs/research/core-minimap.md`
 
@@ -16,12 +16,16 @@ The market study in the brief (PalVision, November 2022, figure 1 and p. 24) sho
 
 `src/jerusalem/locator.ts` exports `createLocator(plan, navigate)`. Append its `element`, feed the camera target, distance and yaw to `update`, and call `dispose` at teardown. North stays up and the gold marker points along the sightline. The width is twice the camera range, bounded to 250 m through 5 km. Pointer selection moves the view to the selected map position. Arrow keys move on the map axes. Enter or Space moves forward.
 
-The supplied Plan provides every street, building and open space. The preview used the [15 December 2026 OpenStreetMap extract](https://download.geofabrik.de/asia/israel-and-palestine/index.html). The map links [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) in the lower corner. This change adds no survey files, online map requests or runtime dependencies. The host chooses when to mount the control. It does not alter Amboise, the calendar or orbital rendering.
+Reuse each immutable `Plan` across panel openings. The control shares one weakly held index and the most recent drawing per plan. It indexes small plans immediately and schedules short batches for larger ones. Input works during loading. Closing the last panel pauses the build. Reopening resumes it.
 
-- `node --test tests/jerusalem-minimap.test.mjs` passed all five tests. They cover projection, scale, yaw, accessible navigation, paths crossing cell edges, simplification, five updates per second, teardown and indexing 100,000 features.
-- `node --test tests/*.test.mjs` passed all 45 tests. Full TypeScript checking passed with the project's installed dependency tree.
+For an independent historical plan use `createLocator(plan, navigate, {historical:true})`. This keeps sparse lanes visible at wide scales and labels the drawing “Historical reconstruction”. The host supplies the geometry, evidence and dates for that period.
+
+The modern preview used the [15 December 2026 OpenStreetMap extract](https://download.geofabrik.de/asia/israel-and-palestine/index.html). The modern map links [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) in the lower corner. This change adds no survey files, online map requests or runtime dependencies. The host chooses when to mount the control. It does not alter Amboise, the calendar or orbital rendering.
+
+- `node --test tests/jerusalem-minimap.test.mjs` passed all nine tests. They cover projection, navigation during loading, 5 Hz updates, overlapping cells, 100,000 features, pause and resume, concurrent panels, cache reuse and independent historical attribution.
+- `node --test tests/*.test.mjs` passed all 49 tests. Full TypeScript checking passed with the project's installed dependency tree.
 - Headless Edge exercised real keyboard and pointer events, checked the accessibility tree and rendered the map at 220 and 300 CSS pixels wide. The credit stayed visible at both widths.
-- In an isolated Edge run, the preliminary Plan supplied 66,289 footprints, 32,231 ways and 3,887 areas. Nine locator instances around the Old City and nearby streets took about 100 ms to construct cold and 18–29 ms each thereafter. Nine camera changes from walking scale to 5 km took 0.2–7.3 ms each for script plus forced SVG layout. These samples exclude painting and the host scene.
+- In an isolated Edge comparison against `a355c02`, synchronous script time for opening the modern control fell from 112.8 to 1.6 ms. Median script time for nine same-view reopens fell from 24.6 to 0.6 ms. The first complete street drawing was observed at 135.6 ms. The brief separates script, layout and wall time. The full application and display painting were outside this measurement.
 
 ## Main-thread review
 

@@ -1,6 +1,6 @@
 # A street locator for Jerusalem in December 2026
 
-CORE-MINIMAP · minimap agent · shared interface · sources checked 16 December 2026
+CORE-MINIMAP · minimap agent · shared interface · street sources checked 16 December 2026
 
 ## Streets at walking distance
 
@@ -14,14 +14,34 @@ The Hebrew University Urban Clinic hosts [תחבורה בעיר העתיקה](ht
 
 ## Survey and drawing conventions
 
-This shared control covers the December 2026 Jerusalem scene only. The observations above predate that scene and provide context for the choice of scale and symbols. None establishes street conditions in December. There is no interpolation between historical periods, no crowd or vehicle count and no live feed.
+The earlier accounts guide the choice of scale and symbols for the December 2026 scene. They cannot establish street conditions in that month. There is no interpolation between historical periods, no crowd or vehicle count and no live feed.
 
 The supplied Jerusalem `Plan` is the sole geometry source. The preview used to check this control comes from Geofabrik's [regional directory, file dated 15 December 2026](https://download.geofabrik.de/asia/israel-and-palestine/index.html) and [archived OpenStreetMap extract](https://download.geofabrik.de/asia/israel-and-palestine/israel-and-palestine-261215.osm.pbf). The importer's cut-off is 21:21:14 UTC that day. It dates the database snapshot. Contributors surveyed individual features at different times. The locator uses horizontal geometry only and ignores the height estimates.
 
 `src/jerusalem/types.ts` defines the local origin at 35.231° E, 31.777° N, height 750 m. East and south in tangent metres map directly to right and down. Keep north up. When the camera sits due east of its target it looks west, so the gold arrow points left. A scale in metres measures horizontal displacement. At greater distances generalize the streets and limit width to 5 km.
 
-The [OpenStreetMap highway key, Special road types and Paths](https://wiki.openstreetmap.org/wiki/Key:highway#Paths) distinguishes pedestrian streets, footways, steps and paths. Preserve a distinct mark for steps when that class survives the import. Stroke widths express visual hierarchy. The green tint groups gardens, recreation grounds and other open land. Pale brown denotes public paving where supplied. The drawing rounds positions to decimetres. It omits individual buildings beyond 1 km width and the finest paths, steps and paved areas beyond 2.2 km. Omitted passages, multiple levels and survey gaps remain possible. The interface draws no administrative boundaries.
+The [OpenStreetMap highway key, Special road types and Paths](https://wiki.openstreetmap.org/wiki/Key:highway#Paths) distinguishes pedestrian streets, footways, steps and paths. Preserve a distinct mark for steps when that class survives the import. Stroke widths express visual hierarchy. The green tint groups gardens, recreation grounds and other open land. Pale brown denotes public paving where supplied. The drawing rounds positions to decimetres. The modern map omits individual buildings beyond 1 km width and the finest paths, steps and paved areas beyond 2.2 km. Omitted passages, multiple levels and survey gaps remain possible. The interface draws no administrative boundaries.
+
+## Independent reconstructions
+
+For a reconstruction, the host calls `createLocator(plan, navigate, {historical:true})` with its own plan for the chosen period. The label reads “Historical reconstruction”. A few lanes and walls may be the only available geometry, so even at the widest view the map keeps minor paths visible. No modern plan fills a historical gap. The evidence for any specific earlier layout belongs to its scene author. A synthetic lane and wall tested the interface without making a historical claim.
+
+## Opening the map
+
+Reuse one immutable plan per geometry snapshot. The weak cache stores the spatial index and one recent set of paths per plan. It holds no active controls once the subscribers have finished or closed. Each panel keeps its camera state. Plans with at most 1,024 indexed features draw synchronously. Larger plans use [scheduled browser tasks](https://developer.mozilla.org/en-US/docs/Web/API/Scheduler/postTask) where available and a short timer otherwise. A task checks the clock every 128 shapes and aims to yield after 2 ms. One expensive feature or the final SVG assembly can exceed that target. Closing the last panel during the build pauses it. The camera marker, keyboard commands and pointer coordinates work while the streets load.
+
+On 17 December 2026 I compared the original commit `a355c02` with the revised control in isolated headless Edge runs. The preliminary modern plan supplied 66,289 buildings, 32,231 ways and 3,887 areas. Both runs mounted a 300 × 160 CSS pixel locator, called `update(0, 0, 40, Math.PI / 2)`, forced SVG layout with `getBBox()` and waited for the paths. Then each run disposed and remounted the control nine times against that same plan.
+
+| Measurement | Original | Revised |
+| --- | ---: | ---: |
+| Initial synchronous script | 112.8 ms | 1.6 ms |
+| Initial controls including forced layout | 126.6 ms | 14.6 ms |
+| First complete path data observed | 127.3 ms | 135.6 ms |
+| Median reopen script | 24.6 ms | 0.6 ms |
+| Median reopen including forced layout | 25.7 ms | 1.2 ms |
+
+The first street drawing now arrives asynchronously. In the revised run, 25 tasks took a median of about 2 ms. The longest took 6.9 ms. Both drawings had 117,868 characters of plan path data. The modern control accepted a click and an arrow key before that data arrived. A first move to a different 5 km view took 9.5 ms of script and 12 ms including layout. These local samples depend on scheduling, font loading and machine load. They exclude the host scene and screen painting.
 
 ## Credit
 
-Map data © OpenStreetMap contributors, [Open Database License](https://www.openstreetmap.org/copyright). Follow the OpenStreetMap Foundation's [Attribution text and Interactive maps](https://osmfoundation.org/wiki/Licence/Attribution_Guidelines#Interactive_maps) by keeping the linked credit visible beside the drawing at all scales. The contributor data is supplied by the scene. This issue adds original SVG styling and no database, tiles, traced map or copied artwork.
+Modern map data © OpenStreetMap contributors, [Open Database License](https://www.openstreetmap.org/copyright). Follow the OpenStreetMap Foundation's [Attribution text and Interactive maps](https://osmfoundation.org/wiki/Licence/Attribution_Guidelines#Interactive_maps) by keeping the linked credit visible beside the drawing at all scales. The contributor data is supplied by the scene. This issue adds original SVG styling and no database, tiles, traced map or copied artwork.

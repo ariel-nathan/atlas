@@ -20,19 +20,23 @@ class Element extends EventTarget{
   }
 }
 
-function setup(t,data={}){
+function setup(t,data={},options={}){
   globalThis.document={createElement:tag=>new Element(tag),createElementNS:(_,tag)=>new Element(tag)}
   t.after(()=>{delete globalThis.document})
   let now=0
   t.mock.method(performance,'now',()=>now)
   t.mock.timers.enable({apis:['setTimeout']})
   const tick=ms=>{now+=ms;t.mock.timers.tick(ms)}
-  const moves=[]
-  const locator=createLocator({areas:[],buildings:[],roads:[],trees:[],...data},(x,z)=>moves.push([x,z]))
-  const {element}=locator,[button]=element.all('button'),[map]=element.all('svg')
-  const [world]=map.all('g'),layers=world.all('path')
-  const paths=()=>layers.map(p=>p.attrs.d).join('')
-  return {...locator,tick,moves,button,map,layers,paths,world}
+  const plan={areas:[],buildings:[],roads:[],trees:[],...data}
+  function open(source=plan,mode=options){
+    const moves=[]
+    const locator=createLocator(source,(x,z)=>moves.push([x,z]),mode)
+    const {element}=locator,[button]=element.all('button'),[map]=element.all('svg')
+    const [world]=map.all('g'),layers=world.all('path')
+    const paths=()=>layers.map(p=>p.attrs.d).join('')
+    return {...locator,tick,moves,button,map,layers,paths,world,open,plan:source}
+  }
+  return open()
 }
 
 test('north stays up at arbitrary sidebar size, including an eastward camera position',t=>{
@@ -132,9 +136,111 @@ test('a 100,000-feature plan is indexed once and distant cells stay unread durin
   let reads=0
   const roads=Array.from({length:99999},()=>({kind:'residential',width:6,get points(){reads++;return remote}}))
   roads.push({kind:'pedestrian',width:5,points:[[-300,9],[400,9]]})
-  const {update,tick,paths}=setup(t,{roads})
+  const {update,tick,paths,button,map,moves,dispose,open}=setup(t,{roads})
+  update(0,0,15,0)
+  assert.equal(reads,0)
+  assert.equal(button.disabled,false)
+  button.fire('keydown',{key:'ArrowUp'})
+  map.getBoundingClientRect=()=>({left:0,top:0,width:300,height:160})
+  button.fire('click',{detail:1,clientX:75,clientY:80})
+  assert.deepEqual(moves,[[0,-10],[-62.5,0]])
+  tick(1)
+  assert.ok(reads>0&&reads<99999)
+  for(let i=0;i<32;i++)tick(1)
+  assert.equal(reads,99999)
+  assert.equal(paths(),'M-3000 90L4000 90')
   reads=0
   for(let x=-400;x<=400;x+=100){update(x,0,15,0);tick(200)}
   assert.equal(reads,0)
   assert.equal(paths(),'M-3000 90L4000 90')
+  dispose()
+  const reopened=open()
+  reopened.update(400,0,15,0)
+  assert.equal(reopened.paths(),paths())
+  tick(1000)
+  assert.equal(reads,0)
+})
+
+test('pauses a partially built index when closed and shares resumed work across viewers',t=>{
+  let reads=0
+  const remote=[[9900,7500],[9905,7505]]
+  const roads=Array.from({length:25000},()=>({kind:'residential',width:4,get points(){reads++;return remote}}))
+  roads.push({kind:'footway',points:[[10,12],[20,30]]})
+  const first=setup(t,{roads})
+  first.update(0,0,20,0)
+  first.tick(1)
+  const paused=reads
+  first.dispose()
+  first.tick(500)
+  assert.equal(reads,paused)
+  assert.ok(paused>0&&paused<25000)
+  const second=first.open(),third=first.open()
+  second.update(0,0,20,0)
+  third.update(0,0,20,0)
+  second.dispose()
+  for(let i=0;i<16;i++)third.tick(1)
+  assert.equal(reads,25000)
+  assert.equal(first.paths(),'')
+  assert.equal(second.paths(),'')
+  assert.equal(third.paths(),'M100 120L200 300')
+  third.dispose()
+})
+
+test('reuses serialized paths on reopen without sharing view state or leaking geometry between plans',t=>{
+  let reads=0
+  const road={kind:'footway',get points(){reads++;return [[0,10],[45,10]]}}
+  const a=setup(t,{roads:[road]})
+  a.update(0,0,30,0)
+  const count=reads
+  a.dispose()
+  const b=a.open(),c=a.open()
+  b.update(0,0,30,0)
+  c.update(0,0,30,Math.PI)
+  assert.equal(reads,count)
+  assert.equal(b.paths(),'M0 100L450 100')
+  assert.equal(c.paths(),b.paths())
+  assert.match(c.button.attrs['aria-label'],/Facing south/)
+  assert.match(b.button.attrs['aria-label'],/Facing north/)
+  c.dispose()
+  b.update(1200,0,30,0);b.tick(200)
+  assert.equal(b.paths(),'')
+  const other=a.open({...a.plan,roads:[{kind:'path',points:[[5,6],[7,8]]}]})
+  other.update(0,0,30,0)
+  assert.equal(other.paths(),'M50 60L70 80')
+})
+
+test('sparse historical plans draw immediately, preserve distant lanes and credit the reconstruction',t=>{
+  const historical=setup(t,{roads:[
+    {kind:'footway',points:[[0,0],[10,20]]},
+    {kind:'city_wall',points:[[30,40],[50,60]]},
+  ]},{historical:true})
+  historical.update(0,0,4000,0)
+  assert.equal(historical.element.all('a').length,0)
+  assert.ok(historical.element.all('span').some(s=>s.textContent==='Historical reconstruction'))
+  assert.match(historical.button.attrs['aria-label'],/reconstruction map/)
+  assert.match(historical.paths(),/M0 0L100 200/)
+  assert.match(historical.paths(),/M300 400L500 600/)
+  const modern=historical.open(historical.plan,{})
+  modern.update(0,0,4000,0)
+  assert.doesNotMatch(modern.paths(),/M0 0L100 200/)
+  assert.equal(modern.element.all('a')[0].href,'https://www.openstreetmap.org/copyright')
+})
+
+test('shared completion paints each active pose and keeps the next camera update on schedule',t=>{
+  const roads=Array.from({length:2000},()=>({kind:'path',points:[[9000,9000],[9100,9000]]}))
+  roads.push({kind:'path',points:[[0,0],[45,0]]},{kind:'path',points:[[1300,5],[1350,5]]})
+  const west=setup(t,{roads}),east=west.open()
+  west.update(0,0,20,0)
+  east.update(1300,0,20,0)
+  west.update(1300,0,20,Math.PI)
+  const status=west.element.all('span').find(s=>s.attrs.role==='status')
+  assert.ok(status)
+  west.tick(1)
+  assert.equal(status.removed,true)
+  assert.equal(west.paths(),'M0 0L450 0')
+  assert.equal(east.paths(),'M13000 50L13500 50')
+  west.tick(199)
+  assert.equal(west.paths(),east.paths())
+  assert.match(west.button.attrs['aria-label'],/Facing south/)
+  assert.match(east.button.attrs['aria-label'],/Facing north/)
 })
