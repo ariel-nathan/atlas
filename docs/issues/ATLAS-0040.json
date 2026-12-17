@@ -1,0 +1,25 @@
+{
+  "id": "ATLAS-0040",
+  "owner": "cross",
+  "branch": "history/jerusalem-cross",
+  "brief": "docs/research/jerusalem-cross.md",
+  "place": "Jerusalem · Monastery of the Cross",
+  "period": "Present-day reconstruction, December 2026",
+  "from": "2026-12-01",
+  "until": "2027-01-01",
+  "bounds": [
+    [
+      35.2069,
+      31.77,
+      35.21,
+      31.775
+    ]
+  ],
+  "focus": "Reconstruct the Monastery of the Cross and its valley, the large compound, tower and courtyard. Use id monastery-of-the-cross, align with the two medieval chapters and distinguish the visible nineteenth century phases.",
+  "criteria": [
+    "Use an exclusive WGS 84 anchor inside this editing boundary. Check the published position against the mapped footprint and real local elevations.",
+    "Use dated public sources. Provide an original 1:1 exterior model, an account of key historical differences, measured controls, attribution, limits and a test.",
+    "The viewer shows the architecture and the place. No people, market mechanics or sensitive operational details.",
+    "Submit the brief, issue, review, tests and code in a pull request using native project geometry."
+  ]
+}
