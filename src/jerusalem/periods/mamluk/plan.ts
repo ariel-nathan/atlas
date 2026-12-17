@@ -1,6 +1,6 @@
 import {ll,type Zone,type Trace,type Stroke,type Use} from '../../period.ts'
 import type {Point} from '../../types.ts'
-import {crossing,pick} from './survey.ts'
+import {atCotton,cottonBase,cottonStreet,crossing,pick} from './survey.ts'
 import {turba,waterline} from './mamilla.ts'
 
 // Old street axes on the rectified survey, then broader routes in WGS 84.
@@ -21,12 +21,17 @@ function land(name:string,use:Use,p:number[],outer=false) {
   zones.push({name,use,points:outer?rural(p):sheet(p)})
 }
 
-// The compound is level at the lower court. The model raises its upper floor.
-// The pad extends under the west portico and mouths of the covered passages.
-export const pads=[{altitude:739,outline:sheet([
-  1728,1640, 2200,1608, 2281,2285, 1871,2358, 1855,2234, 1807,2161,
-  1784,1995, 1766,1884, 1752,1783
-])},
+// Leave a recess under the court stairs. The close-spaced control planes
+// here prevent the 2.5 m terrain grid from closing the lower openings.
+export const pads=[{altitude:739,outline:[
+  ...sheet([1728,1640, 2200,1608, 2281,2285, 1871,2358, 1855,2234, 1807,2161]),
+  atCotton(-9.46,-16.2),atCotton(-9.46,7.25),atCotton(9.46,7.25),atCotton(9.46,-17.2),
+  ...sheet([1766,1884, 1752,1783])
+]},
+{altitude:cottonBase,outline:[atCotton(-4.41,-9.84),atCotton(4.41,-9.84),atCotton(4.41,1.91),atCotton(-4.41,1.91)]},
+{altitude:734.52,outline:[atCotton(-6.8,-24),atCotton(6.8,-24),atCotton(6.8,-14.85),atCotton(-6.8,-14.85)]},
+{altitude:cottonStreet,outline:[atCotton(-19,-110),atCotton(19,-110),atCotton(19,-88),atCotton(-19,-88)]},
+{altitude:733.94,outline:[atCotton(-14,-123),atCotton(14,-123),atCotton(14,-116),atCotton(-14,-116)]},
 // One exposed water level, chosen between the end elevations of the valley.
 // This deliberately puts all nine bays on the same bedding plane.
 {altitude:732,outline:sheet([588,2818, 716,2770, 745,2872, 743,3084, 598,3096, 600,2962])},
@@ -189,11 +194,16 @@ way('David Street','street',4.78,[855,2203, 866,2212, 945,2187, 1016,2191, 1109,
 way('Chain Street','street',4.53,[1346,2174, 1480,2166, 1563,2151, 1645,2140, 1710,2130, 1776,2108, 1828,2096])
 way('Approach from Bab al-Amud','street',5.17,[1249,1362, 1288,1418, 1306,1444])
 way('Street to the three roofs','street',4.16,[1306,1444, 1316,1594, 1322,1759, 1326,1848, 1334,1953, 1346,2174])
-way('Al-Wad','street',4.21,[1306,1444, 1399,1548, 1469,1632, 1548,1714, 1616,1785, 1640,1913,
-  1663,1996, 1710,2130, 1698,2310, 1748,2404, 1806,2505])
+const wad=atCotton(0,-101.25)
+routes.push({name:'Al-Wad',kind:'street',width:4.21,points:[
+  ...sheet([1306,1444, 1399,1548, 1469,1632, 1548,1714, 1616,1785, 1640,1913]),
+  atCotton(12,-101.9),wad,atCotton(-12,-100.2),...sheet([1710,2130, 1698,2310, 1748,2404, 1806,2505])]})
 way('Road to Sitti Maryam','street',4.31,[1469,1632, 1591,1614, 1713,1596, 1865,1568, 1915,1562, 2010,1544, 2190,1503])
 way('High street by St James','street',4.29,[1016,2191, 1018,2339, 1021,2483, 1016,2690, 1085,2775, 1154,2833])
-way('The cotton passage','street',3.75,[1663,1996, 1805,1975])
+// Keep the line continuous on the plan. The stone paving covers this
+// terrain trace between the west stair and the court apron.
+const cottonApproach=atCotton(0,9.9)
+routes.push({name:'The cotton passage',kind:'street',width:3.75,points:[wad,atCotton(0,-98.37),cottonApproach]})
 way('The climb past Sitt Tunshuq','street',3.02,[1326,1848, 1393,1836, 1502,1817, 1616,1785, 1766,1783])
 lane('From the western ridge to the valley',[630,1772, 793,1852, 931,1831, 1090,1807, 1206,1783, 1322,1759, 1548,1714],3.73)
 lane('The northwestern slope',[855,1703, 930,1701, 1053,1664, 1192,1619, 1316,1594, 1426,1580])
@@ -212,7 +222,8 @@ lane('Upper end of the roofs',[1256,1955, 1334,1953, 1413,1936, 1503,1912, 1640,
 lane('South of the palace',[1329,1894, 1398,1879, 1464,1880, 1576,1859, 1629,1854])
 lane('Over the valley',[1393,1836, 1403,1867, 1413,1936, 1422,2052, 1438,2168])
 lane('Steps west of Chain Street',[1503,1912, 1511,2019, 1536,2076, 1563,2151])
-lane('The eastern descent',[1340,2059, 1422,2052, 1511,2019, 1602,2003, 1663,1996])
+routes.push({name:'The eastern descent',kind:'lane',width:2.85,points:[
+  ...sheet([1340,2059, 1422,2052, 1511,2019, 1602,2003]),wad]})
 lane('Above the Chain Gate',[1563,2151, 1617,2112, 1634,2083, 1693,2068, 1809,2043])
 lane('To the Iron Gate',[1640,1913, 1728,1909, 1798,1904],3.147)
 lane('By the northwestern minaret',[1548,1714, 1611,1695, 1749,1662])
@@ -240,7 +251,8 @@ lane('South of the gardens',[1016,2690, 900,2703, 900,2806])
 
 
 // Paved walks to the eight stairs and on to the southern hall.
-lane('From Bab al-Qattanin',[1805,1975, 1826,1979, 1848,1992],4.8)
+routes.push({name:'From Bab al-Qattanin',kind:'lane',width:4.8,points:[
+  cottonApproach,...sheet([1826,1979, 1848,1992])]})
 lane('From Bab al-Hadid',[1798,1904, 1825,1889],3.919)
 lane('Walk beside the portico',[1766,1783, 1791,1815, 1825,1889, 1835,1942, 1848,1992, 1867,2077, 1894,2186, 1907,2297],4.02)
 lane('The northeast stair',[2003,1630, 2009,1799],4.181)
