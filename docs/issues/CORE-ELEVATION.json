@@ -1,0 +1,8 @@
+{
+  "id": "CORE-ELEVATION",
+  "owner": "elevation",
+  "branch": "core/elevation",
+  "brief": "docs/research/core-elevation.md",
+  "title": "Jerusalem relief",
+  "focus": "Bake real elevation coverage for a continuous metre-scale descent to Jerusalem. Include tests and attribution."
+}
