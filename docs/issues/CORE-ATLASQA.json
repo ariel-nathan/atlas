@@ -1,0 +1,8 @@
+{
+  "id": "CORE-ATLASQA",
+  "owner": "atlasqa",
+  "branch": "core/atlasqa",
+  "brief": "docs/research/core-atlasqa.md",
+  "title": "Review the modern survey geometry",
+  "focus": "Build an independent validator for the map, elevation, and projection conventions, with thresholds, diagnostics, and a brief."
+}
