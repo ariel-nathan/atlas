@@ -289,3 +289,97 @@ test('retained Old City control points remain on their historic buildings',()=>{
   for(let j=0;j<v.length;j+=stride)if(Math.hypot(v[j]+x-u,v[j+2]+z-w)<2)peak=Math.max(peak,v[j+1])
   assert.ok(peak>42,'detached tower southwest of the abbey')
 })
+
+const route=name=>{
+  const t=period.routes.find(r=>r.name===name)
+  assert.ok(t,name)
+  return t
+}
+const linked=(road,p)=>road.points.some(([x,z])=>Math.hypot(x-p[0],z-p[1])<1e-4)
+
+test('station forecourt joins the two forks and the printing office circle',()=>{
+  const circle=route('Circle at the printing office'),front=route('Station forecourt')
+  assert.deepEqual(circle.points[0],circle.points.at(-1))
+  assert.ok(inside([-475,1083],circle.points))
+  for(const [name,end] of [['Hebron Road',-1],['Hebron Road south of the circle',0],['East of the station circle',0]]){
+    assert.ok(linked(circle,route(name).points.at(end)),name)
+  }
+  assert.ok(linked(circle,front.points[0]))
+  assert.ok(linked(route('Hebron Road'),front.points.at(-1)))
+  assert.ok(linked(front,route('Lane to the khan').points[0]))
+  const emek=route('Emek Refaim Street'),bethlehem=route('Bethlehem Road')
+  assert.ok(linked(emek,route('King David Street').points.at(-1)))
+  assert.ok(linked(emek,bethlehem.points[0]))
+  assert.ok(linked(emek,route('Lloyd George Street').points[0]))
+  assert.ok(linked(bethlehem,route('Lloyd George Street').points.at(-1)))
+  assert.ok(linked(emek,route('Northern colony cross street').points[6]))
+})
+
+test('garden houses, former printing office and cinema leave the full street widths free',()=>{
+  const precinct=period.buildings.filter(b=>b.points.every(([x,z])=>x> -1120&&x< -370&&z>810&&z<1500))
+  const colony=precinct.filter(b=>b.kind==='tiled'&&b.points[0][0]< -675)
+  assert.ok(precinct.length>=130&&colony.length>=70)
+  for(const pt of [[-492,882],[-460,857],[-837,1346],[-522,1093],[-521,1112],[-790,1120],[-569,1055]]){
+    assert.ok(precinct.some(b=>inside(pt,b.points)),String(pt))
+  }
+  // Centerline crossings are tested separately. The minimum between two
+  // disjoint segments is attained by an endpoint on at least one of them.
+  const streets=period.routes.filter(r=>r.points.some(([x,z])=>x> -1300&&x< -250&&z>650&&z<1650))
+  for(const {points:b} of precinct)for(const r of streets){
+    for(let j=1;j<r.points.length;j++){
+      const a=r.points[j-1],c=r.points[j]
+      for(let k=0;k<b.length;k++){
+        const s=b[k],t=b[(k+1)%b.length]
+        if(Math.min(segmentDistance(a,s,t),segmentDistance(c,s,t),segmentDistance(s,a,c))<=r.width*.5+.4){
+          assert.fail(r.name+' near '+s)
+        }
+      }
+    }
+  }
+})
+
+test('St Andrew’s tower, the chapel bell and both lower school roofs hold their relative positions',()=>{
+  const peak=(id,dx,dz,r)=>{
+    let top=0
+    const v=meshes.get(id).vertices
+    for(let j=0;j<v.length;j+=stride)if(Math.hypot(v[j]-dx,v[j+2]-dz)<r)top=Math.max(top,v[j+1])
+    return top
+  }
+  const [sx,sz]=xy(byId('scots')),[cx,cz]=xy(byId('colony'))
+  assert.ok(Math.hypot(sx+546,sz-892)<1)
+  assert.ok(Math.hypot(cx+708,cz-1095)<1)
+  const tower=peak('scots',-.58,10,5.3),dome=peak('scots',18.56,3.2,4)
+  assert.ok(tower>20&&dome>14&&dome<tower-4)
+  const bell=peak('colony',-5.4,6.24,2)
+  assert.ok(bell>12&&bell<15)
+  for(const [x,z] of [[5.5,19.85],[-19.4,25.7]]){
+    const school=peak('colony',x,z,10)
+    assert.ok(school>8&&school<bell-1)
+  }
+})
+
+test('the entire lane fits through the khan arch at walking height',()=>{
+  const lane=route('Lane to the khan'),[x,z]=xy(byId('khan'))
+  const {vertices:v,indices}=meshes.get('khan')
+  const a=lane.points[0],b=lane.points.at(-1)
+  assert.ok(a[0]<x-20&&b[0]>x-17&&lane.width>=2.8)
+  assert.ok(Math.abs(a[1]-z+15)<.1&&b[1]===a[1])
+  // Clip every face to horizontal sections. A low lintel or a solid
+  // infill across the opening would block the center even with clear corners.
+  for(const h of [.32,1.66,2.4]){
+    let min=Infinity
+    for(let j=0;j<indices.length;j+=3){
+      const cut=[]
+      for(let k=0;k<3;k++){
+        const s=indices[j+k]*stride,t=indices[j+(k+1)%3]*stride
+        if((v[s+1]<h)===(v[t+1]<h))continue
+        const f=(h-v[s+1])/(v[t+1]-v[s+1])
+        cut.push([x+v[s]+(v[t]-v[s])*f,z+v[s+2]+(v[t+2]-v[s+2])*f])
+      }
+      if(cut.length!==2)continue
+      const [u,w]=cut
+      for(let i=0;i<=32;i++)min=Math.min(min,segmentDistance([a[0]+(b[0]-a[0])*i/32,a[1]],u,w))
+    }
+    assert.ok(min>lane.width*.5+.18&&min<2.1)
+  }
+})

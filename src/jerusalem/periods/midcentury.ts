@@ -1,6 +1,7 @@
 import {ll} from '../period.ts'
 import type {Period} from '../period.ts'
 import type {Landmark,Point} from '../types.ts'
+import {colony,khan,scots} from './midcentury/nearby.ts'
 import {core,oldRoutes,pads,wallPoint} from './midcentury/core.ts'
 import {northAndEast,west,green} from './midcentury/districts.ts'
 import {roads} from './midcentury/roads.ts'
@@ -52,6 +53,12 @@ const landmarks:Landmark[]=[
     'The limestone museum opened in 1938. Its pool and arcaded courtyard lie just beyond the northeastern corner of the Old City.'),
   site('station','Jerusalem railway station',ll(35.2244876,31.7674503),20,76,1.93,terminus,
     'Rail services resumed in 1949. The two-storey passenger hall stood between low wings at the northern end of the station. A separate warehouse stood farther south.'),
+  site('scots','St Andrew’s Church and hospice',[-546,892],18,75,.29,scots,
+    'The square bell tower and pale dome rise above the road to the station. The church and its hospice opened in 1930. The hospice saw only occasional use between 1948 and 1967.'),
+  site('khan','Khan courtyard',[-593,949],18,67,-1.98,khan,
+    'In 1965 a woodworking shop occupied the old courtyard complex. The arched rooms became a theatre in 1967–68. The condition of the walls is uncertain.'),
+  site('colony','German Colony meeting hall',[-708,1095],12,73,-1.97,colony,
+    'At the fork of Emek Refaim and Bethlehem Road, the Armenian congregation used the former Templer hall. Two old school buildings stood in the same grounds.'),
   site('western-arcade','Western arcade and Qaytbay fountain',[302,-157],12,182,1.73,walk,
     'The arcades, schools and small domed fountain frame the west side of the esplanade. The sequence of bays is schematic.'),
   site('redeemer','Church of the Redeemer',[-43,-99],19,91,-.71,redeemer,
