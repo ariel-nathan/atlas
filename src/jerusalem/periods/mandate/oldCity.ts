@@ -6,7 +6,8 @@ export const court = [889,526, 1227,495, 1280,980, 990,1032, 903,554, 889,555]
 export const lane = [910,885, 960,869, 974,945, 921,955]
 export const pads = [
   {outline:read(city,court),altitude:739},
-  {outline:read(city,lane),altitude:725}
+  // Warren and Conder, Jerusalem (1884), p. 187 gives 2,392.5 ft at the paving.
+  {outline:read(city,lane),altitude:729}
 ]
 
 export function oldCity(zones:Zone[], routes:Trace[]) {
@@ -72,7 +73,8 @@ export function oldCity(zones:Zone[], routes:Trace[]) {
 
   // Leave breaks at the gates and the late Ottoman carriage opening.
   // The eastern enclosure and the citadel are modelled separately.
-  wall('Jaffa Gate to New Gate',2.7,11,278,912,122,758,111,754,110,730,97,710,142,655,116,620,136,607)
+  // The wall meets the north corner of the gate, leaving the portal open.
+  wall('Jaffa Gate to New Gate',2.7,11,285.6,913.5,122,758,111,754,110,730,97,710,142,655,116,620,136,607)
   wall('New Gate to Damascus Gate',2.7,11,147,600,270,527,300,560,375,499,368,493,484,404,478,389,505,366,516,376,546,351)
   wall('Damascus Gate to Herod’s Gate',2.7,11,578,326,603,303,597,297,652,239,682,226,733,238,772,230,775,211,815,200,817,193,829,196,883,184)
   wall('Herod’s Gate to St Stephen’s',2.7,11,896,180,1021,145,1015,137,1188,93,1196,98,1208,188,1206,193,1216,254,1214,327,1219,354,1217,419)
