@@ -309,3 +309,28 @@ test('St Anne follows the surviving nave axis clear of the eastern wall',()=>{
   assert.ok(upper.altitude-lower.altitude>=7)
   assert.ok(Math.max(...upper.outline.map(p=>p[1]))<Math.min(...lower.outline.map(p=>p[1])))
 })
+
+test('the western monastery retains its eastern apses and a clear valley approach',()=>{
+  const church=find('cross'),{x,z,vertices:v,indices:ix}=church
+  const pad=pads.find(p=>inside([x,z],p.outline))
+  assert.ok(pad&&Math.abs(pad.altitude-749)<.5)
+  let top=0
+  for(let j=stride;j<v.length;j+=stride){
+    if(v[j+1]>v[top+1])top=j
+    if(Math.abs(v[j])>15||Math.abs(v[j+2])>10)
+      assert.ok(v[j+1]<8.5,'keep the surrounding ranges low')
+  }
+  assert.ok(Math.hypot(x+v[top]+2152.43,z+v[top+2]-546.15)<.5)
+  for(const t of [-5.76,0,5.76])assert.ok(ceilingAt(church,11.9,t)>8)
+  for(const [u,t] of [[7.16,-5.81],[-8.2,-5.81],[-8.2,5.81]]){
+    const height=ceilingAt(church,u,t)
+    assert.ok(height>11&&height<13)
+  }
+  const road=roads.find(r=>r.name==='Road beside the western monastery')
+  const near=segments(road).filter(([a,b])=>distance([x,z],a,b)<60)
+  assert.ok(road.points.some(([a,b])=>Math.hypot(a-x+25.62,b-z+3)<10))
+  for(let i=0;i<ix.length;i+=3){
+    const outline=[ix[i],ix[i+1],ix[i+2]].map(j=>[x+v[j*stride],z+v[j*stride+2]])
+    for(const [a,b] of near)assert.ok(gap(a,b,outline)>road.width/2+4)
+  }
+})
