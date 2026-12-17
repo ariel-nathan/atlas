@@ -1,10 +1,9 @@
 import {
-  type M, bay, block, dome, drum, faces, facets, light, panel, recess, ring,
+  type M, bay, block, dome, drum, facets, light, panel, recess, ring,
   ash, cream, pane, sand, shade, stone, timber, umber, pi
 } from './masonry.ts'
 
-/** McDonald 32a and Pierotti VII both show stepped stonework, paired
- * finials and a rectangular lintel set inside the pointed surround. */
+/** Stepped stonework with finials on the gate roofs. */
 function crest(m:M,w:number,y:number,paired:boolean) {
   const n=Math.round(w/2.16)
   for(let i=0;i<n;i++){
@@ -25,58 +24,6 @@ function roundel(m:M,x:number,y:number) {
   m.cylinder(0,.023,0,.29,.31,.074,12,ash)
   m.cylinder(0,.081,0,.22,.24,.062,8,cream)
   m.cylinder(0,.126,0,.13,.14,.049,6,umber)
-  m.pop()
-}
-
-export function damascus(m:M) {
-  m.push(0,0,0,-2.425)
-  for(const s of [-1,1]){
-    m.push(s*11.78,0,.46)
-    block(m,0,-3.6,0,7.69,16.95,12.28,stone)
-    faces(m,7.69,12.28,(i,w)=>{
-      if(i===2)return
-      crest(m,w,13.29,false)
-      for(const u of [-.24,.24])roundel(m,w*u,5.9)
-      roundel(m,0,10.58)
-    })
-    m.pop()
-    block(m,s*5.11,-2.72,-2.5,5.69,15.21,6.4,stone)
-    m.push(0,0,.71)
-    for(const x of [3.92,6.21]){
-      roundel(m,x*s,6.43)
-      roundel(m,x*s,10.24)
-    }
-    // Small projected stone ornaments above the circular motifs.
-    const x=s*3.55
-    block(m,x,10.92,.31,1.16,1.92,.82,sand)
-    for(const i of [-1,0,1])block(m,x+.39*i,10.51,.26,.21,.43,.65,ash)
-    m.cylinder(x,13.08,.32,.32,.82,.58,4,cream,pi/4)
-    m.pop()
-  }
-  m.push(0,0,-2.5)
-  bay(m,4.53,4.44,3.15,12.49,6.4,stone,.44,16)
-  m.pop()
-  ring(m,0,4.44,.74,4.53,3.15,.27,sand,cream,.44,24)
-  ring(m,0,4.44,.76,5.08,3.42,.11,ash,ash,.44,24)
-  ring(m,0,4.44,.775,5.31,3.55,.12,cream,cream,.44,24)
-  for(const sign of [-1,1]){
-    block(m,2.11*sign,-1.24,-1.1,.36,5.81,2.28,cream)
-    block(m,1.92*sign,4.02,-1.06,.41,.47,2.14,stone)
-  }
-  block(m,0,4.35,-1,4.56,.78,2.12,cream)
-  recess(m,0,5.12,.079,4.64,2.94,ash,.52,2.81,16)
-  ring(m,0,5.17,.112,3.71,.71,.15,cream,sand,.64,10)
-  block(m,0,8.25,.77,2.02,3.73,.42,sand)
-  panel(m,0,8.61,1.01,1.74,3.11,cream)
-  panel(m,0,8.89,1.03,1.13,2.24,ash)
-  panel(m,0,9.11,1.05,.79,1.83,shade)
-  for(let i=-2;i<=2;i++)block(m,i*.37,11.75,1.13,.18,.35,.57,umber)
-  block(m,0,12.1,1,2.41,.15,.78,cream)
-  crest(m,15.49,12.49,true)
-  m.push(0,0,-5.41,pi)
-  crest(m,15.49,12.49,false)
-  ring(m,0,4.44,.32,4.53,3.15,.33,cream,sand)
-  m.pop()
   m.pop()
 }
 

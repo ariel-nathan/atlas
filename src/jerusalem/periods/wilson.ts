@@ -1,10 +1,11 @@
 import type {Period} from '../period.ts'
-import {ORIGIN, type Landmark} from '../types.ts'
+import {ORIGIN, type Ground, type Landmark} from '../types.ts'
 import {alAqsa, cottonGate, goldenGate} from './wilson/aqsa.ts'
 import {cottonMarket, courtStop, marketStop} from './wilson/cotton.ts'
+import {amudFooting, amudStop, damascus, upperValley} from './wilson/damascus.ts'
 import {citadel, customsArcade, jaffaGate} from './wilson/jaffa.ts'
 import {kubakiyya,kubakiyyaStop,mamilla,mamillaStop} from './wilson/mamilla.ts'
-import {anne, christChurch, damascus, dung, lions, zion} from './wilson/north.ts'
+import {anne, christChurch, dung, lions, zion} from './wilson/north.ts'
 import {buildings, outside, pads as ridgePads, paths} from './wilson/outskirts.ts'
 import {pads, routes, zones} from './wilson/plan.ts'
 import {cottages, hurva, mill, trinity} from './wilson/ridge.ts'
@@ -15,10 +16,10 @@ import {cenacle, westernLane} from './wilson/south.ts'
 /** Inverse of ll in period.ts, keeping landmark anchors in the same local
  * metres as the hand-registered survey lines in plan.ts. */
 function site(key:string,name:string,x:number,z:number,clear:number,range:number,yaw:number,
-              build:Landmark['build'],note:string):Landmark {
+              build:Landmark['build'],note:string,footing?:Ground):Landmark & {footing?:Ground} {
   return {
     id:'wilson-'+key,name,lon:ORIGIN.lon+x/94735,lat:ORIGIN.lat-z/110896,
-    clear,range,yaw,build,note,
+    clear,range,yaw,build,note,footing,
   }
 }
 
@@ -53,8 +54,8 @@ export default {
       'Only a narrow strip separates the masonry from the houses of the Maghrebi quarter. The individual roofs are conjectural.'),
     site('hurva','Hurva Synagogue',29,185.5,13,64,-.67,hurva,
       'Dedicated in 1864, the pale dome of the new synagogue already stands well above the surrounding courtyards.'),
-    site('damascus','Damascus Gate',-58,-517,17,65,-2.17,damascus,
-      'The gate opens onto the road north. Paired stone finials and round ornaments appear in views from the 1860s.'),
+    site('damascus','Damascus Gate',...amudStop,16,64,-2.26,damascus,
+      'A dirt road descends between earth banks to the recessed entrance. Inside, the passage turns twice before reaching the square and the fork below.',amudFooting),
     site('zion','Zion Gate',-124,454,11,48,.17,zion,
       'Blind niches flank the entrance. The road to Nabi Daud crosses the burial grounds outside the wall.'),
     site('lions','Saint Stephen’s Gate',558.4,-422,11,49,1.98,lions,
@@ -80,6 +81,7 @@ export default {
   ],
   zones:[...zones,...outside],
   routes:[...routes,...paths],
+  grade:upperValley,
   pads:[...pads,...ridgePads],
   buildings,
-} satisfies Period
+} satisfies Period & {grade:(base:Ground)=>Ground}

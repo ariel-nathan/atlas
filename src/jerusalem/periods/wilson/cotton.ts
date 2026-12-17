@@ -39,7 +39,6 @@ export const cottonPads=[
   // at the old fountain. The city sheet shows the bend to the south.
   ...slope(-114,-90,-82,-14,2402.8,2399.7,6,true),
   ...slope(-114,-90,-142,-83,2407,2403,4,true),
-  ...slope(-141,-100,-196,-143,2440,2408,21,true),
   ...slope(-114,-78,15,60,2399.7,2403,5,true),
   ...slope(-114,-75,61,95,2404,2432,14,true),
   // Estimated transitions to the rising lanes. Edge elevations return

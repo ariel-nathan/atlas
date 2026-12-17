@@ -23,7 +23,42 @@ The nominal year occupies 1 January 1865 through 31 December 1865 in the prolept
 
 ### The western entrance
 
-Wilson IV, pp. 46–48, plate III and photographs 19–21, and VI, pp. 54–56, describe the west entry, ditch, southern wall and the towers by Damascus Gate. Pierotti II, plates V–VII show their skyline, gate surrounds and an arcade with three openings outside Jaffa Gate. The line toward the citadel continues beside the gate in 1865. [Jerusalem Story, The Gates of the Old City](https://www.jerusalemstory.com/en/article/gates-old-city), entries for Bab al-Khalil and Bab al-Jadid, places the new northwest gate in 1889, the adjacent opening and fill at Jaffa Gate in 1898 and the clock tower in 1907. All three postdate this view. Wilson VI, p. 54 specifically describes the opening at Bab al-Zahra as closed. Only the public exterior and skyline masses are represented.
+Wilson IV, pp. 46–48, plate III and photographs 19–21, and VI, pp. 54–56, describe the west entry, ditch, southern wall and the towers by Damascus Gate. Pierotti II, plates V–VII show their skyline, gate surrounds and an arcade with three openings outside Jaffa Gate. The line toward the citadel continues beside the gate in 1865. [Jerusalem Story, The Gates of the Old City](https://www.jerusalemstory.com/en/article/gates-old-city), entries for Bab al-Khalil and Bab al-Jadid, places the new northwest gate in 1889, the adjacent opening and fill at Jaffa Gate in 1898 and the clock tower in 1907. All three postdate this view. Wilson VI, p. 54 specifically describes the opening at Bab al-Zahra as closed. The closed gate is represented by the continuous wall.
+
+### Damascus Gate, the square and al-Wad
+
+At Bab al-ʿAmud the northern road passes between high banks, turns east inside a stone chamber and bends inward again before reaching the square. From there two narrow lanes descend around a strip of roofs. At the lower fork the western street soon starts to climb. The other continues downhill through the valley past the Austrian Hospice. Their difference in level is already about 9 m near the latitude of the hospice.
+
+- [Wilson, VI, p. 55, PDF leaf 115](https://commons.wikimedia.org/wiki/File:Ordnance_Survey_of_Jerusalem_1865.pdf#page=115) describes material piled to the spring of an older semicircular arch, reused blocks and pointed vaults in the two towers. See McDonald [32a, The Damascus Gate](https://cojs.org/wp-content/uploads/Damascus_Gate.jpg) for the banks and recessed opening and [26a, Ancient Gateway](https://cojs.org/wp-content/uploads/Ancient_Gateway.JPG) for the earlier masonry. Only a suggestion of the older crown shows above the fill. Compare [Pierotti II, plate VII](https://www.gutenberg.org/files/44241/44241-h/44241-h.htm) for the barred openings, projecting stonework and crenellations.
+- [Auguste Salzmann, *Jérusalem, Porte de Damas, Intérieur*, 1854, Met 2005.100.373.147](https://www.metmuseum.org/art/collection/search/287038) shows nested arches beneath a roundel, the low flat roof over the exit, a higher row of arches behind and nearby terraces. Their relative heights, the repair of the parapets, bench profiles, divisions between roofs and positions of doors are estimates. The larger gallery bays have depth. Smaller tower recesses use shallow relief.
+- [Enjoy Jerusalem, Bab al-ʿAmud, northern façade and right-angle entrance](https://www.enjoyjerusalem.org/node/144) gives a 41.85 m front, 16.80 m to the upper terraces, a 19.95 m central bay and a 1.80 by 0.60 m foundation slab. The two returns splay at about 110 degrees. The slab has no lettering in the model. The earlier images take precedence for what a visitor could see in 1865.
+- Wilson’s [1:2,500 city sheet](https://commons.wikimedia.org/wiki/File:1865_Ordnance_Survey_of_Jerusalem_Old_City_full_map.jpg) locates the gate. The [Survey of Palestine’s 1:1,250 Jerusalem atlas, district 170-130, sheet 10.B, PDF page 24](https://humanities-collections.exeter.ac.uk/dame/s/en/item/2355), surveyed in 1935, clarifies what is hidden under Wilson’s roof hatching. On that later sheet look for the 754.02 m mark pointing at the outer jamb and the dashed vaults below it. At this scale the outer passage is about 4 m wide, the eastward shift about 8.5 m and the inside exit about 17 m behind the entrance. The line across the front runs about 41 degrees north of east. The later stair outside the gate is absent.
+
+The table gives places to look on the original 12,000 by 17,474 city scan, in pixels from the upper left. The map text can lie beside the indicated position. The paired control identifies the nearby street or wall in local metres. A benchmark on masonry is a proxy for nearby paving. In particular, the 2,473.3-foot jamb mark converts to 753.86 m, the chosen approximate threshold. The older and later surveys need not share a datum or the exact point on the stone.
+
+| Place on the city sheet | Approximate pixel | Local x, z in metres | Wilson feet |
+| --- | --- | --- | --- |
+| Nablus road | 5611, 5986 | −100, −618 | 2491 |
+| Meeting of the roads north of the gate | 5692, 6252 | −87, −574 | 2481 |
+| Bank above the approach | 5661, 6374 | −92, −554 | 2479 |
+| Outer jamb of Damascus Gate | 5841, 6596 | −63.1, −517.2 | 2473.3 |
+| Inside square | 5957, 6644 | −44.3, −509.1 | 2462 |
+| Descending lane | 6102, 6838 | −21, −477 | 2449 |
+| Benchmark by the fork | 6127, 6959 | −17, −457 | 2442.1 |
+| Western street | 6081, 7183 | −24.5, −420 | 2440 |
+| Western junction | 6109, 7549 | −20, −359.5 | 2453 |
+| Western street farther south | 6131, 7819 | −16.4, −315 | 2467 |
+| Steps west of the valley | 6160, 8176 | −11.8, −256 | 2464.9 |
+| Al-Wad, upper cross lane | 6474, 7327 | 39, −396 | about 2429 |
+| Beside the hospice | 6546, 7411 | 50.5, −382 | 2427 |
+| Lane west of the hospice | 6623, 7502 | 63, −367 | 2424 |
+| Turn to Saint Stephen’s Gate | 6809, 7713 | 93, −332 | 2418 |
+| Road to Bab al-Ghawanima | 6977, 7906 | 120, −300 | 2413 |
+| Next junction on al-Wad | 7064, 7990 | 134, −286 | 2412 |
+
+The northern branches skirt the garden and cisterns shown near (5562, 6320). On the inside, the open space by the 2,462-foot mark keeps the eastern lane clear of the gate. The roof strip west of the descent is interpolated from the hatching. Near (6875, 7495), the hospice block steps out above the street toward the next fork. The paths, garden outline and three masses there follow the plan. Their heights and upper floors are conjectural.
+
+The surface uses 0.3048 m per foot and interpolates between readings. No spot height survives in the drawing for either turn under the gate. The local section descends about 3.44 m from the jamb to the square. The model uses a continuous slope there. At the southern end of this profile I blend in the 0.26 m adjustment needed to reach the 738 m Haram datum. The remaining readings through to the Cotton opening are given below from sheet I. Valley shoulders, intermediate cross-street gradients and the transition to the shared terrain are less certain than the relative fall along the main streets.
 
 ### The church, pool and Muristan
 
@@ -79,7 +114,7 @@ Wilson’s site 66 stands across the street from the citadel in a complex with a
 
 Wilson photograph 28b (PDF leaf 97), photographed over Birket Isra’il, is the important check on St Anne. There are four bays on the south, a low dome over the eastern end, clear upper windows and no tall western tower. [Mariëtte Verhoeven, “Jerusalem as Palimpsest”, pp. 122–124, especially fig. 5.3 and the text below it](https://tile.loc.gov/storage-services/master/gdc/gdcebookspublic/20/19/66/80/54/2019668054/2019668054.pdf#page=136) describes polygonal outer apses, a former minaret project and a major restoration in 1862–77. The 1865 photograph takes precedence over later views. The same chapter on pp. 124–126 and Wilson photograph 36b (PDF leaf 106) inform the low courtyards and single minaret in the Cenacle group south of Zion Gate. The extent follows the mass marked ‘Coenaculum’ on the 1865 plan. Later ecclesiastical towers on the ridge would change this skyline.
 
-The five openings onto the roads are selective reconstructions of public passages. McDonald photographs 32a and 34 and Pierotti VII govern the relief of the Damascus and Zion gates. [Taawon, Old City of Jerusalem Revitalization Program, Bab al-Asbat](https://ocjrp.taawon.org/content/bab-al-asbat), paragraphs on the eastern facade and the paired carvings, describes the stone medallions and the four felines. The exact course of the roads beneath roofs is inferred. [Jean-Michel de Tarragon, “The Five Transformations of Dung Gate”, Jerusalem Quarterly 91, pp. 121–125, figs. 3–10 and caption to fig. 13](https://ps.boell.org/sites/default/files/2025-06/jq-91-web.pdf#page=123) distinguishes the former turned passages at the eastern and southern gates. It places the removal of the small outer structure at the southern gate before 1948 and the widening in 1953. The distinct gate from the lower city into the Haram also called Bab al-Maghariba is reached by a short lane north of the orchard. The street through the Damascus Gate group is shown as a single compressed bend between the mapped road ends. All inscriptions and interiors are omitted.
+The five openings onto the roads are selective reconstructions of public passages. McDonald photographs 32a and 34 and Pierotti VII govern the relief of the Damascus and Zion gates. [Taawon, Old City of Jerusalem Revitalization Program, Bab al-Asbat](https://ocjrp.taawon.org/content/bab-al-asbat), paragraphs on the eastern facade and the paired carvings, describes the stone medallions and the four felines. The exact course of the roads beneath roofs is inferred. [Jean-Michel de Tarragon, “The Five Transformations of Dung Gate”, Jerusalem Quarterly 91, pp. 121–125, figs. 3–10 and caption to fig. 13](https://ps.boell.org/sites/default/files/2025-06/jq-91-web.pdf#page=123) distinguishes the former turned passages at the eastern and southern gates. It places the removal of the small outer structure at the southern gate before 1948 and the widening in 1953. The distinct gate from the lower city into the Haram also called Bab al-Maghariba is reached by a short lane north of the orchard. The Damascus passage has two turns as described above. Inscriptions and private interiors are omitted.
 
 ### Valleys and reservoirs
 
@@ -138,7 +173,9 @@ The model interprets the plan’s spot heights, in feet, to preserve the relativ
 | `plan.ts` | Walled street plan and gates, developed blocks, open courts, gardens, pool and surface grades |
 | `outskirts.ts` | Explicit civic wings, fragments, landscape, nearby growth, village envelopes and paths |
 | `mamilla.ts` | Mamilla Pool retaining walls, two southern stairways, burial markers and al-Kubakiyya |
-| `jaffa.ts`, `north.ts` | Five public gateways, west arcade, skyline by Jaffa Gate, St Anne and Christ Church |
+| `jaffa.ts`, `north.ts` | Four public gateways, west arcade, skyline by Jaffa Gate, St Anne and Christ Church |
+| `damascus.ts` | Northern entrance, inner gallery, two turns, roofs, opening onto the square and street heights |
+| `cotton.ts` | Covered market, gate, raised paving, three flights of steps and adjoining valley grades |
 | `rock.ts`, `aqsa.ts` | Platforms, domes, colonnades, gates, stairs, fountains, ancillary roofs and minarets |
 | `sepulchre.ts` | Earlier rotunda roof, south entrance, adjacent courtyards and skyline |
 | `ridge.ts`, `south.ts` | Hurva, mill, long cottages, Russian church, lower lane with Maghrebi houses, Mount Zion |
