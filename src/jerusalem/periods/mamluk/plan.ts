@@ -279,7 +279,7 @@ trail('The valley floor',[2414,1617, 2366,1811, 2404,1952, 2427,2077, 2408,2304,
   2367,2502, 2262,2644, 2209,2786, 2119,3052, 2006,3292, 2019,3641],3.187)
 trail('To the northern rock tomb',[2427,2077, 2464,2109])
 trail('To the southern rock tomb',[2418,2182, 2487,2209])
-trail('From the southern entrance to the spring',[1806,2505, 1707,2613, 1745,2799, 1781,3003, 1843,3155],3.071)
+trail('From the southern entrance to the spring',[1806,2505, 1707,2613, 1745,2799, 1781,3003, 1839,3146],3.071)
 trail('Silwan hillside',[1869,3165, 2031,3139, 2119,3052, 2263,2991, 2291,2812, 2344,2663],2.399)
 trail('To Mount Zion',[1154,2833, 1141,2897, 1101,2963, 1080,3019],3.418)
 trail('South of the old tower',[855,2203, 808,2217, 790,2300, 785,2406, 806,2592, 846,2866, 895,2870, 1154,2833],3.018)
@@ -289,8 +289,8 @@ trail('Southern ridge road',[599,3094, 659,3252, 811,3457, 1070,3556, 1263,3614]
 trail('Footpath below Abu Thur',[1070,3556, 1356,3721, 1585,3661, 1854,3466, 2006,3292])
 trail('Below the lower aqueduct',[601,2829, 551,2896, 547,2951])
 
-// The short wings continue the bridge across the dry margins. Leave the
-// alignment to the next visible trace on either hillside unresolved.
+// The elevated troughs intentionally cross the reservoir rim on their way
+// from the bridge ends to dry ground. Leave the intervening hillside gaps.
 way('Western end of the channel','aqueduct',1.396,[591,2825, 609,2819],4.298)
 way('Eastern end of the channel','aqueduct',1.396,[691,2789, 715,2780],4.298)
 way('Traces of the western watercourse','aqueduct',1.071,[514,3113, 523,2952, 530,2841],1.067)
