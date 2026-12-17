@@ -226,17 +226,52 @@ test('both legs of the Jaffa passage remain open at walking height',()=>{
 
 test('the railway approaches the western platform and clears the station',()=>{
   const [x,z]=xy(byId('station'))
-  assert.ok(Math.hypot(x+604,z-1101)<1)
+  assert.ok(Math.hypot(x+617,z-1059)<.25)
+  // Centre of the small northern pavilion on the 1935 survey, sheet 14 C.
+  assert.ok(Math.hypot(x+615.5,z-1061)<3)
+  const pad=period.pads.find(p=>inside([x,z],p.outline))
+  assert.ok(Math.abs(pad.altitude-753.814)<.001)
   const rail=period.routes.find(r=>r.kind==='rail')
   const [a,b]=rail.points
-  assert.ok(a[1]<z-20&&b[1]>z+20&&a[0]<x&&b[0]<x)
-  const gap=segmentDistance([x,z],a,b)-rail.width/2-9.41
-  assert.ok(gap>0&&gap<3,'platform and track spacing')
+  assert.ok(a[1]<z-32&&b[1]>z+71&&a[0]<x&&b[0]<x)
+  assert.ok(Math.abs(Math.atan2(b[0]-a[0],b[1]-a[1])-.062)<.001)
+  // Check the actual west edge of the mesh against the full track width.
+  const v=meshes.get('station').vertices
+  let gap=Infinity
+  for(let j=0;j<v.length;j+=stride){
+    const p=[x+v[j],z+v[j+2]]
+    assert.ok(inside(p,pad.outline),'station off its platform')
+    gap=Math.min(gap,segmentDistance(p,a,b)-rail.width/2)
+  }
+  assert.ok(gap>.5&&gap<1.6,'platform and track spacing')
   for(const road of period.routes.filter(r=>r.kind==='street'||r.kind==='lane')){
     for(let j=1;j<road.points.length;j++){
       assert.ok(segmentDistance([x,z],road.points[j-1],road.points[j])>road.width/2+12,road.name)
     }
   }
+})
+
+test('the raised passenger hall is distinct from the broad southern warehouse',()=>{
+  const v=meshes.get('station').vertices
+  const s=Math.sin(.062),c=Math.cos(.062)
+  let top=0,goods=0,canopy=0
+  const hall=[],wings=[]
+  for(let j=0;j<v.length;j+=stride){
+    const along=v[j]*s+v[j+2]*c,west=-v[j]*c+v[j+2]*s,y=v[j+1]
+    if(y>8.4)assert.ok(Math.abs(along)<4.6&&Math.abs(west)<4.6,'northern gable')
+    if(Math.abs(along)<4.6&&Math.abs(y-8.26)<.001)hall.push([along,west])
+    if(along< -10&&Math.abs(y-4.57)<.001)wings.push(west)
+    if(y>3.8&&along<20)canopy=Math.max(canopy,west)
+    if(along>26&&west< -4)goods=Math.max(goods,y)
+    top=Math.max(top,y)
+  }
+  const span=values=>Math.max(...values)-Math.min(...values)
+  const primary=hall.filter(([u,w])=>Math.abs(u)<4.11&&Math.abs(w)<4.16)
+  assert.ok(Math.abs(span(primary.map(p=>p[0]))-8.2)<.01)
+  assert.ok(Math.abs(span(primary.map(p=>p[1]))-8.3)<.01)
+  assert.ok(Math.abs(span(wings)-6.4)<.01)
+  assert.ok(canopy-3.2>5&&canopy-3.2<6.1)
+  assert.ok(top>9&&top<11&&goods>5&&goods<8)
 })
 
 test('retained Old City control points remain on their historic buildings',()=>{
