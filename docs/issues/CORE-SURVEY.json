@@ -1,0 +1,8 @@
+{
+  "id": "CORE-SURVEY",
+  "owner": "survey",
+  "branch": "core/survey",
+  "brief": "docs/research/core-survey.md",
+  "title": "Survey terrain mesh",
+  "focus": "Create efficient curved, georeferenced multi-resolution terrain rings with accurate heights, consistent norms and error checks."
+}
