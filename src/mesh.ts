@@ -178,12 +178,14 @@ export class MeshBuilder {
   }
 
   cylinder(x: number, y: number, z: number, topRadius: number, bottomRadius: number,
-    height: number, sides: number, color: number, yaw = 0, rx = 0, rz = 0) {
+    height: number, sides: number, color: number, yaw = 0, rx = 0, rz = 0,
+    caps: 'both'|'top'|'bottom'|'none' = 'both') {
     this.push(x,y,z,yaw,rx,rz)
     const n = Math.max(3, sides | 0), ring = circle(n)
     const h = height/2, a = topRadius, b = bottomRadius
-    if (b) this.cap(ring,n,b,-h,-1,color)
-    if (a) this.cap(ring,n,a,h,1,color)
+    // Rings stacked on a common edge need only the visible end faces.
+    if (b && (caps==='both'||caps==='bottom')) this.cap(ring,n,b,-h,-1,color)
+    if (a && (caps==='both'||caps==='top')) this.cap(ring,n,a,h,1,color)
     for (let j = 0; j < n*2; j += 2) {
       const u = ring[j], v = ring[j+1], s = ring[j+2], t = ring[j+3]
       if (!a) this.face(b*u,-h,b*v, b*s,-h,b*t, 0,h,0, color)

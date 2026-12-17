@@ -31,7 +31,9 @@ export function createUrban(device:GPUDevice,bytes:ArrayBuffer,rings:ReturnType<
   const landmarks=sites.map(site=>{
     const m=new MeshBuilder()
     const hall=site.id==='suq-al-qattanin'
-    const y=hall?site.y:ground(site.x,site.z)
+    // The reference pins fall inside an inclined hall. Their authored
+    // datums are independent of the ground below the passage.
+    const y=hall||site.id==='damascus-gate'?site.y:ground(site.x,site.z)
     m.push(site.x,y,site.z).append(site.mesh).pop()
     const wall=site.id==='western-wall'
     if(wall)renderApproach(m)

@@ -31,7 +31,7 @@ I compared the lead photograph with [Jerusalem Story, wide view at the head of A
 
 On the inner side [eFesenko’s photograph in Rebecca Byrne, 27 February 2020, section 1](https://matadornetwork.com/read/souqs-north-africa-middle-east/) ([market view](https://d36tnp772eyphs.cloudfront.net/blogs/1/2020/02/The-view-on-Damascus-Gate-from-Arab-Souq.jpg)) and the [souq photograph reproduced by Middle East Eye](https://www.middleeasteye.net/sites/default/files/damscus-gate-shops-palestinians-wikimedia-commons.jpeg) show nested pointed arches, high circular bosses, an upper ledge, awnings and clothing displays. Capture dates are unclear. Their shared geometry guides the lower inner elevation and the imagined cloth stalls. The shade of the hall and the openings at each turn approximate the space experienced on foot.
 
-The model gives the bridge a 12 m run, a 4.32 m clear doorway and three flights of four steps with a rise of 0.15 m each. These are design estimates. The shallow bridge stands 0.28 m above the local terrain datum. The top landing is at 2.08 m. The model omits separate underground circulation and reduces the Roman arch to its visible crown and a short recess.
+The original district model estimated a 12 m bridge and a 4.32 m doorway. The [integrated gate and street survey](core-integration.md#damascus-gate-and-al-wad) supersedes those dimensions. It gives the bridge a 20.5 m run, a roughly 4 m opening, two interior turns, a separate lower arch and a stair down to it. The modern bridge is 0.28 m above the local datum. Three estimated flights of four steps with a rise of 0.15 m each take the top landing to 2.08 m.
 
 ## A winter market
 

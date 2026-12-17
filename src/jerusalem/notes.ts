@@ -48,6 +48,10 @@ export function dateList(list:Entry[],reading:Reading){
 // Related viewpoints at a single date are distinct from the places
 // visited at the same coordinates through time.
 const nearby:Record<string,[string,string][]>={
+  'damascus-gate':[['roman-gate','Look below the bridge'],['damascus-hall','Step into the gatehouse'],['damascus-inner','See the city side']],
+  'roman-gate':[['damascus-gate','See both entrances'],['damascus-hall','Go inside the Ottoman gate']],
+  'damascus-hall':[['damascus-inner','Walk out to the lane'],['damascus-gate','Return to the bridge']],
+  'damascus-inner':[['damascus-hall','Step into the gatehouse'],['al-wad-portal','Follow al-Wad to the Cotton Market']],
   'cotton-gate':[['suq-al-qattanin','Look down the covered street'],['western-portico','Look along the western portico']],
   'al-wad-portal':[['suq-al-qattanin','Go inside the market']],
   'suq-al-qattanin':[['cotton-gate','Visit the gate across time'],['al-wad-portal','Stand at the al-Wad entrance']],

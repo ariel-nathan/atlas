@@ -1,5 +1,6 @@
 // Coordinates are WGS84 longitude and latitude offsets from the local origin.
-struct MapInfo{ settings:vec4f, bounds:vec4f, outer:vec4f, focus:vec4f, opening:vec4f, radius:vec4f }
+struct Recess { opening:vec4f, radius:vec4f }
+struct MapInfo{ settings:vec4f, bounds:vec4f, outer:vec4f, focus:vec4f, cuts:array<Recess,2> }
 @group(3) @binding(0) var<uniform> era:MapInfo;
 @group(3) @binding(1) var zoning:texture_2d_array<f32>;
 @group(3) @binding(2) var plate:texture_2d<f32>;
@@ -127,11 +128,14 @@ fn coverageAt(uv:vec2f,slice:i32)->vec3f{
   let t0=plan*(1.-smoothstep(.495,.5,max(a0.x,a0.y)));
   let t1=select(1.-smoothstep(.491,.5,max(a1.x,a1.y)),0.,cityOnly);
   let paper=mix(mix(color,wide.rgb,t1),city.rgb,t0);
-  if(era.radius.x>0.&&d<15600.){
-    let p=v.p.xz-era.opening.xy;
-    let cs=era.opening.zw;
-    let local=vec2f(dot(p,vec2f(cs.x,-cs.y)),dot(p,cs.yx));
-    if(all(abs(local)<era.radius.xy)){discard;}
+  if(!past&&d<15600.){
+    for(var i=0;i<2;i++){
+      let cut=era.cuts[i];
+      let p=v.p.xz-cut.opening.xy;
+      let cs=cut.opening.zw;
+      let local=vec2f(dot(p,vec2f(cs.x,-cs.y)),dot(p,cs.yx));
+      if(all(abs(local)<cut.radius.xy)){discard;}
+    }
   }
   return vec4f(mix(color,paper,era.settings.y),alpha);
 }

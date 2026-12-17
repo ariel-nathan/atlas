@@ -27,8 +27,8 @@ export function geography(device:GPUDevice,layout:GPUBindGroupLayout,year:number
     grade.unmap()
     return {inner,outer,grade}
   })
-  const info=device.createBuffer({size:96,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST})
-  const data=new Float32Array(24)
+  const info=device.createBuffer({size:128,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST})
+  const data=new Float32Array(32)
   data.set([year,0,ORIGIN.lon,ORIGIN.lat,0,0,1,1,2,2,1,1])
   device.queue.writeBuffer(info,0,data)
   const texture=(w:number,h:number)=>device.createTexture({label:'Land use · '+year,size:[w,h],format:'rgba8unorm',
@@ -96,8 +96,8 @@ export function geography(device:GPUDevice,layout:GPUBindGroupLayout,year:number
     data[13]=wide
     device.queue.writeBuffer(info,0,data)
   }
-  function recess(r:Cut){
-    data.set([r.x,r.z,r.c,r.s,r.w,r.d],16)
+  function recess(pool:Cut,gate:Cut){
+    for(const [i,r] of [pool,gate].entries())data.set([r.x,r.z,r.c,r.s,r.w,r.d],16+i*8)
     device.queue.writeBuffer(info,0,data)
   }
   return {year,surface,archive,opacity,recess,get bind(){return bind},get record(){return record},get bytes(){return bytes},

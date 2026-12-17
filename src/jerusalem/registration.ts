@@ -1,6 +1,7 @@
 import {MeshBuilder,type MeshData} from '../mesh.ts'
 import {poolCut,margin} from './recess.ts'
 import {cotton,passageSupport} from './cotton.ts'
+import {gateDatum,northSupport} from './wad.ts'
 import {plazaCut} from './approach.ts'
 import {mix,smooth} from '../math.ts'
 import {project} from './projection.ts'
@@ -59,6 +60,10 @@ export function mark(districts:District[],raw:Ground):Anchor[]{
   }
   // Use one grade across the adjacent church and garden and across the
   // large platform. The upper stone terrace is a separate modeled surface.
+  for(const a of anchors){
+    if(a.id==='damascus-gate')a.y=gateDatum
+    if(a.id==='sabil-bab-al-nazir')a.y=northSupport(a.x,a.z,a.y)
+  }
   const wall=anchors.find(a=>a.id==='western-wall')
   if(wall)wall.y=-22
   const bazaar=anchors.find(a=>a.id==='suq-al-qattanin')
@@ -107,10 +112,11 @@ export function level(anchors:Anchor[],raw:Ground,plaza?:Point[]):Ground{
       around.get(key)!.push({site,apron})
     }
   }
+  const north=anchors.some(a=>a.id==='damascus-gate')
   const pool=anchors.find(a=>a.id==='mamilla-pool'),cut=pool&&poolCut(pool)
   // Targets are model support, never corrections to the source DEM.
   const ground:Ground=(x,z)=>{
-    const base=raw(x,z)
+    const base=north?northSupport(x,z,raw(x,z)):raw(x,z)
     if(Math.max(Math.abs(x),Math.abs(z))>8704)return base
     const local=around.get(grid(x)+grid(z)*512)
     if(!local&&(x<191||x>655||z< -418||z>195))return base
@@ -133,7 +139,7 @@ export function level(anchors:Anchor[],raw:Ground,plaza?:Point[]):Ground{
       height=-11
     }
     if(local)for(const {site:a,apron} of local){
-      if((a.id==='western-wall'&&plaza)||a.id==='suq-al-qattanin')continue
+      if((a.id==='western-wall'&&plaza)||a.id==='suq-al-qattanin'||a.id==='damascus-gate')continue
       const dx=x-a.x,dz=z-a.z
       if(Math.max(Math.abs(dx),Math.abs(dz))>a.reach+38+apron)continue
       let distance=Math.sqrt(dx*dx+dz*dz)-a.clear
@@ -141,7 +147,8 @@ export function level(anchors:Anchor[],raw:Ground,plaza?:Point[]):Ground{
       if(distance>0&&a.hull.length>2){
         distance=inside(x,z,a.hull)?0:Math.min(distance,edgeDistance(x,z,a.hull))
       }
-      const w=1-smooth(2,Math.max(18,Math.min(38,10+a.clear*.53)),distance-apron)
+      const w=a.id==='sabil-bab-al-nazir'?1-smooth(.8,5,distance):
+        1-smooth(2,Math.max(18,Math.min(38,10+a.clear*.53)),distance-apron)
       if(w>best){height=a.y+(a.footing?.(dx,dz)??0);best=w}
     }
     return mix(base,height,best)

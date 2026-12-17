@@ -18,6 +18,8 @@ export function paperView(range?:number):Stop{
   return range?{...mapView,range,x:-610,z:0}:mapView
 }
 export function fit(stop:Stop){
+  // Pulling back in portrait mode can put an eye behind a corridor wall.
+  if(stop.fixedEye)return {...stop}
   const width=innerWidth/Math.max(1,innerHeight)
   return {...stop,range:stop.range*Math.max(1,Math.min(2.4,1.1/width))}
 }

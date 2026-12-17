@@ -4,7 +4,7 @@ import {ORIGIN} from './types.ts'
 import {EARTH,viewAt} from './projection.ts'
 import type {View} from './projection.ts'
 
-export type Stop={x:number,z:number,range:number,yaw?:number,pitch?:number,lift?:number}
+export type Stop={x:number,z:number,range:number,yaw?:number,pitch?:number,lift?:number,fixedEye?:boolean}
 type Pose={x:number,z:number,range:number,yaw:number,pitch:number,lift:number}
 const home:Pose={x:30,z:-20,range:1530,yaw:-.44,pitch:.83,lift:7}
 const earth:Pose={x:0,z:0,range:EARTH,yaw:0,pitch:1.565,lift:0}

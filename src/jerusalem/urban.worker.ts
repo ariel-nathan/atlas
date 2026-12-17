@@ -3,6 +3,7 @@ import {type Building,type Ground,type Point,type Road} from './types.ts'
 import {alignMarket,covered,center,upperCourt,type Footprint} from './registration.ts'
 import {emitBuilding} from './architecture.ts'
 import {emitRoad} from './paving.ts'
+import {gateRoad} from './wad.ts'
 import {raisedFloor} from './approach.ts'
 import {terrainGround} from './terrain.ts'
 import {planting} from './planting.ts'
@@ -51,6 +52,7 @@ function init(input:Start){
     if(way.id===277508271||way.id===748953237||way.id===394161636)continue
     // The covered passage, stairs through the wall and return stairs have their own stone paving.
     if(way.id===291837739||way.id===291837738||way.id===723954927)continue
+    if(!gateRoad(way))continue
     const points=way.points
     const p=points[points.length>>1]
     cell(p[0],p[1],points).roads.push(way)

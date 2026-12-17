@@ -64,7 +64,7 @@ const framing:Record<string,Partial<Stop>>={
   'absalom-monument':{range:50,lift:10,pitch:.49},
   'cardo':{range:34,lift:1.6,pitch:.73,yaw:2.48},
   'st-james':{range:84,lift:9,pitch:.62},
-  'suq-al-qattanin':{range:19,lift:1.85,pitch:.012,yaw:-1.47021},
+  'suq-al-qattanin':{fixedEye:true,range:19,lift:1.85,pitch:.012,yaw:-1.47021},
   'holy-sepulchre':{range:132,lift:14,pitch:.48}
 }
 export function stops(sites:Anchor[]):Destination[]{
@@ -74,11 +74,25 @@ export function stops(sites:Anchor[]):Destination[]{
     lift:Math.min(13,a.range*.14),pitch:.53,...framing[a.id],
   }))
   points.push({
+    id:'roman-gate',fixedEye:true,owner:'integration',area:'Damascus Gate',name:'Roman arch under Damascus Gate',
+    alias:'Aelia Capitolina · Eastern entrance · Roman plaza',he:'השער הרומי',ar:'الباب الروماني',
+    x:-56.52,z:-522.92,range:14,yaw:-2.2573,pitch:.41,lift:2.7,
+    note:'The Roman arch on the east side stands below the later bridge. Its opening is about 4.85 m high. The model shows the first bay with estimated paving and stairs. The museum continues beyond it.'
+  },{
+    id:'damascus-hall',fixedEye:true,owner:'integration',area:'Damascus Gate',name:'Inside the gatehouse',
+    alias:'Bab al-Amud · Damascus Gate · Cross vault',
+    x:-43.942,z:-510.056,range:10.45,yaw:-2.35428,pitch:.02,lift:2.83,
+    note:'From the second turn, look down the vaulted passage towards daylight. The entrance from the bridge is behind you to the right. Both turns appear on the 1865 and 1935 plans. The height of each vault is an estimate.'
+  },{
+    id:'damascus-inner',fixedEye:true,owner:'integration',area:'Damascus Gate',name:'Inner arch of Damascus Gate',
+    alias:'Bab al-Amud · Al-Wad · Khan al-Zeit',x:-43.568,z:-510.146,range:14,yaw:.41431,pitch:.19,lift:3.2,
+    note:'A smaller pointed arch sits within the tall recess. Beyond the turn inside, the outer doorway stands uphill and to the west. The apron follows the descent towards the fork in the road.'
+  },{
     id:'cotton-gate',owner:'souk',area:'Western arcade',name:'Cotton Merchants’ Gate',he:'שער הכותנה',ar:'باب القطانين',
     x:307.11,z:-110.54,range:33,yaw:1.75,pitch:.22,lift:5.8,
     note:'Look for the red, black and pale arch above the three-sided steps. The gate turns slightly from the covered street. The rise follows measurements from 1865. Individual steps and colours are approximate.'
   },{
-    id:'western-portico',owner:'integration',area:'Western arcade',name:'Western portico',ar:'الرواق الغربي',
+    id:'western-portico',fixedEye:true,owner:'integration',area:'Western arcade',name:'Western portico',ar:'الرواق الغربي',
     alias:'Western arcade · Riwaq · Bab al-Hadid · Iron Gate',
     x:296.841,z:-145.269,range:20,yaw:.17904,pitch:.03,lift:1.89,
     note:'The vaults turn in two directions. Each opens toward the court on the right and into the next bay ahead. The Iron Gate is on the left farther along. The pier spacing follows the 1865 survey. The vault profiles and upper rooms are estimates.'
@@ -88,7 +102,7 @@ export function stops(sites:Anchor[]):Destination[]{
     x:299,z:-156,range:66,yaw:1.225,pitch:.273,lift:4.8,
     note:'Through the arcade, the Iron Gate opens under a horseshoe arch. The arched passage divides two runs of stone piers. The gallery follows the footprint of the western wall. Earlier views show this frontage at varying levels of detail.'
   },{
-    id:'al-wad-portal',owner:'souk',area:'Al-Wad',name:'West entrance to the Cotton Market',
+    id:'al-wad-portal',fixedEye:true,owner:'souk',area:'Al-Wad',name:'West entrance to the Cotton Market',
     x:205.98,z:-99.55,range:2.52,yaw:-1.47,pitch:.034,lift:2.15,
     note:'Four steps lead up from the narrow street. The seven stones in the lintel interlock. The floor slopes east under thirty bays. Compare the earlier frontage using the 1865 view.'
   },{

@@ -1,11 +1,12 @@
 import type { MeshBuilder, V3 } from '../../mesh.ts'
+import {gateAngle,deck,bridge,exitLevel,gateFloor,romanFloor,romanU} from '../wad.ts'
 import type { District, Point } from '../types.ts'
 
 // Work in façade coordinates. The square is at negative z and the eastern
 // opening of the older gate is on the left as one walks in from the square.
-const angle = 41.5 * Math.PI / 180
-const half = 19.95 / 2, outside = 41.85 / 2, terrace = 16.8, rear = 11.1
-const face = -7.2, deck = .28, bridge = 12
+const angle = gateAngle
+const half = 19.95 / 2, outside = 41.85 / 2, terrace = 16.8, rear = 17
+const face = -7.2
 const pale = 0xdccab0, cream = 0xd1bfa4, buff = 0xc7b69e, joint = 0xa79882
 const patina = 0x948873, shade = 0x786e5f, bronze = 0x48463e, iron = 0x3c4544
 const limestone = [0xd0bda3,0xcab79d,0xc8b8a0,0xd2c2aa,0xc5b59f,0xd6c5ac,0xcdb99d,0xc3b5a3]
@@ -41,7 +42,7 @@ function vault(m: MeshBuilder, w: number, spring: number, rise: number, top: num
     depth: number, trim: number, ornament = false) {
   const offset = (rise * rise - w * w) / (2 * w)
   const radius = w + offset, arc = Math.atan2(rise,offset)
-  const n = ornament ? 32 : 16
+  const n = ornament ? 32 : w<.5 ? 7 : 16
   const point = (i: number, r: number, z: number): V3 => {
     const a = arc * (1 - Math.abs(2 * i / n - 1))
     return [Math.sign(i - n/2) * ((radius+r) * Math.cos(a) - offset),spring+(radius+r)*Math.sin(a),z]
@@ -73,8 +74,8 @@ function vault(m: MeshBuilder, w: number, spring: number, rise: number, top: num
 }
 
 function medallion(m: MeshBuilder, x: number, y: number, radius: number, carved = true) {
-  m.cylinder(x,y,-.07,radius,radius*.96,.16,12,cream,0,Math.PI/2)
-  m.cylinder(x,y,-.165,radius*.82,radius*.74,.06,12,carved ? joint : buff,0,Math.PI/2)
+  m.cylinder(x,y,-.07,radius,radius*.96,.16,12,cream,0,Math.PI/2,0,'bottom')
+  m.cylinder(x,y,-.165,radius*.82,radius*.74,.06,12,carved ? joint : buff,0,Math.PI/2,0,'bottom')
   if (!carved) return
   const point = (i: number, r: number): V3 =>
     [x+Math.cos(i*Math.PI/4)*r*radius,y+Math.sin(i*Math.PI/4)*r*radius,-.204]
@@ -83,22 +84,29 @@ function medallion(m: MeshBuilder, x: number, y: number, radius: number, carved 
 
 // The pointed arch is a deep frame. The entrance itself has a flat lintel.
 function portal(m: MeshBuilder) {
-  const w = 3.02, door = 2.16, shoulder = 5.94, inner = 1.28, top = 10.6
+  const w = 3.02, door = 2, shoulder = 5.94, inner = 1.28, top = 10.6
   m.material = 14
   m.box((-half-w)/2,(top-.7)/2,1.4,half-w,top+.7,2.8,joint)
   courses(m,-half,-w,0,top)
-  const east = 7.25, r = 1.19
-  for (const [left,right] of [[w,east-r],[east+r,half]]) {
-    m.box((left+right)/2,.85,1.4,right-left,3.1,2.8,joint)
-    courses(m,left,right,0,2.4)
+  // The exposed eastern arch rises from the excavated level. Its
+  // upper curve still meets the courses above the modern threshold.
+  const east=romanU,r=1.42,base=romanFloor-.21
+  for(const [left,right] of [[w,east-r],[east+r,half]]){
+    m.box((left+right)/2,(2.4+base)/2,1.4,right-left,2.4-base,2.8,joint)
+    courses(m,left,right,base,2.4)
   }
   m.push(east,0,0)
-  vault(m,r,.36,r,2.4,.77,.31)
-  m.box(0,.82,1.785,2*r,3.16,2.03,0x423f37)
-  for (const s of [-1,1]) {
-    m.box(s*(r-.035),.06,.38,.07,.6,.76,shade)
-    m.box(s*(r+.155),.17,-.065,.31,.38,.12,buff)
+  const spring=romanFloor+4.85-r
+  vault(m,r,spring,r,2.4,2.78,.37)
+  for(const s of [-1,1]){
+    m.box(s*(r+.155),(spring+base)/2,.22,.31,spring-base,.68,buff)
+    m.box(s*(r+.19),spring-.055,-.065,.49,.21,.31,pale)
+    m.box(s*(r+.19),romanFloor+.21,-.065,.44,.42,.2,cream)
   }
+  // Limit the view beyond the threshold to the first bay. The museum
+  // beneath the modern streets has no navigable interior in this model.
+  m.box(0,(base+1.72)/2,2.805,2*r,1.72-base,.07,0x353735)
+  m.box(0,romanFloor+.18,2.62,2*r,.36,.32,0x817361)
   m.pop()
   m.box((half+w)/2,(top+2.4)/2,1.4,half-w,top-2.4,2.8,joint)
   courses(m,w,half,2.4,top)
@@ -178,9 +186,9 @@ function crest(m: MeshBuilder, length: number, count: number) {
     m.box(x,terrace+1.09,.36,length/count*.66,.94,.72,j%2 ? pale : cream)
     m.material = 0
     m.box(x,terrace+1.66,.36,.72,.2,.58,pale)
-    m.cylinder(x,terrace+1.99,.36,.15,.245,.46,6,cream)
-    m.cylinder(x,terrace+2.31,.36,.21,.15,.18,6,pale)
-    m.cylinder(x,terrace+2.55,.36,0,.21,.3,6,cream)
+    m.cylinder(x,terrace+1.99,.36,.15,.245,.46,6,cream,0,0,0,'none')
+    m.cylinder(x,terrace+2.31,.36,.21,.15,.18,6,pale,0,0,0,'none')
+    m.cylinder(x,terrace+2.55,.36,0,.21,.3,6,cream,0,0,0,'none')
   }
 }
 
@@ -227,51 +235,148 @@ function clothStall(m: MeshBuilder, x: number, stripe: number) {
   m.pop()
 }
 
-function marketSide(m: MeshBuilder) {
-  const span = 2.91, inner = 2.2, exit = 6.02, spring = 3.88
-  m.material = 14
-  // Lower, stepped massing on the inner face of the gate.
-  m.box((15.8-half)/2,8.56,4.76,15.8+half,1.52,3.92,buff)
-  m.box(5,8.56,8.91,21.6,1.52,4.38,buff)
-  m.box((-half-3.35)/2,3.55,4.76,half-3.35,8.5,3.92,shade)
-  m.box((15.8+exit+span)/2,3.55,6.95,15.8-exit-span,8.5,8.3,buff)
-  m.box((exit-span-5.8)/2,3.55,8.91,5.8+exit-span,8.5,4.38,buff)
-  m.box(0,-.21,3.36,2*half,.9,6.72,shade)
-  m.box(5,-.21,8.91,21.6,.9,4.38,patina)
-  m.material = 7
-  m.box(5.6,-.18,rear+1.29,16.8,.84,2.58,0xb2a28b)
-  m.box(5.6,-.18,rear+2.87,16.8,.6,.58,0xbbaa95)
-  m.material = 14
-  // Shade the return and include the shadowed arch across the hall.
-  m.box(-.08,3.53,6.67,6.51,7.03,.12,0x514b40)
-  m.box(5.98,3.66,2.83,5.91,7.81,.08,shade)
-  m.push(3.15,0,4.76,Math.PI/2)
-  vault(m,1.96,3.73,2.52,7.8,.52,.26)
-  m.pop()
-  m.push(exit,0,rear,Math.PI)
-  courses(m,-9.78,-span,.21,7.8)
-  courses(m,span,11.82,.21,7.8)
-  courses(m,-9.78,11.82,7.8,9.32)
-  vault(m,span,spring,3.45,7.8,.98,.48)
-  m.push(0,0,.98)
-  vault(m,inner,spring,2.52,7.8,3.4,.31)
-  m.pop()
-  for (const s of [-1,1]) {
-    m.box(s*(span+inner)/2,3.55,2.68,span-inner,8.5,3.4,patina)
-    m.box(s*(span+.16),2,-.12,.32,3.77,.29,cream)
-    m.box(s*(span+.16),spring,-.2,.49,.21,.44,pale)
+// The bent hall in the 1865 and 1935 plans. u = 0 at the outer
+// threshold, u = 8.5 m at the inner opening. Three intersecting
+// vaults meet over the two turns. Their profiles are inferred.
+function passage(m:MeshBuilder) {
+  function block(a:number,b:number,c:number,d:number,top:number,color:number,low=-4.5){
+    m.box((a+b)/2,(low+top)/2,(c+d)/2,b-a,top-low,d-c,color)
   }
-  m.box(0,9.56,1.06,9.23,.48,2.52,cream)
-  m.material = 0
-  m.box(0,9.76,-.23,9.45,.21,.47,pale)
-  for (let i=-13; i<=13; i++) m.box(i*.33,9.49,-.23,.18,.27,.23,buff)
-  for (const s of [-1,1]) medallion(m,s*3.48,6.59,.35,false)
-  medallion(m,0,8.47,.34,false)
-  clothStall(m,-5.32,0x3c756b)
-  clothStall(m,5.32,0xb0533f)
+  const floor=(a:number,b:number,c:number,d:number,n:number)=>{
+    m.material=7
+    for(let i=0;i<n;i++){
+      const z=c+(d-c)*i/n,end=c+(d-c)*(i+1)/n
+      const at=(x:number,v:number):V3=>[x,gateFloor(x,v),v]
+      m.quad(at(a,z),at(a,end),at(b,end),at(b,z),i%2?0xb6a58e:0xbba993)
+    }
+  }
+  floor(-2,2,0,3.86,8)
+  for(const [a,b] of [[-3.8,2],[2,6.8],[6.8,10.15]])floor(a,b,3.86,8.1,8)
+  floor(-1.9,2.87,8.1,9.65,3)
+  floor(6.85,10.15,8.1,17,15)
+
+  m.material=14
+  // Side piers at the threshold and recess opposite the entrance.
+  block(-half,-2,2.8,3.86,8.12,shade)
+  block(2,half,2.8,3.86,8.12,shade)
+  block(-half,-3.8,3.86,9.9,8.12,patina)
+  block(-5.55,-1.9,8.1,12.54,6.82,buff)
+  block(2.87,4.68,8.1,12.54,6.82,buff)
+  block(-1.9,2.87,9.65,12.54,6.82,0x897969)
+  block(4.68,6.85,8.1,15.98,6.82,shade)
+  block(10.15,15.8,2.8,15.98,6.82,buff)
+  block(-half,15.8,2.8,8.1,8.12,joint,5.92)
+  block(-5.55,4.68,8.1,12.54,6.82,buff,5.92)
+  block(4.68,15.8,8.1,17,6.82,buff,4.39)
+  block(-2,2,2.8,3.86,5.99,shade,5.32)
+  // Groins meet along the equal-height curves of the barrels.
+  const roof=(x:number,z:number):V3=>{
+    const barrel=(across:number)=>Math.sqrt(Math.max(0,1-across*across))
+    const transverse=2.77+2.84*barrel((z-5.98)/2.12)
+    const outer=2.64+2.68*barrel(x/2)
+    const inner=1.84+2.55*barrel((x-8.5)/1.65)
+    return [x,Math.max(transverse,outer,inner),z]
+  }
+  m.material=0
+  for(const [a,b,n] of [[-3.8,-2,2],[-2,2,12],[2,6.85,2],[6.85,10.15,10]]){
+    for(let i=0;i<n;i++)for(let j=0;j<12;j++){
+      const x=a+(b-a)*i/n,w=a+(b-a)*(i+1)/n,z=3.86+4.24*j/12,d=3.86+4.24*(j+1)/12
+      const p=roof(x,z),q=roof(w,z),r=roof(w,d),s=roof(x,d)
+      m.tri(p,q,r,shade).tri(r,s,p,shade)
+    }
+  }
+  // A stone bench against the blind niche. Deep reveals break the long wall.
+  m.material=14
+  block(-1.86,2.82,9.12,9.65,-.09,0x8b8173,-.76)
+  block(-3.82,-3.36,4.04,7.93,-.11,patina,-.85)
+  for(const x of [-1.8,2.76]){
+    m.box(x,1.04,8.17,.22,3.47,.28,cream)
+    m.box(x,2.73,8.12,.32,.21,.4,buff)
+  }
+  m.push(.48,0,8.11)
+  vault(m,2.39,2.7,2.47,5.93,1.54,.24)
   m.pop()
-  handrail(m,[-5.64,9.32,10.76],[1.28,9.32,10.76],6)
-  handrail(m,[10.77,9.32,10.76],[15.61,9.32,10.76],4)
+  // Thick walls below the front, stepping down with the passage.
+  block(-half,-2.01,0,2.81,.01,joint)
+  block(2.01,5.82,0,2.81,.01,joint)
+  block(8.68,half,0,2.81,.01,joint)
+  for(const sign of [-1,1])m.box(sign*2.075,2.25,2.59,.15,6.9,2.55,patina)
+  // A transverse arch leads towards the second turn.
+  m.push(4.33,0,5.98,Math.PI/2)
+  vault(m,2.12,2.58,2.79,5.94,.41,.22)
+  m.pop()
+}
+
+function marketSide(m:MeshBuilder){
+  passage(m)
+  const span=2.67,inner=1.65,exit=8.5,spring=3.76,roof=6.82-exitLevel
+  m.push(exit,exitLevel,rear,Math.PI)
+  m.material=14
+  m.box((-7.3-span)/2,(roof-1.3)/2,.51,7.3-span,roof+1.3,1.02,buff)
+  m.box((3.82+span)/2,(roof-1.3)/2,.51,3.82-span,roof+1.3,1.02,buff)
+  courses(m,-7.3,-span,-.12,7.78)
+  courses(m,span,3.82,-.12,7.78)
+  courses(m,-7.3,3.82,7.78,roof)
+  vault(m,span,spring,3.37,7.78,1.02,.44)
+  m.push(0,0,1.02)
+  vault(m,inner,spring,2.39,7.78,7.88,.31)
+  m.pop()
+  for(const s of [-1,1]){
+    m.box(s*(span+inner)/2,3.32,.75,span-inner,7.09,.54,patina)
+    m.box(s*(span+.14),1.9,-.09,.28,3.8,.22,cream)
+    m.box(s*(span+.14),spring,-.18,.45,.2,.37,pale)
+  }
+  m.box(-1.74,roof+.25,.44,11.12,.5,1.15,cream)
+  m.material=0
+  m.box(-1.74,roof-.07,-.23,11.25,.21,.47,pale)
+  for(let i=-21;i<=11;i++)m.box(i*.33,roof-.3,-.23,.18,.27,.23,buff)
+  for(const s of [-1,1])medallion(m,s*3.22,6.42,.31,false)
+  medallion(m,0,8.6,.4,false)
+  m.push(0,-.26,0)
+  clothStall(m,-5.42,0x3c756b)
+  m.push(0,0,4.46)
+  clothStall(m,7.05,0xb0533f)
+  m.pop().pop()
+  m.pop()
+
+  // Lower terrace in front of the high wall on the city side.
+  m.push(0,0,2.79,Math.PI)
+  for(const s of [-1,1]){
+    for(const w of [4.34,6.7]){
+      m.push(s*w,0,-.04)
+      vault(m,.41,11.36,.68,12.21,.14,.17)
+      m.box(0,10.62,-.007,.82,1.5,.04,0x5b5145)
+      m.box(0,11.39,-.007,.69,.88,.04,0x5b5145)
+      m.pop()
+    }
+  }
+  m.push(0,0,-.08)
+  vault(m,2.41,11.41,2.53,14.64,.18,.3)
+  m.box(0,10.19,.066,4.8,2.57,.04,0x665b4b)
+  m.box(0,11.84,.063,3.7,1.07,.04,0x665b4b)
+  m.pop().pop()
+  handrail(m,[-5.4,6.82,12.23],[4.38,6.82,12.23],8)
+  handrail(m,[4.72,6.82,12.4],[4.72,6.82,16.53],4)
+  handrail(m,[4.8,7.32,16.8],[15.61,7.32,16.8],10)
+  // The lane bends back towards the mapped paving at the foot of
+  // the inner arch. Its slight fall prevents a ledge at the coat stalls.
+  const edge=(u:number,v:number,h:number):V3=>[u,h,v]
+  const stations=[
+    [-2,4.68,12.54,exitLevel],[-2,4.68,17,exitLevel],
+    [-2,15.81,17,exitLevel],[-2,15.81,19.2,exitLevel-.03],
+    [-2,8.4,21.1,exitLevel-.23],[1,7.9,25,exitLevel-.69],
+    [1,6.7,28,exitLevel-1.04]
+  ]
+  m.material=7
+  for(let i=1;i<stations.length;i++){
+    const [x,w,z,h]=stations[i-1],[a,b,d,y]=stations[i]
+    if(z===d)continue
+    const p=edge(x,z,h),q=edge(a,d,y),r=edge(b,d,y),s=edge(w,z,h)
+    m.quad(p,q,r,s,0xc0af99)
+    for(const [left,right]of [[p,q],[q,r],[r,s]]){
+      m.quad(left,right,[right[0],right[1]-.9,right[2]],[left[0],left[1]-.9,left[2]],joint)
+    }
+  }
 }
 
 function gatehouse(m: MeshBuilder) {
@@ -352,9 +457,9 @@ function forecourt(m: MeshBuilder) {
     radius += 2.15
   }
   // A beveled outside edge meets the supplied terrain without a tall cut face.
-  band(radius,radius+3.1,level,-.3,0xb5a790)
+  band(radius,radius+3.1,level,1.6,0xb5a790)
   m.material = 0
-  for (const [x,z] of [[-1.58,-15.87],[2.21,-17.86]]) {
+  for (const [x,z] of [[-1.58,-bridge-3.87],[2.21,-bridge-5.86]]) {
     m.cylinder(x,deck+.014,z,.34,.34,.03,14,bronze)
     m.cylinder(x,deck+.033,z,.29,.29,.01,14,0x787368)
     for (const s of [-1,1]) m.box(x+s*.125,deck+.042,z,.057,.013,.17,bronze)
@@ -366,16 +471,16 @@ function forecourt(m: MeshBuilder) {
 function loaf(m: MeshBuilder, x: number, y: number, z: number, yaw: number) {
   m.push(x,y,z,yaw)
   const p = (i: number, r: number, h: number): V3 =>
-    [(r+.125)*Math.cos(i*Math.PI/6),h,r*Math.sin(i*Math.PI/6)]
+    [(r*2.2)*Math.cos(i*Math.PI/6),h,r*Math.sin(i*Math.PI/6)]
   for (let i=0; i<12; i++) {
     const j = i+1
     const a = p(i,.03,0), b = p(j,.03,0), c = p(j,.067,.036), d = p(i,.067,.036)
-    m.tri(a,b,c,0xb67036).tri(a,c,d,0xb67036)
+    m.quad(a,b,c,d,0xb67036)
     const g = p(i,.105,0), h = p(j,.105,0), color = i%2 ? 0xffcb73 : 0xebb359
-    m.tri(d,c,h,color).tri(d,h,g,color)
+    m.quad(d,c,h,g,color)
     const e = p(i,.071,-.035), f = p(j,.071,-.035)
-    m.tri(g,h,f,0xb4723f).tri(g,f,e,0xb4723f)
-    m.tri(e,f,b,0x995635).tri(e,b,a,0x995635)
+    m.quad(g,h,f,e,0xb4723f)
+    m.quad(e,f,b,a,0x995635)
   }
   m.pop()
 }
@@ -383,7 +488,7 @@ function loaf(m: MeshBuilder, x: number, y: number, z: number, yaw: number) {
 function breadCart(m: MeshBuilder) {
   m.material = 0
   const green = 0x347360, red = 0xab4c3e
-  m.push(-5.33,deck,-14.67,-.47)
+  m.push(-5.33,deck,-bridge-2.67,-.47)
   for (const [x,z] of [[-.42,-.46],[-.42,.46],[.58,0]]) {
     m.cylinder(x,.266,z,.265,.265,.076,12,iron,0,Math.PI/2)
     m.cylinder(x,.266,z,.207,.207,.08,12,patina,0,Math.PI/2)
@@ -408,7 +513,7 @@ function breadCart(m: MeshBuilder) {
 }
 
 function herbs(m: MeshBuilder) {
-  m.push(5.68,deck,-14.55,.45)
+  m.push(5.68,deck,-bridge-2.55,.45)
   m.box(0,.015,0,1.9,.03,1.21,0x8e5550)
   for (const s of [-1,1]) m.box(s*.84,.035,0,.08,.016,1.19,cream)
   for (let row=0; row<3; row++) {
@@ -429,22 +534,57 @@ function herbs(m: MeshBuilder) {
   m.pop()
 }
 
+function excavation(m:MeshBuilder){
+  const floor=romanFloor
+  m.material=14
+  // Retaining faces meet a second oriented cut in the modern surface.
+  const wall=(x:number,z:number,w:number,d:number,y:number,color:number)=>{
+    m.box(x,(floor+y-.2)/2,z,w,y-floor+.2,d,color)
+  }
+  wall(3.54,-7.21,.31,14.83,deck,joint)
+  wall(10.98,-7.21,.38,14.83,deck,buff)
+  wall(7.24,-14.69,7.88,.42,deck,buff)
+  wall(7.26,3.05,7.75,.47,.02,patina)
+  wall(10.36,-2.43,.82,5.62,.04,patina)
+  m.material=7
+  m.box(7.24,floor-.17,-5.67,7.9,.30,17.88,0x998a75)
+  m.material=0
+  for(let i=0;i<9;i++)for(let j=0;j<6;j++){
+    const u=3.71+1.18*j,v=-12.08+i*1.46
+    m.quad([u,floor,v],[u,floor,v+1.439],[u+1.154,floor,v+1.439],[u+1.154,floor,v],limestone[(i*5+j*7)%8])
+  }
+  // Stair to the east of the bridge. The flight length and risers
+  // illustrate the access. Its individual treads are not surveyed.
+  const rise=(deck-floor)/20
+  for(let i=0;i<20;i++){
+    const y=deck-rise*(i+1)
+    m.box(9.85,y-.044,-14.32+i*.36,1.72,.088,.358,iron)
+    m.box(9.85,y-.017,-14.155+i*.36,1.73,.036,.04,patina)
+  }
+  for(const u of [9,10.7]){
+    handrail(m,[u,deck-.03,-14.55],[u,floor+.04,-7.28],8)
+    m.beam([u,deck-.24,-14.55],[u,floor-.12,-7.28],.11,bronze,.2)
+  }
+  m.box(6.28,deck+.037,-14.7,5.34,.095,.47,pale)
+  m.box(10.95,deck+.052,-7.28,.42,.127,14.97,pale)
+  handrail(m,[3.53,deck+.08,-14.68],[8.84,deck+.08,-14.68],5)
+  handrail(m,[10.94,deck+.08,-14.69],[10.94,deck+.08,-3.15],8)
+}
+
 function greenery(m: MeshBuilder) {
-  m.material = 0
-  for (const s of [-1,1]) {
-    m.box(s*6.85,-.31,-2.5,6.55,.69,5,0x887f6c)
-    m.box(s*7.58,-.16,-9.06,7.35,.45,5.76,0x8a8169)
-    m.box(s*7.56,.18,-11.83,7.41,.56,.28,buff)
-    m.box(s*7.56,.48,-11.83,7.56,.11,.39,cream)
-    for (let i=0; i<5; i++) {
-      const z = -9.57+.82*Math.sin(i*2.3)
-      if (s<0 || i===0 || i>=4) {
-        m.sphere(s*(5.07+i*1.16),.48,z,1.05,.52+.16*(i%2),1.06,i%2 ? 0x667846 : 0x566b46,7)
-      }
+  excavation(m)
+  m.material=0
+  m.box(-7.2,-.31,-2.5,7.24,.69,5,0x887f6c)
+  m.box(-7.65,-.16,-12.55,7.42,.45,15.5,0x818066)
+  m.box(7.36,-.13,-17.8,7.44,.39,5.3,0x8a8169)
+  for(const s of [-1,1]){
+    m.box(s*7.56,.18,-20.33,7.41,.56,.28,buff)
+    m.box(s*7.56,.48,-20.33,7.56,.11,.39,cream)
+    for(let i=0;i<5;i++){
+      const z=-18.44+.6*Math.sin(i*2.3)
+      if(s<0||i===0||i>=4)m.sphere(s*(5.07+i*1.16),.48,z,1.05,.52+.16*(i%2),1.06,i%2?0x667846:0x566b46,7)
     }
   }
-  // Keep the older arch visible from the square on the east of the bridge.
-  handrail(m,[4.26,.38,-11.81],[10.9,.38,-11.81],5)
   m.push(18.36,0,-8.91)
   m.cylinder(0,1.24,0,.18,.29,2.59,8,0x76614a)
   for (let i=0; i<6; i++) {
@@ -1092,7 +1232,7 @@ const damascus: District = {
     clear: 23,
     range: 54,
     yaw: angle-Math.PI+.085,
-    note: 'Look east of the bridge for the round Roman arch below the pointed Ottoman gateway. This December 2026 view compresses the lower level. The stalls are illustrative.',
+    note: 'Look east of the bridge for the round Roman arch below the pointed Ottoman gateway. In this December 2026 view the Roman arch rises 4.85 m from the lower paving. The difference in level, railings and stalls are estimates.',
     build(m) {
       const material = m.material
       m.push(0,0,0,angle).push(-.5,0,face)
