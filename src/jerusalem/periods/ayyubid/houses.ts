@@ -201,36 +201,56 @@ export function ascent(m:M){
 }
 
 export function cross(m:M){
-  // Georgian church in the centre of a compact monastery.
-  room(m,0,0,17.61,24.23,10.42,ivory)
-  pitched(m,0,0,8.46,24.49,10.56,2.37,ochre)
-  gate(m,0,.21,12.17,2.04,4.17)
-  drum(m,5.33,10.41,5.37,12,ashlar)
-  sides(m,5.33,12,i=>{
-    if(i%2===0)lancet(m,0,14.63,.02,1.04,.57,shadow,2.36)
-  })
-  drum(m,5.53,15.65,.32,12,lime)
-  dome(m,5.22,15.97,5.33,lead,22,7)
-  for(const [x,z] of [[-5.9,-9],[5.9,-9],[0,9]]){
-    m.push(x,0,z)
-    drum(m,2.62,10.47,2.36,8,ashlar)
-    dome(m,2.58,12.83,2.21,lime)
-    m.pop()
-  }
+  // The church crossing is the origin. Its east end is toward local negative z.
+  room(m,0,1.67,17.61,24.23,9.44,ivory)
+  pitched(m,0,1.67,6.28,24.52,9.55,1.76,ochre)
+  gate(m,0,.21,13.81,2.04,4.17)
   for(const s of [-1,1]){
-    room(m,s*17.38,0,7.16,44.53,s===1?11.02:8.43,ochre)
-    m.push(s*20.97,0,0,s*pi/2)
-    windows(m,0,5.72,0,8,4.73,.58,1.48)
-    m.pop()
-    m.push(s*13.21,0,0,-s*pi/2)
-    walk(m,7,5.21,-.21,3.59,2.72,1.63,1.04)
+    lancet(m,s*5.8,5.23,13.81,1.04,.57,shadow,2.14)
+    m.push(s*8.81,0,1.67,s*pi/2)
+    highWindows(m,4,5.46,6.34,1.15)
     m.pop()
   }
-  room(m,0,-18.81,27.71,6.84,9.35)
-  room(m,0,19.12,27.71,6.31,7.73)
-  gate(m,-3,.33,22.33,1.96,3.35)
-  windows(m,0,5.64,22.35,6,4.17,.59,.76)
-  solid(m,0,22.31,27.82,.42,4.73,4.99,ivory)
+  for(const x of [-5.76,0,5.76]){
+    m.push(x,0,-10.39)
+    apse(m,x===0?3.23:2.15,x===0?8.43:7.36)
+    m.pop()
+  }
+  drum(m,4.92,9.41,4.37,12,ashlar)
+  sides(m,4.92,12,i=>{
+    if(i%2===0)lancet(m,0,12.77,.02,1.04,.57,shadow,2.31)
+  })
+  drum(m,5.16,13.65,.37,12,lime)
+  dome(m,5.02,14.02,4.33,lead,24,8)
+  for(const [x,z] of [[-5.81,-7.16],[-5.81,8.2],[5.81,8.2]]){
+    m.push(x,0,z)
+    drum(m,2.28,9.51,.69,8,ashlar)
+    dome(m,2.24,10.2,1.71,lime)
+    m.pop()
+  }
+  // Low cells and two short walks. Their medieval extent is uncertain.
+  for(const s of [-1,1]){
+    const side=s===1?21.14:-17.88
+    room(m,side,1.1,8.8,49,s===1?8.12:7.43,ochre)
+    m.push(side+s*4.41,0,1.1,s*pi/2)
+    windows(m,0,4.72,0,8,5.41,.69,1.48)
+    for(const x of [-21.3,-10.9,10.9,21.3]){
+      solid(m,x,.28,1.48,.69,-.61,4.91,ashlar)
+      solid(m,x,.28,1.61,.83,4.85,5.09,ivory)
+    }
+    m.pop()
+    m.push(side-s*5.13,0,1.1,-s*pi/2)
+    walk(m,7,4.59,-.21,3.59,2.72,1.63,1.04)
+    m.pop()
+  }
+  room(m,1.63,-19.525,30.25,7.75,7.82)
+  room(m,1.63,21.725,30.25,7.75,7.37)
+  m.push(1.63,0,-23.43,pi)
+  windows(m,0,4.68,0,5,5.11,.66,1.2)
+  m.pop()
+  gate(m,-3,.33,25.62,1.96,3.35)
+  windows(m,1.63,5.64,25.63,6,4.17,.59,.76)
+  solid(m,1.63,25.61,30.32,.42,4.73,4.99,ivory)
 }
 
 export function bethany(m:M){
