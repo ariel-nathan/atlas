@@ -22,7 +22,7 @@ export function geography(device:GPUDevice,layout:GPUBindGroupLayout,year:number
   const surface:Surface[]=rings.map(({inner,outer,values},i)=>{
     if(base[i].v.size!==values.byteLength*2)throw Error('Unexpected elevation grid')
     const grade=device.createBuffer({label:'Ground elevation '+year+' · '+outer,size:values.byteLength,usage:GPUBufferUsage.VERTEX,mappedAtCreation:true})
-    new Uint8Array(grade.getMappedRange()).set(new Uint8Array(values.buffer))
+    new Uint8Array(grade.getMappedRange()).set(new Uint8Array(values.buffer,values.byteOffset,values.byteLength))
     grade.unmap()
     return {inner,outer,grade}
   })

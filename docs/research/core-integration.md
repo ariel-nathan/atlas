@@ -137,3 +137,13 @@ The [1865 model](jerusalem-wilson.md), [1912 model](jerusalem-clocktower.md) and
 At the raised terrace the [detailed western structures](jerusalem-dome.md) replace six more map masses including ways 291836786 and 291841772. The two northern wings 748953242 and 748953247 sit on the upper pavement. The annex 291836730, the building 158080740 beside the tomb, and its footpath 580617631 are independent. All of these way numbers refer to © OpenStreetMap contributors. Additional identification and limits are in the district briefs.
 
 Opening the locator uses a separate [street index](core-minimap.md) for each loaded plan. Historical streets are marked as reconstructions. The controls are available while the larger present-day map is indexed. Pinned locations without a detailed building carry an explicit coverage notice.
+
+### A closer comparison in the cemetery
+
+The plan of al-Kubakiyya now uses the entrance orientation and position in the [1490 study](jerusalem-mamluk.md), the [Wilson plan](jerusalem-wilson.md) and the [surviving building](jerusalem-jaffa.md). The 1490 chamber follows the surviving coordinates. The earlier estimate from a distance east of the pool landed about 63 m south. The 1865 model keeps its survey position. Changing chapter preserves the centre of the comparison. The 1490 stairways, surface of the water and cemetery markers are inferences, as are the individual graves suggested in the other two models. The comparison does not identify any particular burial.
+
+### Local date preparation
+
+The loopback Vite server can deliver ready-to-upload geometry. Each file derives from the same terrain, original models, placement planner and mesh builder used by the standalone site. A changed source, terrain file, WebAssembly binary or absent cache returns control to the live worker. The separately retained construction parameters let the worker add detailed doors, roofs and other features only near the camera. The flat map retains a copy of its footprint buffer after upload.
+
+The development files in `.atlas-cache` stay out of source control and the production output. The first 14 reconstructed dates occupied about 717 MiB in this test. Compression added nearly half a second of decoding time on the largest sample. Standalone builds generate these meshes locally to avoid downloading the raw vertex data. Both paths still use the same WebGPU pipelines.

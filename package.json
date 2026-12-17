@@ -14,10 +14,11 @@
     "test:production": "node tools/production.mjs",
     "film": "node tools/film.mjs",
     "library": "node tools/library.mjs",
-    "predev": "node tools/library.mjs",
+    "predev": "node tools/library.mjs && node tools/bake-dates.mjs",
     "prebuild": "node tools/library.mjs",
     "dev": "vite --host 127.0.0.1 --port 5175",
     "notes": "node tools/brief.mjs",
+    "bake:dates": "node tools/bake-dates.mjs",
     "bake:quarter": "node tools/quarter.mjs",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview"

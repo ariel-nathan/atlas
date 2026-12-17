@@ -139,7 +139,7 @@ export function level(anchors:Anchor[],raw:Ground,plaza?:Point[]):Ground{
         distance=inside(x,z,a.hull)?0:Math.min(distance,edgeDistance(x,z,a.hull))
       }
       const w=1-smooth(2,Math.max(18,Math.min(38,10+a.clear*.53)),distance-apron)
-      if(w>best){height=a.y;best=w}
+      if(w>best){height=a.y+(a.footing?.(dx,dz)??0);best=w}
     }
     return mix(base,height,best)
   }
