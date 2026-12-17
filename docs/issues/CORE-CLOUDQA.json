@@ -1,0 +1,8 @@
+{
+  "id": "CORE-CLOUDQA",
+  "owner": "cloudqa",
+  "branch": "core/cloudqa",
+  "brief": "docs/research/core-cloudqa.md",
+  "title": "Cloud motion and frame cadence",
+  "focus": "Add a native in-browser verification for cloud drift continuity at varying simulation speeds and timeline state in the existing pilot."
+}
