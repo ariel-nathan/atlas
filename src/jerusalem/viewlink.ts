@@ -34,7 +34,8 @@ export function configure(params:URLSearchParams,camera:Navigator,reader:Reader)
   const guide=findGuide(params,reader.list)
   const r=guide?{...guide.chapter.reading,active:params.get('side')==='right'?1 as const:0 as const}:readQuery(params,reader.list)
   const focus=match(reader.list,primary(r))
-  const stop=guide?undefined:findStop(params.get('place'),focus,reader.list)
+  const origin=reader.list.find(e=>e.year===Number(params.get('placeYear')))??focus
+  const stop=guide?undefined:findStop(params.get('place'),origin,reader.list)
   const saved=savedView(params.get('view'))
   const paper=r.left.map||r.right?.map
   let selected=fit(guide?.journey.anchor??stop??(paper?mapView:overview))
@@ -63,7 +64,11 @@ export function linkTo(camera:Navigator,reader:Reader,place?:Destination,pose=tr
     q.set('story',guide.journey.id)
     if(guide.index)q.set('chapter',String(guide.index+1))
   }
-  if(place)q.set('place',place.id)
+  if(place){
+    q.set('place',place.id)
+    const anchor=reader.list.find(e=>e.stops.includes(place))
+    if(anchor&&anchor.year!==primary(state.selected).year)q.set('placeYear',String(anchor.year))
+  }
   if(pose){
     const {x,z,yaw,pitch,range,lift}=camera.current
     const {lon,lat}=unproject(x,0,z)

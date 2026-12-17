@@ -22,7 +22,10 @@ import {viewer} from './viewer'
 type NavigatorWithMemory=typeof navigator & {deviceMemory?:number}
 
 export async function startJerusalem(params:URLSearchParams){
-  const [engine,raw,map]=await Promise.all([connect(),loadElevation(),fetch('/survey/jerusalem/map.bin').then(r=>r.arrayBuffer())])
+  const [engine,raw,map,names]=await Promise.all([
+    connect(),loadElevation(),fetch('/survey/jerusalem/map.bin').then(r=>r.arrayBuffer()),
+    fetch('/survey/jerusalem/names.json').then(r=>r.json()).then(data=>data.labels).catch(()=>({}))
+  ])
   const sites=buildAnchors(modern,raw)
   const points=stops(sites)
   const rings=makeTerrain(level(sites,raw,plaza))
@@ -46,7 +49,7 @@ export async function startJerusalem(params:URLSearchParams){
   const reader=createReader(renderer,camera,list,{layer:renderer.today,ground,plan,...urban},builder.load,budget)
   const {r,stop,guide}=configure(params,camera,reader)
   if(!await reader.open(r))throw Error(reader.state.error||'Unable to open Jerusalem')
-  const hud=viewer(camera,reader,stop,guide)
+  const hud=viewer(camera,reader,stop,guide,names)
   const game={camera,engine,renderer,clock,ground,urban,plan,sites,points,fps:0,frames:0,reader,hud}
   if(import.meta.env.DEV)Object.assign(window,{jerusalem:game})
   addEventListener('resize',()=>engine.resize())

@@ -279,3 +279,16 @@
   .j-pair{top:calc(var(--top) + 46px)}
   #reader .j-summary{top:calc(var(--top) + 90px)}
 }
+
+#reader .j-location-list h3{margin:14px 9px 4px}
+.j-site-years{display:flex;flex-wrap:wrap;gap:5px;margin:7px 0}
+#reader .j-site-years button{font:12px var(--mono);height:31px;padding:0 10px;border:1px solid var(--stroke);background:#e9faff0a}
+#reader .j-site-years button:hover{border-color:var(--gold)}
+#reader .j-site-years button[aria-pressed=true]{background:var(--gold);color:var(--glass)}
+#reader .j-summary.is-place button:not([data-action=chapter]){display:none}
+#reader .j-summary.is-place button[data-action=chapter]{display:block;max-width:min(210px,70vw);text-overflow:ellipsis;overflow:hidden}
+#reader .j-summary.is-place button[data-action=chapter]:before{content:'●';font-size:10px;margin-right:7px;color:var(--gold)}
+.j-body .j-alt{color:var(--dim);font-size:12px;margin-top:5px}
+@media(min-width:741px) and (max-width:950px){
+  #reader .j-summary.is-place button[data-action=chapter]{max-width:186px}
+}

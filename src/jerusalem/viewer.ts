@@ -4,6 +4,7 @@ import {available,chapterOf,shows,type Guide} from './journeys'
 import {chapterNotes,storyList,coordinates,heading,lightPanel,notes,placeNotes,usage,type Panel} from './notes'
 import {date,primary,compare,choose,frameFor,match,type Reading} from './story'
 import type {Reader} from './reader'
+import {locationIndex,type Labels,type SiteRef} from './locations'
 import type {Destination} from './modern'
 import type {Navigator,Stop} from './navigator'
 import type {View} from './projection'
@@ -12,7 +13,7 @@ import {bindScrubber} from './scrub'
 import {caption,fit,linkTo,mapView,overview} from './viewlink'
 import './viewer.css'
 
-export function viewer(camera:Navigator,reader:Reader,initial?:Destination,guide?:Guide){
+export function viewer(camera:Navigator,reader:Reader,initial?:Destination,guide?:Guide,names:Labels={}){
   const {list,state}=reader
   const root=document.createElement('div')
   root.id='reader'
@@ -24,6 +25,7 @@ export function viewer(camera:Navigator,reader:Reader,initial?:Destination,guide
   const reduced=window.matchMedia('(prefers-reduced-motion: reduce)')
   let open:Panel|undefined
   const stories=available(list)
+  const index=locationIndex(list,names)
   const summary=get('.j-summary')
   let mark=initial,labels=false,notice=0
   let locator:ReturnType<typeof createLocator>|undefined
@@ -62,6 +64,8 @@ export function viewer(camera:Navigator,reader:Reader,initial?:Destination,guide
         if(innerWidth<680)close()
       })
       body.append(locator.element)
+      const {target,d,yaw}=camera.view
+      locator.update(target[0],target[2],d,yaw)
     }
     if(!entry.stops.length){
       body.insertAdjacentHTML('beforeend',notes(entry,true))
@@ -69,19 +73,22 @@ export function viewer(camera:Navigator,reader:Reader,initial?:Destination,guide
     }
     const query=document.createElement('div')
     query.className='j-find'
-    query.innerHTML=glyph('search')+'<input type="search" aria-label="Find a place" placeholder="Find a place in '+date(entry.year)+'" autocomplete="off">'
+    query.innerHTML=glyph('search')+'<input type="search" aria-label="Find a place" placeholder="Find a place across dates" autocomplete="off">'
     const box=document.createElement('div')
     box.className='j-location-list'
     body.append(query,box)
     const field=query.querySelector('input')!
-    const fold=(s:string)=>s.toLocaleLowerCase().normalize('NFKD').replace(/\p{Mark}/gu,'').replace(/[-’'‘]/g,' ')
+    function result({site,year}:SiteRef){
+      const extra=year!==entry.year
+      const subtitle=extra?date(year)+' · '+escape(list.find(e=>e.year===year)!.name):
+        site.he||site.ar?[site.he,site.ar].filter(Boolean).map(s=>'<bdi>'+escape(s!)+'</bdi>').join(' · '):escape(site.alias||site.area)
+      return `<button data-place="${escape(site.id)}" data-date="${year}">${glyph(extra?'stories':'location',18)}<span><b>${escape(site.name)}</b><small>${subtitle}</small></span></button>`
+    }
     function filter(){
-      const term=fold(field.value.trim())
-      const results=entry.stops.filter(s=>fold([s.name,s.area,s.ar,s.he,s.id].join(' ')).includes(term))
-      box.innerHTML=results.map(site=>{
-        const subtitle=site.he||site.ar?[site.he,site.ar].filter(Boolean).map(s=>'<bdi>'+escape(s!)+'</bdi>').join(' · '):escape(site.area)
-        return `<button data-place="${escape(site.id)}">${glyph('location',18)}<span><b>${escape(site.name)}</b><small>${subtitle}</small></span></button>`
-      }).join('')||'<p>No matching places at this date.</p>'
+      const {current,elsewhere}=index.search(entry,field.value)
+      box.innerHTML=(current.length?`<h3>In ${date(entry.year)}</h3>`+current.map(result).join(''):'')+
+        (elsewhere.length?'<h3>At other dates</h3>'+elsewhere.map(result).join(''):'')||
+        '<p>No matching places. Try a landmark or district name.</p>'
     }
     field.oninput=filter
     field.onkeydown=e=>{if(e.key==='Enter')box.querySelector('button')?.click()}
@@ -109,7 +116,14 @@ export function viewer(camera:Navigator,reader:Reader,initial?:Destination,guide
     }
   }
   function summarize(){
-    summary.hidden=!guide||!!open
+    summary.hidden=(!guide&&!mark)||!!open
+    summary.classList.toggle('is-place',!guide)
+    const focus=action('chapter')
+    focus.title=guide?'Open story notes':'Open place notes'
+    if(mark&&!guide){
+      const place=index.trail(mark,reader.active().year)
+      focus.textContent=(place.here??place.chosen).site.name
+    }
     if(guide){
       const {journey,index}=guide
       action('chapter').textContent=journey.place+' · '+(index+1)+'/'+journey.chapters.length
@@ -140,7 +154,10 @@ export function viewer(camera:Navigator,reader:Reader,initial?:Destination,guide
     else if(mode==='stories')body.innerHTML=storyList(list)
     else if(mode==='chapter'&&guide)body.innerHTML=chapterNotes(guide)
     else if(mode==='notes')body.innerHTML=notes(reader.active(),active().map)
-    else if(mode==='place'&&mark)body.innerHTML=placeNotes(mark,reader.active())
+    else if(mode==='place'&&mark){
+      const trail=index.trail(mark,reader.active().year)
+      body.innerHTML=placeNotes(trail,reader.active(),stories.find(j=>j.id===trail.chosen.key)?.id)
+    }
     else body.innerHTML=usage
     body.scrollTop=0
   }
@@ -167,7 +184,7 @@ export function viewer(camera:Navigator,reader:Reader,initial?:Destination,guide
     }
     fly(target)
     if(info&&innerWidth>860)display('place')
-    else {close();show(point.name)}
+    else close()
     address(false)
   }
   function labelsUpdate(v:View,pick?:{x:number,y:number}){
@@ -200,12 +217,11 @@ export function viewer(camera:Navigator,reader:Reader,initial?:Destination,guide
     const site=labelsUpdate(camera.view,{x,y})
     if(site)locate(site)
   }
-  camera.onManual=()=>{mark=undefined;if(open==='place')close()}
+  camera.onManual=()=>{if(!mark)return;mark=undefined;if(open==='place')close();else summarize()}
   camera.onTourEnd=()=>address()
   let openToken=0
   async function change(r:Reading,next?:Guide){
     const token=++openToken
-    const before=active()
     const id=setTimeout(()=>{if(state.pending&&token===openToken)show('Preparing '+date(primary(r).year)+'…',15000)},220)
     const done=await reader.open(r)
     clearTimeout(id)
@@ -221,11 +237,12 @@ export function viewer(camera:Navigator,reader:Reader,initial?:Destination,guide
       else close()
     }else if(guide&&!shows(guide,r))forget()
     scrub.refresh()
-    if(before.year!==active().year&&mark&&!reader.active().stops.includes(mark))mark=undefined
+    summarize()
     if(open==='place'&&!mark)close()
     else if(open==='places'||open==='notes'||open==='place')display(open)
     labelsFor()
     address(!next||!camera.flight)
+    return true
   }
   function jumpChapter(id:string,index:number){
     const story=stories.find(j=>j.id===id)
@@ -254,15 +271,15 @@ export function viewer(camera:Navigator,reader:Reader,initial?:Destination,guide
     const r=pending()
     if(!['prev','next','play','fold','labels'].includes(key))scrub.play(false)
     switch(key){
-      case 'home':forget();close();mark=undefined;fly(fit(overview));address(false);break
+      case 'home':mark=undefined;forget();close();fly(fit(overview));address(false);break
       case 'north':camera.abort();camera.goal.yaw-=Math.atan2(Math.sin(camera.goal.yaw),Math.cos(camera.goal.yaw));break
       case 'guide':close();camera.tour(fit(guide?.journey.anchor??mark??reader.active().stops[0]??mapView));break
-      case 'orbit':forget();close();camera.orbit();break
+      case 'orbit':mark=undefined;forget();close();camera.orbit();break
       case 'plan':planView();if(innerWidth<680)close();break
       case 'in':camera.zoom(.62);break
       case 'out':camera.zoom(1/.62);break
       case 'places':case 'stories':case 'notes':case 'settings':case 'help':toggle(key);break
-      case 'chapter':if(guide)toggle('chapter');break
+      case 'chapter':if(guide)toggle('chapter');else if(mark)toggle('place');break
       case 'chapter-back':case 'chapter-next':if(guide)jumpChapter(guide.journey.id,guide.index+(key==='chapter-next'?1:-1));break
       case 'reset-view':if(guide){fly(fit(guide.journey.anchor));if(innerWidth<=960)close()}break
       case 'close':close();break
@@ -291,13 +308,25 @@ export function viewer(camera:Navigator,reader:Reader,initial?:Destination,guide
       case 'labels':labels=!labels;labelsFor();break
     }
   }
-  root.addEventListener('click',e=>{
+  root.addEventListener('click',async e=>{
     const el=(e.target as HTMLElement).closest('button')
     if(!el)return
     const id=el.dataset.place,key=el.dataset.action
     if(el.dataset.story){jumpChapter(el.dataset.story,0);return}
     if(el.dataset.mapPair){jumpChapter('maps',Number(el.dataset.mapPair)===1945?1:0);return}
+    if(el.dataset.visit){
+      scrub.play(false)
+      const i=list.findIndex(page=>page.year===Number(el.dataset.visit))
+      if(i!==-1)visit(i)
+      return
+    }
     if(id){
+      if(el.dataset.date&&Number(el.dataset.date)!==active().year){
+        const dest=list.find(entry=>entry.year===Number(el.dataset.date))
+        if(!dest)return
+        scrub.play(false)
+        if(!await change(choose(pending(),frameFor(dest))))return
+      }
       const item=reader.active().stops.find(s=>s.id===id)
       if(item){scrub.play(false);locate(item)}
     }else if(key)handle(key)

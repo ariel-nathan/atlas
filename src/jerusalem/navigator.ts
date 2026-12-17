@@ -84,7 +84,7 @@ export class Navigator {
   }
   private manual(){this.abort();this.onManual()}
   zoom(by:number){
-    this.manual()
+    this.abort()
     const g=this.goal
     const before=g.range
     g.range=clamp(before*by,this.minRange,28e6)
@@ -94,7 +94,7 @@ export class Navigator {
     if(g.range<10)g.lift=1.28
   }
   rotate(yaw:number,pitch:number){
-    this.manual()
+    this.abort()
     this.goal.yaw+=yaw
     this.goal.pitch=clamp(this.goal.pitch+pitch,.045,1.565)
   }
