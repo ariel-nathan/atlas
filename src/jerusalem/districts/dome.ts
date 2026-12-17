@@ -1,0 +1,706 @@
+import type {MeshBuilder, V3} from '../../mesh.ts'
+import type {District, Point} from '../types.ts'
+
+const {sin, cos, PI} = Math
+const DEG = PI / 180
+const SIDE = 20.59
+const RISE = 4
+const IVORY = 0xe2dace, MARBLE = 0xcfc6b8, SAND = 0xc5ae8f, OCHRE = 0xa99173
+const INDIGO = 0x203d68, COBALT = 0x29547d, SEA = 0x318e99, SKY = 0x83bcc1
+const INK = 0x162838, BRONZE = 0x865632, GOLD = 0xe3a73e
+const LEAD = 0x81878a
+
+// Unless noted, a facade is drawn from its local pavement with +z facing out.
+function panel(m: MeshBuilder, x: number, y: number, z: number, w: number, h: number, color: number) {
+  const a = x - w / 2, b = x + w / 2
+  m.quad([a,y,z], [b,y,z], [b,y+h,z], [a,y+h,z], color)
+}
+
+function diamond(m: MeshBuilder, x: number, y: number, z: number, w: number, h: number, color: number) {
+  m.quad([x-w,y,z], [x,y-h,z], [x+w,y,z], [x,y+h,z], color)
+}
+
+// Alternating ceramic star and leaf geometry. All units are metres.
+function rosette(m: MeshBuilder, x: number, y: number, z: number, r: number, color: number) {
+  const a = r/Math.SQRT2
+  panel(m,x,y-a,z,2*a,2*a,color)
+  diamond(m,x,y,z+.004,r,r,color)
+  diamond(m,x,y,z+.018,.57*r,.57*r,COBALT)
+  diamond(m,x,y,z+.032,.25*r,.25*r,0xe1b15a)
+}
+
+function polar(r: number, y: number, a: number): V3 {
+  return [r*sin(a), y, r*cos(a)]
+}
+
+// Revolve adjacent radii without hidden caps. The first edge runs toward +x at the south pole.
+function band(m: MeshBuilder, n: number, r: number, y: number, toR: number, toY: number, color: number) {
+  for (let i = 0; i < n; i++) {
+    const a = 2*PI*i/n, b = 2*PI*((i+1)%n)/n
+    m.quad(polar(r,y,a), polar(r,y,b), polar(toR,toY,b), polar(toR,toY,a), color)
+  }
+}
+
+function column(m: MeshBuilder, x: number, z: number, h: number, r: number, color: number) {
+  m.box(x,.15,z, 3*r,.30,3*r, MARBLE)
+  m.push(x,0,z)
+  band(m, 6, r*1.3,.30, r,.48, IVORY)
+  band(m, 6, r,.48, r*.87,h-.56, color)
+  band(m, 6, r*.87,h-.56, r*1.45,h-.24, IVORY)
+  m.box(0,h-.12,0, 3*r,.24,3*r, MARBLE)
+  m.pop()
+}
+
+// A free-standing opening. Both faces, the curved soffit and solid spandrels
+// are visible when looking back across the court through the columns.
+function arcade(m: MeshBuilder, width: number, spring: number, rise: number, top: number, depth: number,
+    stone: number, trim: number) {
+  const r = width/2, d = depth/2, border = Math.min(.36, .17*r)
+  function arch(t: number, z: number, outer = false): V3 {
+    const u = outer ? 0 : border
+    return [(r-u)*sin(t), spring+(rise-u)*cos(t)*(1-.24*Math.abs(sin(t))), z]
+  }
+  const blocks = width > 5 ? 14 : 6
+  for (let i = 0; i < blocks; i++) {
+    const a = i*PI/blocks-PI/2, b = (i+1)*PI/blocks-PI/2
+    const color = i%2 ? stone : trim
+    const p = arch(a,d), q = arch(b,d), s = arch(a,-d), t = arch(b,-d)
+    const op = arch(a,d,true), oq = arch(b,d,true), os = arch(a,-d,true), ot = arch(b,-d,true)
+    m.quad(p,q,oq,op,color).quad(t,s,os,ot,color)
+    m.quad(op,oq,[oq[0],top,d],[op[0],top,d],stone)
+    m.quad(ot,os,[os[0],top,-d],[ot[0],top,-d],stone)
+    m.quad(s,t,q,p,OCHRE)
+  }
+}
+
+// A band of metal panels fitted to an elliptical meridian, with a straight
+// skirt and narrow, darker standing joints. The spring and crown are absolute.
+function shell(m: MeshBuilder, r: number, spring: number, shoulder: number, crown: number,
+    golden: boolean, n: number, courses: number) {
+  const seam = golden ? 0xbe8023 : 0x525c65
+  const metal = golden ? [0xd89a2d,0xe4a531,0xebb33c,0xf2b941,0xf7bf46,0xfac550,0xfccc60,0xf8ce6a] :
+    [0x6f777f,0x757e87,0x7a838c,0x818993,0x858e97,0x8a929c,0x9098a1,0x979fa9]
+  band(m,n,r*.97,spring-.22,r+.14,spring,seam)
+  band(m,n,r+.14,spring,r,spring+.19,golden ? 0xffcf62 : 0x99a0a5)
+  for (let j = 0; j < n; j++) {
+    const a = 2*PI*j/n, b = 2*PI*(j+1)/n
+    let radius = r, y = spring+.19
+    for (let i = 0; i <= courses; i++) {
+      const u = i*PI/(2*courses)
+      const ny = shoulder+(crown-shoulder)*sin(u), nr = i === courses ? 0 : r*cos(u)
+      const shade = Math.floor((i/courses)*5)+(j*7+i*5)%3
+      const color = metal[shade]
+      const split = j%2 || r < 4 ? a : a+(b-a)*.065
+      if (split !== a) m.quad(polar(radius,y,a), polar(radius,y,split), polar(nr,ny,split), polar(nr,ny,a), seam)
+      m.quad(polar(radius,y,split), polar(radius,y,b), polar(nr,ny,b), polar(nr,ny,split), color)
+      radius = nr
+      y = ny
+    }
+  }
+}
+
+function finial(m: MeshBuilder, base: number, scale: number) {
+  const s = scale
+  m.push(0,base,0,PI/2)
+  band(m,12,1.02*s,-.13*s,.27*s,.56*s,0xbd822c)
+  m.cylinder(0,2.2*s,0,.07*s,.14*s,3.6*s,8,GOLD)
+  const detail = s < .5 ? 5 : 8
+  m.sphere(0,1.08*s,0,.59*s,.55*s,.59*s,0xefb34a,detail)
+  m.sphere(0,2.31*s,0,.47*s,.73*s,.47*s,GOLD,detail)
+  m.sphere(0,3.43*s,0,.32*s,.33*s,.32*s,0xf3c567,6)
+  function tip(t: number, inner: boolean, z: number): V3 {
+    const r = inner ? .435 : .55
+    return [r*s*sin(t), (4.48+(inner ? .105 : 0)-r*cos(t))*s, z*s]
+  }
+  for (let i = 0; i < 14; i++) {
+    const a = (i-7)*PI/7, b = (i-6)*PI/7
+    const p = tip(a,false,.069), q = tip(b,false,.069), u = tip(a,true,.069), v = tip(b,true,.069)
+    const f = tip(a,false,-.069), g = tip(b,false,-.069), h = tip(a,true,-.069), k = tip(b,true,-.069)
+    m.quad(p,q,v,u,GOLD).quad(g,f,h,k,GOLD)
+    m.quad(f,g,q,p,0xbf8939).quad(u,v,k,h,0xffce68)
+  }
+  m.pop()
+}
+
+
+// Each arched light has a dark back, sloped side reveals, a ring of glazed
+// tiles and a small screen. The end bays have patterned solid inserts.
+function light(m: MeshBuilder, sill: number, spring: number, r: number, blind: boolean, stone = false) {
+  const border = stone ? SAND : SKY
+  const face = blind ? SEA : INK
+  const height = spring-sill
+  panel(m,0,sill,.02,2*r,height,face)
+  for (const k of [-1,1]) {
+    const a = k*r, b = k*(r+.11)
+    const p: V3 = [a,sill,.02], q: V3 = [b,sill,.15], u: V3 = [b,spring,.15], v: V3 = [a,spring,.02]
+    if (k > 0) m.quad(p,q,u,v,stone ? OCHRE : INDIGO)
+    else m.quad(v,u,q,p,stone ? OCHRE : INDIGO)
+    panel(m,k*(r+.175),sill,.15,.13,height,border)
+    panel(m,k*(r+.275),sill,.14,.07,height,stone ? MARBLE : SEA)
+  }
+  for (let i = 0; i < 6; i++) {
+    const a = (i-3)*PI/6, b = (i-2)*PI/6
+    const p = (t: number, add: number, z: number): V3 =>
+      [(r+add)*sin(t),spring+(r+add)*1.13*cos(t),z]
+    const u = p(a,0,.02), v = p(b,0,.02), w = p(a,.11,.15), t = p(b,.11,.15)
+    m.tri([0,spring,.02],v,u,face)
+    m.quad(u,v,t,w,stone ? OCHRE : INDIGO)
+    m.quad(w,t,p(b,.29,.15),p(a,.29,.15),i%2 ? border : IVORY)
+  }
+  panel(m,0,sill-.09,.15,2*r+.56,.14,border)
+  if (blind) {
+    diamond(m,0,sill+height*.64,.04,.91*r,height*.63,SKY)
+    diamond(m,0,sill+height*.64,.06,.77*r,height*.52,COBALT)
+    rosette(m,0,sill+height*.64,.08,.68*r,IVORY)
+  } else {
+    const lattice = stone ? 0x6b8378 : 0x88a3a5
+    for (const k of [-1,1]) panel(m,k*.37*r,sill,.048,.065,height+.86*r,lattice)
+    for (const t of [.32,.66,1]) panel(m,0,sill+t*height,.05,2*r,.068,lattice)
+    diamond(m,0,spring+.5*r,.07,.27*r,.35*r,border)
+    for (const t of [.16,.49,.83]) {
+      diamond(m,0,sill+height*t,.07,.33*r,.26*r,lattice)
+      if (!stone) diamond(m,0,sill+height*t,.09,.17*r,.15*r,INDIGO)
+    }
+  }
+}
+
+function marble(m: MeshBuilder, face: number, bay: number, width: number) {
+  const stone = (face+2*bay+6)%3
+  const inset = [0xc2b7a9,0xd6cfc4,0xcac4bc][stone]
+  const frame = face === 7 ? 0x986a52 : 0x76685e
+  panel(m,0,.38,.015,width-.032,3.83,inset)
+  panel(m,0,.58,.04,width-.38,3.34,frame)
+  panel(m,0,.65,.064,width-.52,3.20,IVORY)
+  if ((face === 1 || face === 7) && !bay) {
+    panel(m,0,1.12,.085,1.69,2.19,BRONZE)
+    panel(m,0,1.22,.1,1.45,1.99,INK)
+    for (let j = -2; j <= 2; j++) panel(m,j*.27,1.22,.12,.06,1.99,OCHRE)
+  } else if (Math.abs(bay) === 2) {
+    for (const [r,z,color] of [[.91,.08,frame],[.82,.1,inset]]) {
+      const p = (i: number): V3 => [r*sin(i*PI/3),2.04+r*1.24*cos(i*PI/3),z]
+      m.quad(p(0),p(5),p(4),p(3),color).quad(p(3),p(2),p(1),p(0),color)
+    }
+    diamond(m,0,3.42,.08,.20,.19,frame)
+  } else {
+    panel(m,0,.84,.082,width-.99,2.8,inset)
+    // Bookmatched veins change inclination between adjacent slabs.
+    const start = 1.14+.41*stone, end = 3.44-.59*stone
+    for (const k of [-1,1]) {
+      m.tri([0,start,.1],[k*.90,end-.14*k,.1],[k*.90,end+.14*k,.1],0xb7ac9f)
+      m.tri([0,start+.53,.11],[k*.83,end+.12-.08*k,.11],[k*.83,end+.12+.08*k,.11],0xddd5c7)
+    }
+  }
+}
+
+function tileBay(m: MeshBuilder, bay: number, width: number) {
+  panel(m,0,4.55,.018,width-.13,4.91,bay%2 ? COBALT : 0x33658b)
+  for (const k of [-1,1]) {
+    panel(m,k*(width/2-.17),4.55,.05,.077,4.94,SEA)
+    panel(m,k*1.13,4.71,.06,.086,2.87,SKY)
+    diamond(m,k*1.053,8.72,.06,.26,.30,SEA)
+    diamond(m,k*1.053,8.72,.08,.13,.15,IVORY)
+  }
+  light(m,4.97,7.55,.75,Math.abs(bay) === 3)
+  panel(m,0,9.14,.04,1.95,.10,SKY)
+  diamond(m,0,9.19,.06,.34,.27,INDIGO)
+  diamond(m,0,9.19,.08,.18,.16,IVORY)
+  // A geometric substitute for the inscribed band. No simulated lettering.
+  rosette(m,0,10.99,.06,.41,IVORY)
+  for (const k of [-1,1]) {
+    const p: V3 = [.22*k,10.94,.05], q: V3 = [.31*k,10.85,.05]
+    const u: V3 = [1.27*k,11.04,.05], v: V3 = [.79*k,11.24,.05]
+    if (k > 0) m.quad(p,q,u,v,SKY)
+    else m.quad(v,u,q,p,SKY)
+    diamond(m,k*1.30,10.93,.07,.17,.19,IVORY)
+  }
+}
+
+function porch(m: MeshBuilder, face: number) {
+  const south = face === 0, north = face === 4
+  m.box(0,.085,1.48,9.13,.17,3.03,0xa5998c)
+  m.box(0,.196,1.44,8.95,.083,2.94,IVORY)
+  panel(m,0,.25,.13,3.19,4.48,INK)
+  for (const k of [-1,1]) {
+    const x = k*.665
+    panel(m,x,.26,.15,1.3,4.3,0x664834)
+    for (let j = 0; j < 3; j++) {
+      panel(m,x,.46+j*1.33,.17,1.04,1.15,0xb58a4e)
+      panel(m,x,.53+j*1.33,.19,.90,1,BRONZE)
+      diamond(m,x,1.02+j*1.33,.21,.32,.36,0xd9b15f)
+    }
+    m.box(k*1.63,2.44,.24,.36,4.44,.39,MARBLE)
+    for (const side of [1.79,4.15]) column(m,k*side,2.48,5.42,.205,k === 1 ? IVORY : MARBLE)
+    if (south) for (const side of [1.79,4.15]) column(m,k*side,.63,5.42,.21,MARBLE)
+  }
+  m.box(0,4.63,.23,3.62,.25,.41,IVORY)
+  if (south) {
+    m.box(0,5.53,1.40,9.14,.24,2.96,0x64442f)
+    m.box(0,5.83,1.49,9.39,.39,3.11,BRONZE)
+    m.box(0,6.104,1.49,9.71,.16,3.22,LEAD)
+    for (let i = -7; i <= 7; i++) diamond(m,i*.6,5.84,3.07,.20,.155,0xe0ba77)
+  } else {
+    // Vaulted middle, with a stone screen to the north.
+    for (const k of [-1,1]) {
+      m.box(k*3.02,5.66,1.4,2.85,.48,2.86,SAND)
+      m.box(k*3.02,5.98,1.4,2.97,.16,2.98,IVORY)
+    }
+    if (north) {
+      m.box(0,2.84,2.36,3.22,5.21,.58,SAND)
+      m.push(0,0,2.67)
+      light(m,1.04,3.61,.96,false,true)
+      m.pop()
+    }
+    for (let j = -4; j < 4; j++) {
+      const p = (n: number, r: number, z: number): V3 => [r*sin(n*PI/8),5.42+r*cos(n*PI/8),z]
+      m.quad(p(j,1.85,2.98),p(j+1,1.85,2.98),p(j+1,1.85,0),p(j,1.85,0),LEAD)
+      m.quad(p(j,1.49,0),p(j+1,1.49,0),p(j+1,1.49,2.98),p(j,1.49,2.98),COBALT)
+      m.quad(p(j,1.49,2.98),p(j+1,1.49,2.98),p(j+1,1.85,2.98),p(j,1.85,2.98),j%2 ? IVORY : SAND)
+    }
+  }
+}
+
+function octagon(m: MeshBuilder) {
+  const halfAngle = PI/8, radius = SIDE/(2*sin(halfAngle)), apothem = radius*cos(halfAngle)
+  const width = SIDE/7
+  m.push(0,0,0,-halfAngle)
+  const profile: [number,number,number][] = [
+    [radius+.28,0,MARBLE], [radius+.28,.23,OCHRE], [radius,.38,IVORY],
+    [radius,4.23,MARBLE], [radius+.23,4.30,IVORY], [radius+.23,4.48,IVORY],
+    [radius,4.56,INDIGO], [radius,9.51,COBALT], [radius+.10,9.58,SEA],
+    [radius+.10,9.74,SKY], [radius,10.14,COBALT], [radius,10.32,SEA],
+    [radius,10.42,IVORY], [radius,11.55,INDIGO], [radius,11.65,IVORY],
+    [radius,11.91,SEA], [radius+.14,11.95,MARBLE], [radius+.14,12.1,IVORY],
+    [radius-.65,12.1,MARBLE], [radius-.65,10.30,OCHRE],
+  ]
+  for (let i = 1; i < profile.length; i++) {
+    const [r,y] = profile[i-1], [r2,y2,color] = profile[i]
+    band(m,8,r,y,r2,y2,color)
+  }
+  m.pop()
+  for (let i = 0; i < 8; i++) {
+    m.push(0,0,0,i*PI/4).push(0,0,apothem)
+    for (let bay = -3; bay <= 3; bay++) {
+      m.push(bay*width,0,0)
+      if (i%2 || bay) marble(m,i,bay,width)
+      tileBay(m,bay,width)
+      if (bay < 3) {
+        m.box(width/2,9.94,.25,.30,.27,.67,SKY)
+        panel(m,width/2,9.91,.6,.19,.079,INDIGO)
+      }
+      m.pop()
+    }
+    if (!(i%2)) porch(m,i)
+    // Fold the lead roof from the inside parapet up to the circular drum.
+    for (let j = -4; j < 4; j++) {
+      const eave = (k: number): V3 => [k*(radius-.65)*sin(halfAngle)/4,10.3,-.65*cos(halfAngle)]
+      const crest = (k: number): V3 => [11.15*sin(k*PI/32),13.58,11.15*cos(k*PI/32)-apothem]
+      const color = j%2 ? LEAD : 0x8a8e8d
+      // The two ends follow different curvatures, so each half has its own normal.
+      m.tri(eave(j),eave(j+1),crest(j+1),color).tri(eave(j),crest(j+1),crest(j),color)
+    }
+    m.pop().pop()
+  }
+}
+
+function drum(m: MeshBuilder) {
+  const r = 11.63
+  m.push(0,0,0,-PI/32)
+  band(m,32,r,12.8,r,13.96,INDIGO)
+  band(m,32,r,13.96,r,14.21,SKY)
+  band(m,32,r,14.21,r,18.89,COBALT)
+  band(m,32,r,18.89,r,19.02,IVORY)
+  band(m,32,r,19.02,r,20.01,INDIGO)
+  band(m,32,r,20.01,r+.24,20.24,SKY)
+  band(m,32,r+.24,20.24,r+.24,20.44,IVORY)
+  m.pop()
+  for (let j = 0; j < 32; j++) {
+    m.push(0,0,0,j*PI/16).push(0,0,r*cos(PI/32))
+    if (j%2 === 0) {
+      light(m,14.58,17.32,.76,false)
+    } else {
+      panel(m,0,14.21,.025,1.94,4.68,SEA)
+      for (let i = -1; i <= 1; i++) {
+        if (i === 0) rosette(m,0,16.55,.06,.69,IVORY)
+        else {
+          diamond(m,0,16.55+i*1.4,.05,.82,.82,SKY)
+          diamond(m,0,16.55+i*1.4,.07,.61,.65,COBALT)
+          diamond(m,0,16.55+i*1.4,.09,.28,.29,IVORY)
+        }
+      }
+    }
+    for (const k of [-1,1]) {
+      diamond(m,k*.56,19.52,.02,.50,.27,SKY)
+      diamond(m,k*.56,19.52,.04,.35,.17,INDIGO)
+    }
+    m.pop().pop()
+  }
+  shell(m,12.04,20.53,22.19,35.5,true,48,11)
+  finial(m,35.5,1)
+}
+
+function chain(m: MeshBuilder) {
+  const radius = 7.15, r = radius*cos(PI/11)
+  m.push(38.6,0,0)
+  m.cylinder(0,.108,0,7.74,7.77,.216,11,MARBLE,-PI/11)
+  m.push(0,.216,0)
+  for (let i = 0; i < 11; i++) {
+    m.push(0,0,0,2*i*PI/11)
+    column(m,-radius*sin(PI/11),r,3.17,.19,i%2 ? IVORY : MARBLE)
+    m.push(0,0,r)
+    arcade(m,2*radius*sin(PI/11),3.17,1.66,5.06,.53,SAND,IVORY)
+    panel(m,0,4.89,.28,4.02,.22,COBALT)
+    m.pop().pop()
+  }
+  m.push(0,0,0,-PI/11)
+  for (let i = 0; i < 11; i++) {
+    // Close the exposed outside mitre between adjacent radial arcades.
+    m.push(0,0,0,2*PI*i/11)
+    panel(m,0,3.17,radius+.265*cos(PI/11),.53*sin(PI/11),1.89,SAND)
+    m.pop()
+  }
+  band(m,11,7.51,5.05,7.59,5.24,IVORY)
+  band(m,11,7.59,5.24,2.81,6.09,LEAD)
+  band(m,11,3.1,5.85,7.57,4.97,0x846247)
+  m.pop()
+  for (let i = 0; i < 6; i++) {
+    m.push(0,0,0,i*PI/3)
+    column(m,-1.53,2.65,4.52,.21,IVORY)
+    m.push(0,0,2.65)
+    arcade(m,3.06,4.52,1.20,6.08,.57,SEA,SKY)
+    panel(m,0,5.96,.31,3.42,1.38,COBALT)
+    for (const k of [-1,0,1]) diamond(m,k*1.04,6.61,.34,.45,.53,SKY)
+    m.pop().pop()
+  }
+  m.cylinder(0,6.56,0,3.4,3.4,1.45,6,INDIGO,-PI/6)
+  m.cylinder(0,7.34,0,3.7,3.7,.32,6,IVORY,-PI/6)
+  shell(m,3.19,7.49,7.87,11.31,false,22,5)
+  finial(m,11.31,.32)
+  m.pop().pop()
+}
+
+// © OpenStreetMap contributors, https://www.openstreetmap.org/copyright (ODbL 1.0).
+// Local metres from the shrine anchor. Simplified way 137725307 and eight
+// arcade alignments from the 2026-12-15 extract. See docs/research/jerusalem-dome.md.
+export const court: Point[] = [
+  [83.5,62.1],[63.3,66.8],[62.8,53.5],[50,55.6],[50.3,57.2],[20.5,62.3],
+  [20.2,60.6],[6.4,62.9],[6.7,64.6],[-20.7,69.8],[-21.7,64.8],[-43,67.6],
+  [-44.9,58],[-47.1,58.4],[-53.8,23],[-33,19.3],[-36.1,4.8],[-56.7,9.2],
+  [-74.2,-72.9],[-72.1,-75.1],[-56.4,-77.1],[-58.5,-93.6],[79.1,-111],
+  [78.7,-56],[80.1,-56],[80.2,-2],[82.3,-2],
+]
+const STEPS = 22, TREAD = .36
+
+function flight(edge: number, along: number, width: number, spans: number) {
+  const [ax,az] = court[edge], [bx,bz] = court[edge+1]
+  const dx = bx-ax, dz = bz-az, yaw = Math.atan2(dz,-dx)
+  return {x:ax+dx*along, z:az+dz*along, yaw, width, spans, edge}
+}
+
+const flights = [
+  flight(2,.5,12.9,3), flight(6,.5,13.95,4), flight(11,.5,9.73,3), flight(15,.5,14.73,4),
+  flight(20,.5,16.51,4), flight(21,.353,11.7,3), flight(21,.664,11.7,3), flight(24,.847,16.25,5),
+]
+
+/** Local offset for walkers, including the eight flights. Far points are on the lower paving. */
+export function courtHeight(x: number, z: number): number {
+  if (x < -85 || x > 94 || z < -121 || z > 80) return 0
+  let inside = false
+  for (let i = 0, j = court.length-1; i < court.length; j = i++) {
+    const [ax,az] = court[i], [bx,bz] = court[j]
+    if ((az > z) !== (bz > z) && x < ax+(bx-ax)*(z-az)/(bz-az)) inside = !inside
+  }
+  if (inside) return RISE
+  for (const f of flights) {
+    const dx = x-f.x, dz = z-f.z, c = cos(f.yaw), s = sin(f.yaw)
+    const run = dx*s+dz*c
+    if (run >= 0 && run < STEPS*TREAD && Math.abs(dx*c-dz*s) <= f.width/2) {
+      return RISE*(1-Math.floor(run/TREAD)/STEPS)
+    }
+  }
+  return 0
+}
+
+function courtStair(m: MeshBuilder, f: typeof flights[number]) {
+  const half = f.width/2
+  m.push(f.x,0,f.z,f.yaw)
+  m.material = 14
+  for (let j = 0; j < STEPS; j++) {
+    const d = j*TREAD, e = d+TREAD, y = RISE*(1-j/STEPS)
+    m.quad([-half,y,e],[half,y,e],[half,y,d],[-half,y,d],j%3 ? MARBLE : IVORY)
+    panel(m,0,y-RISE/STEPS,e,f.width,RISE/STEPS,SAND)
+  }
+  for (const k of [-1,1]) {
+    m.push(k*(half-.128),0,0)
+    m.box(0,RISE/2+.10,STEPS*TREAD/2,.29,.32,Math.hypot(RISE,STEPS*TREAD),MARBLE,
+      0,Math.atan2(RISE,STEPS*TREAD))
+    const a = k*.143, d = STEPS*TREAD
+    const b: V3 = [a,0,0], c: V3 = [a,RISE,0], e: V3 = [a,0,d]
+    if (k > 0) m.tri(b,c,e,SAND)
+    else m.tri(e,c,b,SAND)
+    m.pop()
+  }
+  const pitch = (f.width-1.48)/f.spans, spring = 3.35
+  m.push(0,RISE,-.61)
+  for (let i = 0; i < f.spans; i++) {
+    m.push((i+.5-f.spans/2)*pitch,0,0)
+    arcade(m,pitch,spring,1.94,5.69,.96,0xc5b195,0xe1cfad)
+    m.pop()
+  }
+  for (let i = 0; i <= f.spans; i++) {
+    const x = (i-f.spans/2)*pitch
+    if (i === 0 || i === f.spans || (f.edge === 20 && i === 2)) {
+      m.box(x,spring/2,0,1.33,spring,1.19,SAND)
+      m.box(x,spring-.14,0,1.45,.28,1.29,IVORY)
+      if (i !== 2) m.box(x+Math.sign(x)*.345,4.52,0,.69,2.34,.96,SAND)
+    } else {
+      m.material = 0
+      column(m,x,0,spring,.235,IVORY)
+      m.material = 14
+    }
+  }
+  m.box(0,5.8,0,f.width,.22,1.19,MARBLE)
+  if (f.edge === 6) {
+    m.box(0,5.65,.61,1.13,1.28,.23,IVORY)
+    m.beam([0,5.97,.72],[0,5.57,1.09],.046,BRONZE)
+  }
+  m.pop().pop()
+}
+
+function terrace(m: MeshBuilder) {
+  m.material = 14
+  const edges = court.map(([x,z],i) => {
+    const [a,b] = court[(i+1)%court.length]
+    m.quad([a,-1.3,b],[x,-1.3,z],[x,RISE,z],[a,RISE,b],SAND)
+    return {z,b,at:(h: number) => x+(h-z)*(a-x)/(b-z)}
+  })
+  // Cut at every change of direction. A centre fan would bridge the recess
+  // in the west edge and leave a shelf floating over the steps.
+  const cuts = [...new Set(court.map(p=>p[1]))].sort((a,b) => a-b)
+  for (let i = 1; i < cuts.length; i++) {
+    const lo = cuts[i-1], hi = cuts[i], z = (lo+hi)/2
+    const active = edges.filter(e => (e.z > z) !== (e.b > z)).sort((a,b) => a.at(z)-b.at(z))
+    for (let j = 0; j < active.length; j += 2) {
+      const left = active[j].at, right = active[j+1].at
+      m.quad([left(hi),RISE,hi],[right(hi),RISE,hi],[right(lo),RISE,lo],[left(lo),RISE,lo],0xcec1ad)
+    }
+  }
+  for (const f of flights) courtStair(m,f)
+}
+
+function shrine(m: MeshBuilder) {
+  const material = m.material
+  terrace(m)
+  m.material = 0
+  m.push(0,RISE,0,9*DEG)
+  octagon(m)
+  drum(m)
+  chain(m)
+  m.pop()
+  m.material = material
+}
+
+function moulding(m: MeshBuilder) {
+  // Chevron relief encircling the large central opening in the northern porch.
+  const point = (j: number, r: number, z: number): V3 => {
+    const t = j*PI/52-PI/2
+    return [(4.81+r)*sin(t),5.7+(3.85+r)*cos(t)*(1-.24*Math.abs(sin(t))),z]
+  }
+  for (let j = 0; j < 52; j++) {
+    const u = j%2 ? .39 : .19, v = .58-u
+    const a = point(j,0,.72), b = point(j+1,0,.72)
+    const p = point(j,u,.79), q = point(j+1,v,.79)
+    const c = point(j,.58,.73), d = point(j+1,.58,.73)
+    m.tri(a,b,q,MARBLE).tri(a,q,p,MARBLE)
+    m.tri(p,q,d,0xbfa98c).tri(p,d,c,0xbfa98c)
+    m.quad(point(j,.58,.73),point(j+1,.58,.73),point(j+1,.66,.79),point(j,.66,.79),IVORY)
+  }
+  for (const k of [-1,1]) {
+    m.box(k*5.13,5.57,.92,1.19,.26,.72,MARBLE)
+    for (const x of [4.87,5.38]) column(m,k*x,.87,5.5,.19,IVORY)
+  }
+}
+
+function hallPorch(m: MeshBuilder) {
+  // Work facing out of the north elevation, with a shaded 7 m porch.
+  m.push(0,0,-33,PI)
+  const bays = [-26.76,-19.55,-12.34,-5.13,5.13,12.34,19.55,26.76]
+  m.box(0,.115,3.53,55,.23,7.16,MARBLE)
+  m.box(0,9.25,3.52,55,.52,7.06,0xbda585)
+  for (let i = 0; i < bays.length; i++) {
+    const x = bays[i]
+    m.box(x,2.86,6.32,1.3,5.72,1.49,0xc4af96)
+    m.box(x,.5,6.32,1.55,.59,1.65,OCHRE)
+    m.box(x,5.43,6.32,1.57,.58,1.71,MARBLE)
+    m.box(x,5.02,6.32,1.42,.22,1.55,0x9a8067)
+    if (i+1 === bays.length) continue
+    const width = bays[i+1]-x, middle = i === 3
+    m.push(x+width/2,0,middle ? 6.99 : 6.32)
+    arcade(m,width,5.7,middle ? 4.18 : 3.04,middle ? 10.38 : 9.15,1.38,0xc4ad92,MARBLE)
+    if (middle) {
+      m.box(0,10.56,0,width+.4,.36,1.65,MARBLE)
+      m.box(0,.10,.58,width+1.8,.20,1.29,MARBLE)
+      m.material = 0
+      moulding(m)
+      m.material = 14
+    }
+    m.pop()
+    m.push(x+width/2,0,0)
+    m.material = 0
+    const door = middle ? 3.3 : 2.54
+    panel(m,0,.22,.028,door+.40,4.38,0x574d40)
+    for (const k of [-1,1]) {
+      panel(m,k*door*.25,.25,.071,door*.48,4.11,0x32574d)
+      for (let j = 0; j < 3; j++) {
+        panel(m,k*door*.25,.47+j*1.25,.10,door*.37,1.09,0x193b35)
+        diamond(m,k*door*.25,1+j*1.25,.118,.26,.34,0x4c6e62)
+      }
+      panel(m,k*door*.095,1.91,.132,.07,.48,0xc69952)
+    }
+    light(m,4.84,6.69,middle ? 1.23 : .86,false,true)
+    m.material = 14
+    m.pop()
+  }
+  for (let j = -23; j <= 23; j++) {
+    const y = Math.abs(j) <= 4 ? 10.73 : 10.43
+    m.box(j*1.154,y+.14,6.62,.72,.31,.51,SAND)
+    m.box(j*1.154,y+.365,6.62,.42,.15,.44,MARBLE)
+  }
+  for (const k of [-1,1]) {
+    m.push(k*26.82,0,3.19,k*PI/2)
+    arcade(m,6.38,5.7,2.78,9.15,1.32,SAND,IVORY)
+    m.pop()
+  }
+  m.pop()
+}
+
+function nave(m: MeshBuilder) {
+  m.box(0,11.04,-6.0,11.97,3.48,55.69,0xd1b897)
+  for (const k of [-1,1]) {
+    m.push(k*5.985,0,-6,k*PI/2)
+    for (let i = -3; i <= 3; i++) {
+      for (const j of [-1,1]) {
+        m.push(7.49*i+j*1.29,0,0)
+        light(m,10.13,11.46,.48,false,true)
+        m.pop()
+      }
+    }
+    m.pop()
+    m.box(k*3.10,13.36,-6,6.49,.19,56.02,LEAD,0,0,-k*.225)
+  }
+  m.push(0,0,-33.85,PI)
+  m.tri([-6.06,12.72,0],[6.06,12.72,0],[0,14.12,0],SAND)
+  for (let j = -2; j <= 2; j++) {
+    m.push(j*2,0,0)
+    light(m,10.01,11.92-.24*Math.abs(j),.51,false,true)
+    m.pop()
+  }
+  m.pop()
+}
+
+function crossing(m: MeshBuilder) {
+  m.push(0,0,29.4)
+  m.box(0,10.75,0,16.23,3.45,16.66,0xc6ad90)
+  m.box(0,12.43,0,16.42,.28,16.85,IVORY)
+  m.material = 0
+  m.push(0,0,0,-PI/24)
+  band(m,24,6.34,12.56,6.0,12.95,LEAD)
+  band(m,24,6.0,12.95,6.0,16.64,0xa8967d)
+  band(m,24,6.0,16.64,6.20,16.91,MARBLE)
+  m.pop()
+  for (let i = 0; i < 12; i++) {
+    m.push(0,0,0,i*PI/6).push(0,0,6*cos(PI/24))
+    light(m,13.37,15.17,.48,false,true)
+    m.pop().pop()
+  }
+  shell(m,6.25,17,18.61,26.5,false,36,9)
+  finial(m,26.5,3.25/5.03)
+  m.pop()
+}
+
+function alQibli(m: MeshBuilder) {
+  const material = m.material
+  m.material = 14
+  m.push(0,0,0,9.7*DEG)
+  m.box(0,4.03,3.5,55,10.90,73,0xc9b497)
+  m.box(0,.33,3.5,55.46,.66,73.44,0xb29b7c)
+  hallPorch(m)
+  m.box(0,9.52,0,55.41,.23,80.42,MARBLE)
+  for (const k of [-1,1]) {
+    // The narrower, lower aisles flank the raised clerestory.
+    for (let j = 0; j < 3; j++) {
+      const x = k*(9.48+7.11*j)
+      m.box(x,9.77,0,7.09,.27,78.57,j%2 ? 0xaba89e : 0xb1aea3)
+      for (let i = -5; i <= 5; i++) {
+        m.box(x,9.91,7.0*i,6.9,.14,.29,MARBLE)
+      }
+    }
+    m.box(k*27.32,9.94,0,.59,.92,80,SAND)
+    m.box(k*27.32,10.43,0,.75,.16,80.2,IVORY)
+    m.box(0,9.92,k*39.63,54.1,.80,.63,SAND)
+    m.box(0,10.35,k*39.63,54.32,.16,.74,IVORY)
+    for (let j = 0; j < 11; j++) {
+      const z = -29.6+j*6.21
+      m.push(k*27.5,0,z,k*PI/2)
+      if (j < 8) {
+        panel(m,0,1.12,.03,1.81,2.82,OCHRE)
+        panel(m,0,1.26,.07,1.55,2.53,0x345447)
+        for (let i = -2; i <= 2; i++) panel(m,i*.31,1.26,.09,.062,2.53,0x59816d)
+      }
+      light(m,5.87,7.35,.63,false,true)
+      m.box(-3,4.86,.16,.71,8.43,.5,0xc5ac8c)
+      m.pop()
+    }
+  }
+  for (let j = -5; j <= 5; j++) {
+    m.push(j*4.81,0,40)
+    light(m,5.64,7.42,.63,false,true)
+    m.pop()
+  }
+  // Low connected rooms along the southern wall, simplified to their roof masses.
+  for (const [x,z,w,d] of [[-46.7,30.55,38.6,18.9],[39.86,35.52,24.79,8.96],[31.28,22.99,7.65,16.24]]) {
+    m.box(x,3.41,z,w,9.02,d,SAND)
+    m.box(x,7.95,z,w+.23,.25,d+.22,MARBLE)
+    for (const k of [-1,1]) {
+      m.box(x,8.22,z+k*(d/2-.23),w,.46,.46,SAND)
+      m.box(x+k*(w/2-.23),8.22,z,.46,.46,d-.92,SAND)
+    }
+    for (let j = 0; j < Math.floor(w/5); j++) {
+      m.push(x-w/2+2.75+j*5,0,z-d/2,PI)
+      light(m,3.41,5.19,.54,false,true)
+      m.pop()
+    }
+  }
+  nave(m)
+  crossing(m)
+  m.pop()
+  m.material = material
+}
+
+const district: District = {
+  id: 'dome',
+  issue: 'ATLAS-0010',
+  name: 'Haram al-Sharif / Temple Mount',
+  summary: 'The gilded Dome of the Rock stands on a raised court. Eight arcades frame the steps. Farther south, a lead-covered dome marks the al-Qibli prayer hall.',
+  activities: [
+    'Walking across the paved court to prayer',
+    'Reading in the shade of a stone arcade',
+    'Sketching the glazed tiles of the octagon',
+    'Pausing beside the Dome of the Chain',
+  ],
+  landmarks: [
+    {
+      id: 'dome-of-the-rock', name: 'Dome of the Rock',
+      lon: 35.235297, lat: 31.778018, clear: 47, range: 116, yaw: .62,
+      note: 'Marble panels meet blue tiles below the gilded dome. The small pavilion to the east is the Dome of the Chain. The tile patterns and stair heights are approximate.',
+      build: shrine,
+    },
+    {
+      id: 'al-qibli', name: 'Al-Qibli Mosque',
+      lon: 35.235620, lat: 31.776190, clear: 32, range: 123, yaw: 2.51,
+      note: 'Seven arches face the court at this congregational prayer hall of Al-Aqsa. Its silver-grey outer dome is clad in lead. The adjoining rooms are simplified.',
+      build: alQibli,
+    },
+  ],
+}
+
+export default district
