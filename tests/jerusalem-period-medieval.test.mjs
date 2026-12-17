@@ -23,6 +23,22 @@ const inside=([x,z],points)=>{
 const edges=points=>points.map((a,i)=>[a,points[(i+1)%points.length]])
 const side=([x,z],[u,v],[s,t])=>(u-x)*(t-z)-(v-z)*(s-x)
 const crosses=(a,b,c,d)=>side(a,b,c)*side(a,b,d)<0&&side(c,d,a)*side(c,d,b)<0
+const segments=points=>edges(points).slice(0,-1)
+const pointGap=([x,z],[u,v],[s,t])=>{
+  const dx=s-u,dz=t-v
+  const k=Math.max(0,Math.min(1,((x-u)*dx+(z-v)*dz)/(dx*dx+dz*dz||1)))
+  return Math.hypot(x-u-k*dx,z-v-k*dz)
+}
+// Each segment sweeps a capsule, including the width around bends and endpoints.
+const clearance=(road,polygon)=>{
+  if(road.points.some(p=>inside(p,polygon))) return -road.width/2
+  let gap=Infinity
+  for(const [a,b] of segments(road.points)) for(const [c,d] of edges(polygon)) {
+    if(crosses(a,b,c,d)) return -road.width/2
+    gap=Math.min(gap,pointGap(a,c,d),pointGap(b,c,d),pointGap(c,a,b),pointGap(d,a,b))
+  }
+  return gap-road.width/2
+}
 const [[w,s,e,n]]=claim.bounds
 const [minX,minZ]=ll(w,n), [maxX,maxZ]=ll(e,s)
 const registered=(x,z)=>x>=minX&&x<maxX&&z>minZ&&z<=maxZ&&Math.hypot(x,z)<8000
@@ -93,6 +109,57 @@ test('city streets, village roads and pilgrimage paths form one connected networ
   for(const a of reached)
     for(const b of roads) if(a.points.some(([x,z])=>b.points.some(([u,v])=>x===u&&z===v))) reached.add(b)
   assert.equal(reached.size,roads.length)
+})
+
+test('water lies at the western reservoirs and upper Siloam outlet',()=>{
+  const water=name=>zones.find(z=>z.name===name&&z.use==='water').points
+  const check=(polygon,point)=>{
+    assert.ok(inside(point,polygon),String(point))
+    for(const i of [0,1]) {
+      const mean=polygon.reduce((sum,p)=>sum+p[i],0)/polygon.length
+      assert.ok(Math.abs(mean-point[i])<=1,String(point))
+    }
+  }
+  check(water('Pool of the Patriarch'),[-191,-23])
+  const mamilla=water('Mamilla reservoir')
+  check(mamilla,[-983,-109])
+  const [nw,ne,se,sw]=mamilla
+  const offset=(ne[1]+se[1]-nw[1]-sw[1])/2
+  assert.ok(offset>=6&&offset<=8)
+  assert.ok(sw[1]-nw[1]>=57&&sw[1]-nw[1]<=61)
+  assert.ok(se[1]-ne[1]>=62&&se[1]-ne[1]<=66)
+  assert.ok(ne[0]-nw[0]>=92&&ne[0]-nw[0]<=96)
+  const siloam=water('Siloam water')
+  check(siloam,[339,687])
+  assert.ok(!inside([376,710],siloam))
+  assert.ok(siloam.every(([x,z])=>Math.abs(x-339)<5&&Math.abs(z-687)<10))
+})
+
+test('the full width of every route clears every pool',()=>{
+  const water=zones.filter(z=>z.use==='water')
+  assert.equal(water.length,4)
+  for(const road of routes) for(const pool of water) {
+    const gap=clearance(road,pool.points)
+    assert.ok(gap>=.5,road.name+' comes within 0.5 m of '+pool.name)
+  }
+})
+
+test('parvis streets clear the Hospital, the Sepulchre and the cardo shops',()=>{
+  const streets=['Parvis approach','Goldsmiths’ street','Way around the cloister']
+  const approaches=streets.map(name=>roads.find(r=>r.name===name))
+  for(const id of ['hospital','sepulchre','cardo']) {
+    const {site,vertices:v,indices:ix}=models.find(m=>m.site.id==='medieval-'+id)
+    const [x,z]=centre(site)
+    const gaps=approaches.map(()=>Infinity)
+    for(let i=0;i<ix.length;i+=3) {
+      const triangle=[ix[i]*stride,ix[i+1]*stride,ix[i+2]*stride]
+      if(triangle.every(j=>v[j+1]<=0)) continue
+      const outline=triangle.map(j=>[x+v[j],z+v[j+2]])
+      for(const [k,road] of approaches.entries()) gaps[k]=Math.min(gaps[k],clearance(road,outline))
+    }
+    for(const [k,gap] of gaps.entries())
+      assert.ok(Number.isFinite(gap)&&gap>=.5,streets[k]+' at '+site.name+' has '+gap.toFixed(2)+' m of clearance')
+  }
 })
 
 test('authored masonry has consistent winding, unit normals, skirts and a bounded footprint',()=>{
