@@ -1,6 +1,7 @@
 import type {Point} from '../../types.ts'
 import {yard} from './terminus.ts'
 import {mamilla} from './mamilla.ts'
+import {bandAt} from './north.ts'
 import type {Period,Stroke,Trace,Use,Zone} from '../../period.ts'
 
 export const zones:Zone[]=[]
@@ -92,8 +93,10 @@ lane('Street of the Chain',[...chain,[302,-29],[314,-35]],4)
 // From the open ground, the way bends left within the portal, turns back
 // towards the city and reaches the divide of the two descending streets.
 lane('Apron below the Nablus road',[[-93,-572],[-85,-555],[-75.5,-532],[-66.6,-522.4]],10.8)
-lane('Damascus Gate passage',[[-66.6,-522.4],[-61.6,-517],[-59.4,-514.5],[-57.3,-516.4],[-51.9,-510.6],[-50.5,-509]],2.82)
-lane('Inside Bab al-Amud',[[-50.5,-509],[-42.8,-503.7],[-29.8,-485.8],[-22.4,-467.5],[-19.1,-455]],5)
+lane('Damascus Gate passage',[[-66.6,-522.4],bandAt(0,0),bandAt(0,5.98),bandAt(8.5,5.98),
+  bandAt(8.5,17),bandAt(8.5,20)],2.82)
+lane('Inside Bab al-Amud',[bandAt(8.5,20),bandAt(10.17,29),bandAt(5.15,44.5),
+  bandAt(1.12,56.5),[-22.4,-467.5],[-19.1,-455]],5)
 lane('Damascus Gate to the bazaars',[[-19.1,-455],[-25.1,-451.4],[-24,-430],[-20,-354],[-19,-296],[-16,-252],...spine.slice(4)],4.42)
 lane('South from the bazaars',south,3.86)
 lane('Street of the Jews',[[5,111],[19,130],[12,189],[11,244],[6,283],[-8,341],[-13,397],[-53,426],[-109,430],[-128,451],[-129,459.5]])
