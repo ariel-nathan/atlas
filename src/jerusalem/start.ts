@@ -69,7 +69,7 @@ export async function startJerusalem(params:URLSearchParams){
     }
     reader.render(v,clock.elapsed)
     reader.idle(now*.001)
-    if(!reader.state.scenes.some(s=>s.layer===renderer.today))urban.prime(v,clock.elapsed)
+    if(v.d<860000&&!reader.state.scenes.some(s=>s.layer===renderer.today))urban.prime(v,clock.elapsed)
     hud.update(v,dt)
     requestAnimationFrame(frame)
   }

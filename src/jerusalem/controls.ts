@@ -54,6 +54,7 @@ export function interfaceHTML(list:Entry[]){
     </div>
   </aside>
   <div class="j-names"></div>
+  <button class="j-earth-pin" data-action="home" title="Fly to Jerusalem" aria-label="Fly to Jerusalem" hidden><span>Jerusalem</span><i></i></button>
   <aside class="j-panel j-glass" hidden>
     <div class="j-heading"><b></b>${button('close','close','Close panel')}</div>
     <div class="j-body"></div>

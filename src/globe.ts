@@ -52,12 +52,15 @@ struct Camera {
   focus: vec3f, halfHeight: f32,
   up: vec3f, aspect: f32,
   sun: vec3f, year: f32,
+  otherYear: f32, divider: f32, screenShift: f32, hasPatch: f32,
 }
 override polarScale:f32=1.;
 override linearTarget: bool = false;
 @group(0) @binding(0) var<uniform> camera: Camera;
 @group(0) @binding(1) var filtering: sampler;
 @group(0) @binding(2) var earth: texture_2d<f32>;
+@group(0) @binding(4) var regionMap: texture_2d<f32>;
+@group(0) @binding(5) var<uniform> region: vec4f;
 @group(0) @binding(3) var atmosphere: texture_2d<f32>;
 
 fn hash(seed: vec2f) -> vec3f {
@@ -241,7 +244,7 @@ fn clouds(n: vec3f, view: vec3f, sun: vec3f, facing: f32, mu: f32, fade: f32,
   return Weather(cover, shadow, brightness * cloudColor + vec3f(0.004, 0.009, 0.018));
 }
 
-fn shade(n: vec3f, view: vec3f, uv: vec2f, dx: vec2f, dy: vec2f, sun: vec3f) -> vec3f {
+fn shade(n: vec3f, view: vec3f, uv: vec2f, dx: vec2f, dy: vec2f, sun: vec3f, year: f32) -> vec3f {
   let facing = saturate(dot(n, view));
   let mu = dot(n, sun);
   let altitude = length(camera.eye * vec3f(1, polarScale, 1)) - 1.0;
@@ -250,8 +253,20 @@ fn shade(n: vec3f, view: vec3f, uv: vec2f, dx: vec2f, dy: vec2f, sun: vec3f) -> 
   if (detail > 0.0) { micro = localDetail(n, dx, dy) * detail; }
 
   let texel = 1.0 / vec2f(textureDimensions(earth));
+  // Both daylight layers are July 2004 Blue Marble. Use the original
+  // ~500 m data before the global texels spread across several pixels.
+  // Longitude and latitude are geodetic for the oblate globe.
+  let patchUV = ((uv - 0.5) * vec2f(360., -180.) - region.xy) * region.zw;
+  let edge = max(abs(patchUV.x-0.5), abs(patchUV.y-0.5));
+  let weight = camera.hasPatch * (1.-smoothstep(0.28,0.495,edge)) * (1.-smoothstep(0.22,1.2,altitude));
+  micro *= 1.0 - weight;
   let terrainUV = uv + micro.xy * texel * 0.55;
-  let atlas = textureSampleGrad(earth, filtering, terrainUV, dx, dy);
+  var atlas = textureSampleGrad(earth, filtering, terrainUV, dx, dy);
+  if (weight > 0.) {
+    let scale = vec2f(360., -180.) * region.zw;
+    let local = textureSampleGrad(regionMap, filtering, patchUV, dx*scale, dy*scale);
+    atlas = vec4f(mix(atlas.rgb,local.rgb,weight),atlas.a);
+  }
   let water = smoothstep(0.014, 0.055, atlas.b - atlas.g) * (1.0 - smoothstep(0.26, 0.56, atlas.r));
   let shelf = smoothstep(0.23, 0.54, atlas.b);
   let ocean = vec3f(0.0018, 0.012, 0.050) + vec3f(0.002, 0.021, 0.032) * shelf;
@@ -265,7 +280,7 @@ fn shade(n: vec3f, view: vec3f, uv: vec2f, dx: vec2f, dy: vec2f, sun: vec3f) -> 
   let h0 = textureSampleGrad(earth, filtering, terrainUV - shift, dx, dy).a;
   let h1 = textureSampleGrad(earth, filtering, terrainUV + shift, dx, dy).a;
   let slope = clamp((h0 - h1) * 1.9, -0.40, 0.34);
-  let relief = 1.0 + slope + micro.z * 0.35 + micro.x * 0.1;
+  let relief = 1.0 + slope * (1.0 - weight * 0.79) + micro.z * 0.35 + micro.x * 0.1;
   let albedo = mix(land * relief, ocean, water);
   let glint = waterLight(n, view, sun, water, mu);
 
@@ -277,9 +292,9 @@ fn shade(n: vec3f, view: vec3f, uv: vec2f, dx: vec2f, dy: vec2f, sun: vec3f) -> 
   let ground = (albedo * irradiance + glint) * direct * (1.0 - weather.shadow * 0.69);
   let moonlit = albedo * vec3f(0.008, 0.014, 0.029) + vec3f(0.00046, 0.0013, 0.0034);
 
-  // Preserve the historical cutoff. Direct emissions are occluded by clouds
-  // while scattered city light can still reach a diffuse cloud base.
-  let electrified = smoothstep(1878.0, 2020.0, camera.year);
+  // The light mosaic covers modern infrastructure. Never project its road
+  // and settlement pattern backwards into a historical reconstruction.
+  let electrified = select(0.0, 1.0, year >= 2026.0);
   var night = vec3f(0.0);
   if (electrified > 0.0 && mu < 0.08) {
     let city = textureSampleGrad(atmosphere, filtering, uv, dx * 0.91, dy * 0.91).g;
@@ -302,7 +317,7 @@ fn shade(n: vec3f, view: vec3f, uv: vec2f, dx: vec2f, dy: vec2f, sun: vec3f) -> 
   let fallbackUp = select(vec3f(0, 1, 0), vec3f(0, 0, 1), abs(fwd.y) > 0.9);
   let right = normalize(select(side, cross(fwd, fallbackUp), dot(side, side) < 1e-10));
   let up = cross(right, fwd);
-  let ray = normalize(fwd + (pixel.xy.x * camera.aspect * right + pixel.xy.y * up) * camera.halfHeight);
+  let ray = normalize(fwd + (pixel.xy.x * camera.aspect * right + (pixel.xy.y - camera.screenShift) * up) * camera.halfHeight);
   let sun = normalize(camera.sun);
   let rayWidth = length(dpdy(ray));
   // Transform the ray, not the camera projection, for the WGS84 ellipsoid.
@@ -328,7 +343,8 @@ fn shade(n: vec3f, view: vec3f, uv: vec2f, dx: vec2f, dy: vec2f, sun: vec3f) -> 
     color = aerial(color, dot(normalize(closest * axis), sun), dot(ray, sun), mass);
   }
   if (coverage > 0.0) {
-    color = mix(color, shade(n, -ray, uv, dx, dy, sun), coverage);
+    let year = select(camera.year, camera.otherYear, pixel.xy.x >= camera.divider);
+    color = mix(color, shade(n, -ray, uv, dx, dy, sun, year), coverage);
   }
   let output = select(pow(max(color, vec3f(0)), vec3f(1.0/2.2)), color, linearTarget);
   return vec4f(output, 1);
@@ -409,7 +425,8 @@ function packMap(device: GPUDevice, sampler: GPUSampler,
   }
 }
 
-export async function createGlobe(device: GPUDevice, format: GPUTextureFormat, samples=1) {
+type RegionalSheet={texture:GPUTextureView,transform:GPUBuffer}
+export async function createGlobe(device: GPUDevice, format: GPUTextureFormat, samples=1, sheet?:Promise<RegionalSheet>) {
   const drawShader = device.createShaderModule({label: 'Earth', code: planetShader})
   const uploadShader = device.createShaderModule({label: 'Orbital maps', code: mipmapShader})
   function pipeline(label: string, entryPoint: string, target: GPUTextureFormat) {
@@ -426,13 +443,13 @@ export async function createGlobe(device: GPUDevice, format: GPUTextureFormat, s
   const sampler = device.createSampler({
     minFilter: 'linear', magFilter: 'linear', mipmapFilter: 'linear', addressModeU: 'repeat', maxAnisotropy: 4,
   })
-  const [orbit, terrain, masks, reduceRGBA, reduceRG, maps] = await Promise.all([
+  const [orbit, terrain, masks, reduceRGBA, reduceRG, maps, patch] = await Promise.all([
     pipeline('Earth', 'orbit', format),
     pipeline('Terrain', 'terrain', 'rgba8unorm'),
     pipeline('Clouds and lights', 'masks', 'rg8unorm'),
     pipeline('Terrain mips', 'reduce', 'rgba8unorm'),
     pipeline('Mask mips', 'reduce', 'rg8unorm'),
-    Promise.all(['earth', 'relief', 'clouds', 'night'].map(fetchMap)),
+    Promise.all(['earth', 'relief', 'clouds', 'night'].map(fetchMap)),sheet,
   ])
 
   // Fetch concurrently, but never hold all four decoded 8k maps (512 MiB
@@ -469,7 +486,8 @@ export async function createGlobe(device: GPUDevice, format: GPUTextureFormat, s
     surface.destroy()
     throw error
   }
-  const data = new Float32Array(16)
+  const data = new Float32Array(20)
+  data[19] = patch?1:0
   const clouds = new CloudClock()
   const camera = device.createBuffer({
     label: 'Orbital camera', size: data.byteLength,
@@ -481,6 +499,8 @@ export async function createGlobe(device: GPUDevice, format: GPUTextureFormat, s
       {binding: 1, resource: sampler},
       {binding: 2, resource: surface.createView()},
       {binding: 3, resource: atmosphere.createView()},
+      {binding: 4, resource: patch?.texture??surface.createView()},
+      {binding: 5, resource: {buffer:patch?.transform??camera,size:16}},
     ],
   })
   return {
@@ -488,7 +508,7 @@ export async function createGlobe(device: GPUDevice, format: GPUTextureFormat, s
     // Keep the old positional API. Simulation dates and rates can change
     // discontinuously, including while the camera is in flight.
     draw(pass: GPURenderPassEncoder, _simulationSeconds: number, eye: V3, target: V3, up: V3,
-      fovY: number, aspect: number, sunDir: V3, year = 0) {
+      fovY: number, aspect: number, sunDir: V3, year = 0, screenShift=0, otherYear=year, split=1) {
       data.set(eye, 0)
       data[3] = clouds.advance()
       data.set(target, 4)
@@ -497,6 +517,9 @@ export async function createGlobe(device: GPUDevice, format: GPUTextureFormat, s
       data[11] = aspect
       data.set(sunDir, 12)
       data[15] = year
+      data[16] = otherYear
+      data[17] = split * 2 - 1
+      data[18] = screenShift
       device.queue.writeBuffer(camera, 0, data)
       pass.setPipeline(orbit)
       pass.setBindGroup(0, globals)

@@ -53,20 +53,24 @@ export function viewer(camera:Navigator,reader:Reader,initial?:Destination,guide
     fly({...goal,yaw:0,pitch:1.565,lift:0})
   }
 
-  function places(){
-    const entry=reader.active()
+  function insertPlan(){
     const plan=state.scenes[state.selected.active]?.plan
-    if(plan){
+    if(plan&&!locator){
       locator=createLocator(plan,(x,z)=>{
         fly({x,z,range:clamp(camera.goal.range,120,960),yaw:camera.goal.yaw,pitch:.93})
         mark=undefined
         forget()
         if(innerWidth<680)close()
       })
-      body.append(locator.element)
+      body.prepend(locator.element)
       const {target,d,yaw}=camera.view
       locator.update(target[0],target[2],d,yaw)
     }
+  }
+  function places(){
+    const entry=reader.active()
+    insertPlan()
+    reader.land()?.then(ok=>{if(ok&&open==='places'&&entry===reader.active())insertPlan()})
     if(!entry.stops.length){
       body.insertAdjacentHTML('beforeend',notes(entry,true))
       return
@@ -350,11 +354,28 @@ export function viewer(camera:Navigator,reader:Reader,initial?:Destination,guide
   })
   const scale=get('.j-scale'),scaleBar=get('.j-scale i'),scaleText=get('.j-scale span'),loc=get('.j-location')
   const compass=get('[data-action=north] svg')
-  let uiTick=0
+  const earthPin=get('.j-earth-pin')
+  function orbitalLabel(v:View){
+    // The viewer must lie above the tangent at the pin. This also hides
+    // the pin on the far side of the ellipsoid when the earth is rotated.
+    const visible=v.d>28500&&v.eye[1]>0&&!open&&!state.selected.right&&!camera.touring
+    if(!visible){if(!earthPin.hidden)earthPin.hidden=true;return}
+    const q=project(v.vp,0,0,0)
+    const ok=q.depth>0&&q.y>112&&q.y<innerHeight-180&&q.x>55&&q.x<innerWidth-86
+    if(earthPin.hidden===ok)earthPin.hidden=!ok
+    if(ok){
+      earthPin.style.transform='translate('+q.x.toFixed(2)+'px,'+q.y.toFixed(2)+'px)'
+      earthPin.style.opacity=String(clamp((v.d-28500)/24000))
+    }
+  }
+  let uiTick=0,reported=''
   function update(v:View,dt:number){
     scrub.tick(dt)
     if(root.hidden)return
+    if(state.orbital&&state.error&&reported!==state.error)show(state.error,5500)
+    reported=state.error
     labelsUpdate(v)
+    orbitalLabel(v)
     compass.style.transform='rotate('+v.yaw+'rad)'
     if(uiTick>0){uiTick-=dt;return}
     uiTick=.075

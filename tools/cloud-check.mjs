@@ -64,8 +64,8 @@ export function visibleMotion(rows){
 }
 
 // Installed only in the disposable Playwright page, after game startup.
-function installProbe(){
-  const game=window.atlas,{canvas,device,adapter}=game.engine
+function installProbe(city){
+  const game=city?window.jerusalem:window.atlas,{canvas,device,adapter}=game.engine
   const queue=device.queue,write=queue.writeBuffer
   const size=Math.min(320,Math.floor(canvas.height*.48))
   const ctx=new OffscreenCanvas(size,size).getContext('2d',{willReadFrequently:true})
@@ -85,8 +85,12 @@ function installProbe(){
     const {stage,rows}=probe
     const still=camera?.every((v,i)=>i===3||v===previous?.[i])
     probe.stable=still?probe.stable+1:0
-    const row={stage,ms,writes,turn:camera?.[3],paused:game.paused,speed:game.speedIndex,
-      clock:(game.town.day*1440+game.town.minutes)*60}
+    const row={stage,ms,writes,turn:camera?.[3],paused:city||game.paused,speed:game.speedIndex,
+      clock:city?game.reader.state.seconds:(game.town.day*1440+game.town.minutes)*60}
+    if(city){
+      row.left=camera?.[15];row.right=camera?.[16];row.split=camera?.[17]
+      row.changing=!!game.reader.state.pending
+    }
     if(stage==='pixels'){
       ctx.drawImage(canvas,Math.floor((canvas.width-size)/2),Math.floor((canvas.height-size)/2),size,size,0,0,size,size)
       const next=ctx.getImageData(0,0,size,size).data
@@ -110,7 +114,7 @@ function installProbe(){
     resolution:[canvas.width,canvas.height],crop:size}
 }
 
-async function collect(page){
+async function collect(page,city){
   const sample=async(stage,count=24)=>{
     await page.evaluate(stage=>{
       const p=window.cloudProbe
@@ -124,6 +128,24 @@ async function collect(page){
     await page.evaluate(()=>{window.cloudProbe.stage='transition'})
   }
   await page.waitForFunction(()=>window.cloudProbe.stable>=20)
+  if(city){
+    await sample('today')
+    await sample('pixels',36)
+    await page.keyboard.press('c')
+    await page.waitForFunction(()=>jerusalem.reader.state.selected.right?.year===2026)
+    await sample('paired')
+    await page.locator('.j-handle').press('ArrowLeft')
+    await page.locator('.j-track').press('Home')
+    await page.waitForFunction(()=>jerusalem.reader.state.selected.left.year===jerusalem.reader.list[0].year)
+    await sample('oldest')
+    await page.keyboard.press('c')
+    await page.waitForFunction(()=>!jerusalem.reader.state.selected.right)
+    await sample('single')
+    await page.locator('.j-track').press('End')
+    await page.waitForFunction(()=>jerusalem.reader.state.selected.left.year===2026)
+    await sample('restored')
+    return page.evaluate(()=>window.cloudProbe.rows)
+  }
   for(let speed=0;speed<speeds.length;speed++){
     await page.keyboard.press(String(speed+1))
     await page.waitForFunction(i=>!atlas.paused&&atlas.speedIndex===i,speed)
@@ -144,10 +166,25 @@ async function collect(page){
   return page.evaluate(()=>window.cloudProbe.rows)
 }
 
-function analyze(rows){
+function analyze(rows,city){
   const byStage={}
   // Include the intervals across speed changes and both checkpoint restores.
   const all=cadence(rows)
+  if(city){
+    for(const stage of ['today','pixels','paired','oldest','single','restored']){
+      const part=rows.filter(r=>r.stage===stage)
+      assert.ok(part.length>=24,`incomplete ${stage} sample`)
+      byStage[stage]=cadence(part)
+      const row=part.at(-1)
+      assert.ok(!row.changing)
+      if(stage==='oldest'||stage==='paired'){
+        assert.ok(row.left<2026&&row.right===2026)
+        assert.ok(stage==='oldest'?row.split<0:row.split===0)
+      }else if(stage==='single')assert.ok(row.left<2026&&row.right===row.left)
+      else assert.ok(row.left===2026&&row.right===2026)
+    }
+    return {all,byStage,pixels:visibleMotion(rows.filter(r=>r.stage==='pixels'))}
+  }
   for(const stage of [...speeds,'paused','pixels','December','October','resumed']){
     const part=rows.filter(r=>r.stage===stage)
     assert.ok(part.length>=24,`incomplete ${stage} sample`)
@@ -163,10 +200,10 @@ function analyze(rows){
   return {all,byStage,pixels:visibleMotion(rows.filter(r=>r.stage==='pixels'))}
 }
 
-async function run(base='http://127.0.0.1:5174/'){
+async function run(base='http://127.0.0.1:5175/',city=true){
   const {chromium}=await import('@playwright/test')
   const url=new URL(base)
-  url.search='?site=amboise&orbit=1'
+  url.search=city?'?site=jerusalem&orbit=1':'?site=amboise&orbit=1'
   const browser=await chromium.launch({headless:true,channel:process.env.ATLAS_CHANNEL||(process.platform==='win32'?'msedge':undefined)})
   const report={url:url.href,errors:[]}
   const dir='test-results/clouds'
@@ -177,13 +214,14 @@ async function run(base='http://127.0.0.1:5174/'){
     page.on('console',m=>{if(m.type()==='error')report.errors.push(m.text())})
     await page.goto(url.href,{waitUntil:'domcontentloaded'})
     await page.waitForFunction(()=>!document.getElementById('boot'))
-    assert.ok(await page.evaluate(()=>window.atlas?.orbital&&atlas.town.year===1495&&atlas.town.site.id==='amboise'),
+    if(city)assert.ok(await page.evaluate(()=>window.jerusalem?.camera.view.d>1e7),'Expected Jerusalem orbit from the dev server')
+    else assert.ok(await page.evaluate(()=>window.atlas?.orbital&&atlas.town.year===1495&&atlas.town.site.id==='amboise'),
       'Expected the Amboise orbital view on a Vite development server')
-    report.environment=await page.evaluate(installProbe)
-    report.frames=await collect(page)
-    report.errors.push(...await page.evaluate(()=>atlas.engine.errors))
+    report.environment=await page.evaluate(installProbe,city)
+    report.frames=await collect(page,city)
+    report.errors.push(...await page.evaluate(city=>(city?jerusalem:atlas).engine.errors,city))
     assert.deepEqual(report.errors,[])
-    report.summary=analyze(report.frames)
+    report.summary=analyze(report.frames,city)
     console.log(report.environment)
     console.table(report.summary.byStage)
     console.log('Across transitions',report.summary.all,'Paused canvas',report.summary.pixels)
@@ -194,8 +232,8 @@ async function run(base='http://127.0.0.1:5174/'){
   }finally{
     await browser.close()
     mkdirSync(dir,{recursive:true})
-    writeFileSync(dir+'/cadence.json',JSON.stringify(report,null,2)+'\n')
+    writeFileSync(dir+(city?'/jerusalem.json':'/cadence.json'),JSON.stringify(report,null,2)+'\n')
   }
 }
 
-if(import.meta.main)await run(process.argv[2])
+if(import.meta.main)await run(process.argv.slice(2).find(s=>!s.startsWith('--')),!process.argv.includes('--pilot'))

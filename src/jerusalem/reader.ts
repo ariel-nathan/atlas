@@ -20,7 +20,7 @@ export function createReader(renderer:Renderer,camera:Navigator,list:Entry[],mod
   const live=new Map<number,Scene>([[modern.layer.year,modern]])
   const state={
     selected:{left:{year:modern.layer.year,map:false},active:0} as Reading,
-    pending:undefined as Reading|undefined,split:.5,error:'',revision:0,seconds:15*86400+10*3600+36*60,
+    pending:undefined as Reading|undefined,split:.5,error:'',orbital:false,revision:0,seconds:15*86400+10*3600+36*60,
     shown:[] as Plane[],scenes:[] as Scene[]
   }
   let serial=0
@@ -57,7 +57,7 @@ export function createReader(renderer:Renderer,camera:Navigator,list:Entry[],mod
   function idle(now:number){
     if(loading||state.pending||idleAfter>now)return
     idleAfter=now+.4
-    if(document.hidden||camera.flight||!state.scenes.length)return
+    if(document.hidden||camera.flight||!state.scenes.length||camera.current?.range>860000)return
     const i=list.indexOf(active())
     const flip=i===list.length-1?list.findIndex(q=>q.year===1912):-1
     const neighbors=[i+1,flip,i-1,i===list.length-1?0:-1]
@@ -107,14 +107,29 @@ export function createReader(renderer:Renderer,camera:Navigator,list:Entry[],mod
     if(paper)paper.surface=scene.layer.surface
     return {scene,plane:{layer:paper??scene.layer,west:0,east:1,draw:scene.draw,opacity:paper?1:0}}
   }
-  async function open(next:Reading){
+  async function open(next:Reading,requireCity=false){
     const revision=++serial
     state.pending=next;state.error=''
     idleAfter=performance.now()*.001+1.1
     const frames=next.right?[next.left,next.right]:[next.left]
+    // A date selection in orbit changes only the lighting mask. Do not
+    // allocate or upload an unseen city on every scrub. A flight, plate
+    // or request for the street plan will load the precise selection.
+    if(!requireCity&&camera.current?.range>1_200_000&&camera.goal?.range>1_200_000&&
+        !frames.some(f=>f.map)&&frames.some(f=>!live.has(f.year))){
+      state.orbital=true
+      state.selected=next
+      state.pending=undefined
+      state.scenes=[]
+      state.shown=frames.map(({year})=>({layer:modern.layer,orbitYear:year,west:0,east:1,draw:modern.draw}))
+      state.revision++
+      camera.flat=modern.ground
+      return true
+    }
     try{
       const results=await Promise.all(frames.map(prepare))
       if(serial!==revision)return false
+      state.orbital=false
       state.scenes=results.map(r=>r.scene)
       state.shown=results.map(r=>r.plane)
       state.selected=next
@@ -134,18 +149,28 @@ export function createReader(renderer:Renderer,camera:Navigator,list:Entry[],mod
       return false
     }
   }
+  function land(){
+    if(!state.orbital||state.pending)return
+    return open(state.selected,true)
+  }
   function render(v:View,t:number){
+    if(state.orbital){
+      if(!state.error&&(v.d<=1_200_000||camera.goal.range<=1_200_000))void land()
+      // An instant jump can beat the worker. Keep the last submitted
+      // frame instead of exposing the present-day city in another year.
+      if(v.d<860000)return
+    }
     const [a,b]=state.shown
     if(!a)return
     a.east=b?state.split:1
     if(b)b.west=state.split
     const shown=new Set<Scene>()
-    for(let i=0;i<state.shown.length;i++){
+    for(let i=0;v.d<860000&&i<state.shown.length;i++){
       const p=state.shown[i],s=state.scenes[i]
       if(!p.opacity&&!shown.has(s)){s.update(v,t);shown.add(s)}
     }
     renderer.render(v,t,state.seconds,a.draw,state.shown)
   }
   function active(){return match(list,primary(state.selected))}
-  return {list,state,open,render,active,page,scan,live,trim,warm,idle}
+  return {list,state,open,land,render,active,page,scan,live,trim,warm,idle}
 }

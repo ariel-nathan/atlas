@@ -42,7 +42,9 @@ test('A single model can be shown with a map at the same date and reloaded after
   const pair={left:frame(1945,true),right:frame(1945),active:1}
   await reader.open(pair)
   reader.state.split=.26
-  reader.render({},1)
+  reader.render({d:15e6},0)
+  assert.deepEqual(drawn,[])
+  reader.render({d:1400},1)
   const [a,b]=reader.state.shown
   assert.equal(a.layer.surface,b.layer.surface)
   assert.equal(a.east,b.west)
@@ -71,4 +73,41 @@ test('An unsuccessful prefetch is silent, and a direct request can retry it',asy
   failed.clear()
   assert.ok(await reader.open(one(570)))
   assert.deepEqual(loaded,[30,570,570])
+})
+
+test('orbital scrubbing keeps both years and loads only the final pair for the descent',async()=>{
+  const {reader,camera,loaded,drawn}=rig()
+  camera.current={range:15e6}
+  camera.goal={range:15e6}
+  for(const year of [1912,30,1865,570]){
+    assert.ok(await reader.open(both(year,1945)))
+    assert.equal(reader.state.orbital,true)
+    assert.deepEqual(reader.state.shown.map(p=>p.orbitYear),[year,1945])
+    reader.render({d:15e6},1)
+  }
+  assert.deepEqual(loaded,[])
+  camera.goal.range=1600
+  reader.render({d:8e6},2)
+  assert.deepEqual(loaded,[570,1945])
+  reader.render({d:1600},3)
+  assert.deepEqual(drawn,[])
+  await new Promise(resolve=>setImmediate(resolve))
+  assert.ok(!reader.state.orbital)
+  reader.render({d:1600},4)
+  assert.deepEqual(drawn,[570,1945])
+  assert.equal(reader.state.error,'')
+})
+
+test('a plan can be requested in orbit before a flight or superseded by another date',async()=>{
+  const {reader,camera,loaded}=rig()
+  camera.current=camera.goal={range:15e6}
+  await reader.open(one(30))
+  const prior=reader.land()
+  await reader.open(one(570))
+  assert.equal(await prior,false)
+  assert.equal(reader.active().year,570)
+  assert.deepEqual(loaded,[30])
+  assert.ok(await reader.land())
+  assert.deepEqual(loaded,[30,570])
+  assert.ok(!reader.state.orbital)
 })

@@ -91,7 +91,7 @@ export const usage=`<div class="j-keys">
   <p>In Compare, select either date at the top, then change it on the timeline. Drag the divider across a street. Both sides share one camera.</p>
   <p>On touchscreens, drag to pan and pinch to zoom. Use the sun button for tilt and bearing.</p>
   <h3>About the map</h3>
-  <p>The globe uses modern satellite imagery. Historical reconstructions focus on Jerusalem, especially the Old City. Outside the reconstructed area the landscape is illustrative. The cloud motion is animated.</p>
+  <p>Modern satellite imagery guides the flight into Jerusalem. Only the present-day view uses the global night-light mosaic. Clouds are animated. Earlier local views reconstruct selected sites and illustrate the surrounding landscape.</p>
   <p>Distances are in metres at the centre of the view. Surface relief derives from a modern elevation grid. Local platforms and foundations are modeled.</p>
   <h3>Sources and licences</h3>
   <p>${link('/survey/jerusalem/library/index.html','Browse historical research')}</p>

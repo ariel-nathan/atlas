@@ -45,7 +45,10 @@ export async function imagery(device:GPUDevice){
   const group=device.createBindGroup({layout,entries:[
     {binding:0,resource:{buffer:atlas}},{binding:1,resource:sampler},...views.map((resource,i)=>({binding:2+i,resource}))
   ]})
-  return {group,layout,upload:(bitmap:ImageBitmap,name:string)=>uploadImage(device,op,sampler,bitmap,name)}
+  // The broad sheet is the full-resolution Blue Marble crop. Share its
+  // texture and its manifest transform with the orbital shader.
+  const orbit={texture:views[0],transform:atlas}
+  return {group,layout,orbit,upload:(bitmap:ImageBitmap,name:string)=>uploadImage(device,op,sampler,bitmap,name)}
 }
 
 function uploadImage(device:GPUDevice,op:GPURenderPipeline,sampler:GPUSampler,bitmap:ImageBitmap,name:string){

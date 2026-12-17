@@ -1,7 +1,7 @@
 import {clamp,mix,rad,smooth} from '../math.ts'
 import type {Ground} from './types.ts'
 import {ORIGIN} from './types.ts'
-import {EARTH,FOV,viewAt} from './projection.ts'
+import {EARTH,viewAt} from './projection.ts'
 import type {View} from './projection.ts'
 
 export type Stop={x:number,z:number,range:number,yaw?:number,pitch?:number,lift?:number}
@@ -35,7 +35,7 @@ export class Navigator {
   private twist=false
   private start:Pose={...earth}
   constructor(readonly canvas:HTMLCanvasElement){
-    this.view=viewAt([0,0,0],EARTH,0,1.565,canvas.width/canvas.height,this.lon,this.lat)
+    this.view=viewAt([0,0,0],EARTH,0,1.565,canvas.width/canvas.height,this.lon,this.lat,innerHeight)
     canvas.oncontextmenu=e=>e.preventDefault()
     canvas.addEventListener('wheel',e=>{
       e.preventDefault()
@@ -101,7 +101,7 @@ export class Navigator {
   pan(px:number,py:number){
     this.manual()
     const g=this.goal
-    const scale=2*Math.tan(FOV/2)*this.current.range/innerHeight
+    const scale=2*Math.tan(this.view.fov/2)*this.current.range/innerHeight
     const dx=scale*(px*Math.cos(g.yaw)+py*Math.sin(g.yaw))
     const dz=scale*(-px*Math.sin(g.yaw)+py*Math.cos(g.yaw))
     if(this.current.range>52000){
@@ -163,7 +163,7 @@ export class Navigator {
     const r=p.range*Math.cos(p.pitch)
     const clearance=this.flat(p.x+r*Math.sin(p.yaw),p.z+r*Math.cos(p.yaw))+1.42-h
     const pitch=Math.max(p.pitch,smooth(20000,2000,p.range)*Math.asin(clamp(clearance/p.range,0,.998)),1.485*smooth(3000,13000,p.range))
-    this.view=viewAt([p.x,h,p.z],p.range,p.yaw,pitch,this.canvas.width/this.canvas.height,this.lon,this.lat)
+    this.view=viewAt([p.x,h,p.z],p.range,p.yaw,pitch,this.canvas.width/this.canvas.height,this.lon,this.lat,innerHeight)
     return this.view
   }
 }

@@ -26,11 +26,12 @@ const next:GPUVertexBufferLayout={arrayStride:40,attributes:[loc(6,0),loc(7,12)]
 export interface Pipelines {solid:GPURenderPipeline;road:GPURenderPipeline;model:GPURenderPipeline;block:GPURenderPipeline;pavement:GPURenderPipeline}
 export type Objects=(pass:GPURenderPassEncoder,tech:Pipelines,shadow:boolean)=>void
 
-export type Plane={layer:Layer,draw:Objects,west:number,east:number,opacity?:number}
+export type Plane={layer:Layer,draw:Objects,west:number,east:number,opacity?:number,orbitYear?:number}
 export async function makeRenderer(engine:Engine,rings:ReturnType<typeof makeTerrain>,mask?:Mask){
   const {device,context,canvas,format}=engine
   const geoLayout=levelLayout(device)
-  const globeReady=createGlobe(device,format,SAMPLES)
+  const sheets=imagery(device)
+  const globeReady=createGlobe(device,format,SAMPLES,sheets.then(t=>t.orbit))
   const sky=createSky(device,format,SAMPLES)
   const light=device.createShaderModule({label:'Jerusalem light and materials',code:[skyHorizonWGSL,roofs,lighting,land].join('\n')})
   const postShader=device.createShaderModule({label:'Contact shadows',code:composite})
@@ -68,7 +69,7 @@ export async function makeRenderer(engine:Engine,rings:ReturnType<typeof makeTer
     })
   }
   const [globe,tiles,post,city,roads,model,depth,modelDepth,block,pavement,blocksDepth]=await Promise.all([
-    globeReady,imagery(device),finishing,
+    globeReady,sheets,finishing,
     pipe('Architecture','terrain',[solid],'light'),
     pipe('Paving','terrain',[solid],'light',undefined,-6),
     pipe('Instanced details','model',[solid,pose,next],'light'),
@@ -128,23 +129,29 @@ export async function makeRenderer(engine:Engine,rings:ReturnType<typeof makeTer
     // shadow pass immediately before its slice, never with the other year's
     // roofs. Resolve multisampling once, at the end of the pair.
     const planes:Plane[]=layers?.length?layers:[{layer:today,draw,west:0,east:1}]
-    for(let side=0;side<planes.length;side++){
-      const plane=planes[side],first=side===0,last=side===planes.length-1
+    // At altitude both sides use the same orbital draw. The fragment
+    // shader selects the lighting year at the comparison divider.
+    const count=d>=860000?1:planes.length
+    for(let side=0;side<count;side++){
+      const plane=planes[side],first=side===0,last=side===count-1
       const {layer:sheet}=plane
       const opacity=sheet.record?(plane.opacity??0):0
       sheet.opacity(opacity)
-      const shade=cmd.beginRenderPass({colorAttachments:[],depthStencilAttachment:{
-        view:shadowView,depthLoadOp:'clear',depthStoreOp:'store',depthClearValue:1}})
-      if(daylight>.01&&d<4900&&opacity<.96){
-        shade.setBindGroup(0,globals)
-        plane.draw(shade,depthPass,true)
+      if(d<860000){
+        const shade=cmd.beginRenderPass({colorAttachments:[],depthStencilAttachment:{
+          view:shadowView,depthLoadOp:'clear',depthStoreOp:'store',depthClearValue:1}})
+        if(daylight>.01&&d<4900&&opacity<.96){
+          shade.setBindGroup(0,globals)
+          plane.draw(shade,depthPass,true)
+        }
+        shade.end()
       }
-      shade.end()
       const pass=cmd.beginRenderPass({colorAttachments:[{view:sceneView,resolveTarget:last?target:undefined,
         loadOp:first?'clear':'load',storeOp:last?'discard':'store',clearValue:[.03,.06,.1,1]}],
         depthStencilAttachment:{view:depthView,depthLoadOp:first?'clear':'load',depthStoreOp:'store',depthClearValue:1}})
       if(first){
-        if(d>=16500)globe.draw(pass,elapsed,v.planetEye,v.planetTarget,v.planetUp,fov,aspect,toEcef(sun),sheet.year)
+        if(d>=16500)globe.draw(pass,elapsed,v.planetEye,v.planetTarget,v.planetUp,fov,aspect,toEcef(sun),plane.orbitYear??sheet.year,
+          v.screenShift,planes[1]?.orbitYear??planes[1]?.layer.year,plane.east)
         else sky.draw(pass,eye,aim,fov,aspect,elapsed,sun,daylight,.22,.014,.32)
       }
       const left=Math.round(width*plane.west)
