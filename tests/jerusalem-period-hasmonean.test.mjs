@@ -44,7 +44,7 @@ test('the independent Hasmonean civil year stays within the accepted claim',()=>
   assert.deepEqual([claim.from,claim.until,p.year],['-0100-01-01','-0099-01-01',-100])
   assert.equal(new Set(p.landmarks.map(a=>a.id)).size,14)
   assert.equal(p.changes.length,3)
-  assert.equal(p.style,'herodian')
+  assert.equal(p.style,'hasmonean')
   const [[west,south,east,north]] = claim.bounds
   const [x0,z0]=ll(west,north),[x1,z1]=ll(east,south)
   function check([x,z]) {assert.ok(x>=x0 && x<x1 && z>=z0 && z<z1)}

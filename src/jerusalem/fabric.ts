@@ -243,7 +243,7 @@ function frontage(a:number,floors:number,seed:number,modern:boolean,villa:boolea
 
 function facade(m:MeshBuilder, a:number, pitch:number, floors:number, seed:number, style:Style,
   modern:boolean, villa:boolean, village:boolean, setback:number, slots:number, detail:0|1) {
-  const classical=style==='herodian' || style==='roman'
+  const classical=style==='hasmonean' || style==='herodian' || style==='roman'
   const early=style==='byzantine' || style==='umayyad'
   const medieval=style==='medieval' || style==='mamluk'
   const paired=!classical && !early && !modern && !medieval
@@ -442,7 +442,7 @@ function form(style:Style, seed:number, use:Use, a:number, b:number, floors:numb
     else if (old && roofRoll<.5) roof='vault'
     else if ((style==='byzantine' && roofRoll<.26) || (style==='umayyad' && roofRoll<.074)) roof='gable'
     else if (a>=4 && b>=4.35 && sample(seed,4)<(rural ? .18 : old ? .52 :
-      style==='medieval' ? .4 : style==='roman' ? .71 : .6)) roof='court'
+      style==='medieval' ? .4 : style==='roman' ? .71 : style==='hasmonean' ? .64 : .6)) roof='court'
   }
   if (roof==='terrace' && floors>1 && !villa && sample(seed,17)<(modern ? .27 : .59)) roof='step'
   return {modern,villa,roof}
@@ -471,10 +471,11 @@ function house(m:MeshBuilder, h:House, style:Style, detail:0|1) {
   const rural=use==='village'
   const floors=Math.max(1,Math.round(h.floors))
   const {modern,villa,roof}=form(style,seed,use,a,b,floors)
-  const pitch=(modern ? 3.08 : villa ? 3.75 : rural ? 3.31 : 3.54)+sample(seed,5)*.32
+  const hellenistic=style==='hasmonean'
+  const pitch=(hellenistic ? 3.04 : modern ? 3.08 : villa ? 3.75 : rural ? 3.31 : 3.54)+sample(seed,5)*.32
   const height=pitch*floors
   const wall=modern || villa ? lime[tint] : stone[tint]
-  const deck=terrace[(colours>>>8)%6]
+  const deck=hellenistic ? [0xa28a6f,0xa68b68,0xb59b7c,0xb39979][(colours>>>8)&3] : terrace[(colours>>>8)%6]
   const tile=(roof==='gable' ? fired : clay)[(colours>>>18)%6]
   const side=sample(seed,6)<.5 ? -1 : 1
   const extent=Math.min(a,b)
@@ -516,14 +517,14 @@ function house(m:MeshBuilder, h:House, style:Style, detail:0|1) {
       base=.22
     } else base=height-(modern ? .3 : .42)
     const cut=court ?? {l:-a+.23,r:a-.23,back:-b+.23,front:b-.23}
-    rim(m,a,b,height,cut,open ? deck : reveal)
+    rim(m,a,b,height,cut,open || hellenistic ? deck : reveal)
     walls(m,cut,height,base,0x9d8873)
     m.material=open ? 14 : 0
     top(m,cut,base,open ? 0x98816c : deck)
 
     // An offset upper room sits on a terrace or over the rear range of
     // the court. Its footprint never bridges the open well.
-    if (sample(seed,10)<(open ? .46 : modern ? .76 : .54)) {
+    if (sample(seed,10)<(hellenistic ? .13 : open ? .46 : modern ? .76 : .54)) {
       const w=Math.min(4.85,a*1.07), d=Math.min(3.55,b*.91)
       const x=(a-.39-w*.5)*side
       const z=open ? -b+.12 : -b+.43
@@ -532,7 +533,7 @@ function house(m:MeshBuilder, h:House, style:Style, detail:0|1) {
       m.material=14
       walls(m,room,open ? height : base,roomHeight,wall)
       m.material=0
-      top(m,room,roomHeight,lime[(tint+5)%8])
+      top(m,room,roomHeight,hellenistic ? deck : lime[(tint+5)%8])
     }
   }
 
@@ -570,6 +571,15 @@ function house(m:MeshBuilder, h:House, style:Style, detail:0|1) {
       if (floors>1) panel(m,0,height-2.26,.036,1.2,1.26,shadow)
       m.pop()
     }
+    // A short strip of poles shades the inner edge. Stay within the
+    // court and keep the opposing entrances unobstructed.
+    if(hellenistic && floors===1 && court.r-court.l>3 && court.front-court.back>3 && sample(seed,34)<.32){
+      const timberTint=timber[seed&3],edge=court.back+1.1
+      const span=court.r-court.l-.14
+      for(const s of [-1,1])m.box(x+span*.45*s,base+1.19,edge,.11,2.38,.11,timberTint)
+      m.box(x,base+2.39,edge,span,.12,.11,timberTint)
+      for(let i=0;i<6;i++)m.box(x+(i/5-.5)*span*.94,base+2.51,edge-.48,.104,.105,1.28,timberTint)
+    }
     if (style==='roman' && court.r-court.l>3 && court.front-court.back>3 && sample(seed,32)<.25) {
       // A short porch along the inner range of a larger court.
       const dz=court.front-.72,span=court.r-court.l-.16
@@ -601,8 +611,8 @@ function house(m:MeshBuilder, h:House, style:Style, detail:0|1) {
   m.push(0,0,-setback/2)
   const depth=b-setback/2
   const lip={l:-a-.08,r:a+.08,back:-depth-.08,front:depth+.08}
-  walls(m,lip,height-.32,height-.16,sloped ? 0x98745b : reveal)
-  rim(m,a+.08,depth+.08,height-.16,{l:-a,r:a,front:depth,back:-depth},sloped ? 0x856044 : reveal)
+  walls(m,lip,height-.32,height-.16,sloped ? 0x98745b : hellenistic ? deck : reveal)
+  rim(m,a+.08,depth+.08,height-.16,{l:-a,r:a,front:depth,back:-depth},sloped ? 0x856044 : hellenistic ? deck : reveal)
   m.pop()
   walls(m,{l:-a-.025,r:a+.025,back:-b-.025,front:b+.025},-.34,.32,0x9e896f)
 }
