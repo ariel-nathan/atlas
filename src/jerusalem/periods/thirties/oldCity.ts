@@ -1,6 +1,6 @@
-import { chain, valley } from './valley.ts'
+import { chain, exit, valley } from './valley.ts'
 import type { Trace, Zone } from '../../period.ts'
-import { city, fixed, metres, plot, read } from './survey.ts'
+import { amud, city, fixed, metres, plot, read } from './survey.ts'
 
 // The lower pavement and the terrace share the same footprints and
 // elevations as the 1945 scene. The older wall is visible between them.
@@ -72,7 +72,7 @@ export function oldCity(zones:Zone[], routes:Trace[]) {
   local.land('Bab al-Amud · outer court','square',-120,-570,-96,-583,-73,-589,-56,-536,-85,-509)
   local.line('Damascus Gate · forecourt','street',11.2,-97,-571,-84,-551,-74.5,-534.5)
   local.line('Damascus Gate · steps and portal','lane',3.2,
-    -74.5,-534.5,-69.86,-524.18,-61.27,-514.425,-55.99,-508.42)
+    -74.5,-534.5,...amud(-1.3,12.75),...amud(-2,5.9),...amud(-2,-1.7),...amud(-10,-1.7),...exit)
   local.line('Jaffa Gate · pedestrian opening','lane',3.2,
     -346,35,-338,30,-333.53,27.87,-323.07,38.62,-317.5,44.34,-306,44)
   local.line('Jaffa Gate · carriage opening','street',8.8,

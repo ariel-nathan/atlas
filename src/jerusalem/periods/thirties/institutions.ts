@@ -1,5 +1,5 @@
 import type { Period } from '../../period.ts'
-import { fourteenA, fourteenC, metres, nineB, nineD, read, tenA, tenB, tenC, thirteenB, thirteenD, town } from './survey.ts'
+import { amud, fourteenA, fourteenC, metres, nineB, nineD, read, tenA, tenB, tenC, thirteenB, thirteenD, town } from './survey.ts'
 import type { Sheet } from './survey.ts'
 
 /** Smaller measured roof outlines. The arguments identify a viewport
@@ -240,5 +240,14 @@ export function institutions():NonNullable<Period['buildings']>{
   // and the paved crossing are drawn at street scale in squares.ts.
   frontage(8,-430,-46,-424,-51,-398,-28,-396,-18)
   frontage(6,-395,-17,-393,-23,-357,10,-359,12.2)
+  // The street just inside Damascus Gate. The first bays follow
+  // the grade directly in gates.ts. These roofs continue their line.
+  const inner=view(amud,0,0,1)
+  inner(8,9.11,-42.09,20.38,-34.12,24.23,-43.44,13.92,-51.32)
+  inner(7,5.12,-60.78,11.37,-62.31,15.27,-58.99,8.7,-53.48,4.12,-50.05)
+  inner(8,-22.4,-46.87,-11.42,-44.41,-9.23,-54.63,-22.7,-54.24)
+  inner(8,-22.95,-55.08,-12.66,-55.07,-12.1,-59.73,-23.6,-59.53)
+  inner(7,-15.23,-60.94,-5.41,-60.33,-3.42,-68.04,-13.93,-68.6)
+  inner(7,-38.76,-49.82,-31.16,-47.58,-31.23,-63.76,-38.47,-62.46)
   return masses
 }

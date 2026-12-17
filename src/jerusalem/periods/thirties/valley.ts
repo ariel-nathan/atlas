@@ -1,10 +1,33 @@
 import type { Ground } from '../../types.ts'
+import { amud } from './survey.ts'
 
 /** A section through the street and the two banks. Local abscissae,
  * metres above sea level. The last coordinate on each bank is where
  * the adjustment tapers to zero against the unmodified terrain. */
 type Bank=[nearX:number,nearHeight:number,farX:number,farHeight:number,edge:number]
 type Section=[z:number,x:number,height:number,west:Bank,east:Bank]
+
+const c=Math.cos(-2.42),s=Math.sin(-2.42)
+const [entranceX,entranceZ]=amud(-2,5.9)
+export const exit=amud(-10,-13.5)
+
+/** 10.B gives the jamb, Wilson the rear door and the lane below.
+ * Redistribute some of the fall across the transverse chamber. The
+ * cross slope dies away at both ends of the gate passage. */
+export function footing(east:number,south:number){
+  const u=-2+c*east-s*south,v=5.9+s*east+c*south
+  if(v>=5.9)return 0
+  if(v>=-13.5){
+    const t=(5.9-v)/19.4,turn=Math.max(0,Math.min(1,(-u-2)/8))
+    return -3.6*t-.98*(turn-t)*4*t*(1-t)
+  }
+  if(v>=-49.5)return -3.6+.11*(v+13.5)
+  return -7.56+.094*(v+49.5)
+}
+function lane(u:number,v:number,west:Bank,east:Bank):Section{
+  const [x,z]=amud(u,v)
+  return [z,x,754.02+footing(x-entranceX,z-entranceZ),west,east]
+}
 
 // The gate's own 1935 benchmark precedes Wilson's street levels.
 // The ends of each section follow the printed contours and the side
@@ -13,9 +36,11 @@ export const chain:[number,number]=[230.5,-5.5]
 const sections:Section[]=[
   [-600,-78,758,[-96,758.3,-109,759,-150],[-21,761.4,50,765.8,150]],
   [-545,-69,755.1,[-84,756.3,-97,758.6,-132],[-26,756.3,42,761,130]],
-  [-508.42,-55.99,754.02,[-71,755.4,-91,758.4,-112],[17,753.88,64,759.78,180]],
-  [-493,-43,750.42,[-72,753,-97,758.6,-128],[20,751.69,64,757.86,183]],
-  [-477,-29.5,746.46,[-60,750.5,-92,757.2,-139],[26,749.43,74,757.31,184]],
+  lane(-10,-13.5,[-71,754.71,-91,758.4,-112],[17,753.88,64,759.78,180]),
+  lane(-9.5,-22,[-70,753.52,-92,758.4,-115],[17,752.97,64,759.2,180]),
+  lane(-7.7,-35,[-67,752.41,-97,758.6,-128],[20,751.69,64,757.86,183]),
+  lane(-4.3,-49.5,[-60,750.5,-92,757.2,-139],[26,749.43,74,757.31,184]),
+  lane(-2,-59,[-53,748.62,-87,756.3,-142],[42,750.02,88,756.99,184]),
   [-457,-17,744.35,[-36,745.8,-81,755,-148],[60,751.5,111,756.7,185]],
   [-419,16,741.89,[-23,743.81,-74,755.3,-153],[62,746.6,121,753.2,204]],
   [-396,39,740.36,[4,743.52,-24,745.7,-156],[78.5,745.73,131,752.1,227]],
@@ -81,14 +106,14 @@ export function grade(base:Ground):Ground {
     const weight=taper((z+600)/89)*Math.max(taper((65-z)/154),climb)
     const floor=y+750+(height-750-y)*weight
     const interior=floor+(approach-floor)*w
-    // The first street falls diagonally away from the door. Continue
-    // the short transverse sections until the forks have separated.
+    // At the gate both ends of the dogleg have their own level.
+    // The same grade supports the flanks and the street between them.
     if(z< -436&&x<18){
-      const dx=x+61.27,dz=z+514.425
-      const across=-.7508*dx+.6606*dz,inward=.6606*dx+.7508*dz
-      const s=taper((22-Math.abs(across))/15)*taper((inward+5)/14)*taper((75-inward)/21)
-      const mouth=754.02-.179*Math.max(0,Math.min(inward,50)-8)-.098*Math.max(0,inward-50)
-      return interior+s*(mouth-interior)-750
+      const dx=x-entranceX,dz=z-entranceZ
+      const u=-2+c*dx-s*dz,v=5.9+s*dx+c*dz
+      const axis=-10+.185*Math.max(0,-v-15)
+      const w=taper((26-Math.abs(u-axis))/17)*taper((15-v)/8)*taper((78+v)/23)
+      return interior+w*(754.02+footing(dx,dz)-interior)-750
     }
     return interior-750
   }

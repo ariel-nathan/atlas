@@ -1,7 +1,7 @@
 import type { Period, Trace, Zone } from '../period.ts'
 import type { Ground, Landmark, Point } from '../types.ts'
-import { grade } from './thirties/valley.ts'
-import { fixed, fourteenA, fourteenC, metres, nineB, nineD, tenC, town } from './thirties/survey.ts'
+import { footing, grade } from './thirties/valley.ts'
+import { amud, fixed, fourteenA, fourteenC, metres, nineB, nineD, tenC, town } from './thirties/survey.ts'
 import { oldCity, pads } from './thirties/oldCity.ts'
 import { grades } from './thirties/levels.ts'
 import { outer } from './thirties/outer.ts'
@@ -43,8 +43,8 @@ const landmarks:Landmark[]=[
     'The large rectangular tower stands nearest Jaffa Gate. Follow the citadel walls south to the slender Ottoman minaret above the moat.'),
   site('junction','Nablus Road junction',metres(-112,-592),8,91,.29,fork,
     'A wedge of buildings separates the roads to Nablus and the new western districts. The survey fixes their shape. Doorways, shutters and upper windows are estimates.'),
-  site('damascus','Damascus Gate · Bab al-Amud',fixed(562,336),19,127,-2.68,damascus,
-    'Two rows of vaulted shops frame the curved steps to the gate. The western range is deeper. A photograph from September 1937 records their demolition.'),
+  Object.assign(site('damascus','Damascus Gate · Bab al-Amud',amud(-2,5.9),19,127,-2.68,damascus,
+    'Two rows of vaulted shops frame the curved steps to the gate. The western range is deeper. A photograph from September 1937 records their demolition.'),{footing}),
   site('rock','Dome of the Rock',fixed(...rock),32,131,.61,sanctuary,
     'Stair arcades frame the raised court. Blue tilework encircles the octagon below a lead dome. The later golden roof is still decades away.'),
   site('aqsa','Al-Aqsa prayer hall',fixed(...hall),34,151,-2.59,aqsa,
