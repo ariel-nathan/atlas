@@ -10,7 +10,8 @@ import { damascus, eastern, jaffa, sahira, southOpening, westCourt, zion } from 
 import { ascent, james, kidron, mary, nabiDaud, salahiyya } from './eighteenth/town.ts'
 import { budayri, khalidi, shurbaji } from './eighteenth/sabil.ts'
 import { hurva, imaret, mawlawi, ramban, saviour, sephardi } from './eighteenth/precincts.ts'
-import { cross, elias, orchard, samwil } from './eighteenth/hills.ts'
+import { cross } from './eighteenth/cross.ts'
+import { elias, orchard, samwil } from './eighteenth/hills.ts'
 
 const eighteenth: Period = {
   id: 'eighteenth', issue: 'ATLAS-0030', year: 1800, style: 'ottoman',
@@ -133,9 +134,9 @@ const eighteenth: Period = {
     place('samwil','Nabi Samwil',ll(35.18021,31.83281),25,58,1.23,
       'The minaret above the hilltop sanctuary dates to 1730. An entrance on the east leads towards the main hall. The upper profile predates later repairs and is approximate.',
       samwil,.13),
-    place('cross','Monastery of the Cross',ll(35.20818,31.77204),31,77,.56,
-      'In the western valley, a small transept dome rises over a church with three apses. The court wings are conjectural. The theological school belongs to 1857.',
-      cross,.081),
+    place('cross','Monastery of the Cross',ll(35.2082523,31.7720294),42,92,.96,
+      'The central church bears traces of repairs in 1643–44. Its dome rises above three smaller caps. The court wings are estimates. The school and bell tower came in the nineteenth century.',
+      cross),
     place('elias','Mar Elias monastery',ll(35.21112,31.73472),27,66,-1.12,
       'A compact group of rooms and courtyards overlooks the Bethlehem road. The church is on the ground floor. The upper storeys are a proposal.',
       elias,-.08)

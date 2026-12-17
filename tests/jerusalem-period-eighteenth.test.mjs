@@ -381,3 +381,48 @@ test('street surfaces clear raised masonry, including the three new fountains', 
     }
   }
 })
+
+test('the Cross monastery has an eastward church between the survey controls', () => {
+  // Both survey footprints postdate the school. Neither fixes a dome center.
+  const western = site('cross')
+  const [east,south] = center(western)
+  const sheet1865 = ll(35.2035550219+432*.0441230802/4096,31.7918788054-2150*.0275032463/2989)
+  const sheet1945 = ll(35.1880145202+1188*.0696995156/4096,31.8068612726-2395*.0595322963/4096)
+  assert.ok(distance([east,south],sheet1865) < 10)
+  assert.ok(distance([east,south],sheet1945) < 7)
+  const {vertices:v} = build(western), top = [], apse = [], side = []
+  let west = Infinity
+  for (let i = 0; i < v.length; i += stride) {
+    const [x,y,z] = [v[i],v[i+1],v[i+2]]
+    if (y > 20) top.push([x,z])
+    if (Math.abs(z+4.85)<.05 && x>15 && x<16 && Math.abs(y-9.07)<.01) apse.push(x)
+    if (Math.abs(y-9.92)<.01 && Math.abs(x)<13) {
+      west = Math.min(west,x)
+      side.push(z)
+    }
+  }
+  const mid = axis => (Math.min(...top.map(p=>p[axis]))+Math.max(...top.map(p=>p[axis])))/2
+  // Here ll() is the test's linear tangent approximation. The renderer
+  // projects the landmark into a slightly different northing at this range.
+  assert.ok(distance([east+mid(0),south+mid(1)],[-2152.43,546.15]) < .35)
+  assert.ok(Math.abs(Math.max(...apse)-west-27.5) < .17)
+  assert.ok(Math.abs(Math.max(...side)-Math.min(...side)-17.6) < .35)
+})
+
+test('the valley path meets the supported southeast threshold of the Cross monastery', () => {
+  const western = site('cross'), [east,south] = center(western)
+  const route = period.routes.find(q => q.name === 'The Valley of the Cross')
+  const ridge = period.routes.find(q => q.name === 'Way to ʿAyn Karim')
+  assert.ok(ridge.points.some(p => distance(p,route.points[0]) < .01))
+  const end = route.points.at(-1)
+  assert.ok(distance(end,[east+26.43,south+12.5]) < .1)
+  assert.ok(route.points.at(-2)[0] > end[0] && route.width < 3.08)
+  // The coarse grid sample east of the entrance must be supported too.
+  assert.ok(distance([east,south],[-2120,570]) < western.clear)
+  const {vertices:v} = build(western)
+  let meets = false
+  for (let i=0;i<v.length;i+=stride) {
+    if (v[i]>26 && Math.abs(v[i+2]-12.5)<2 && v[i+1]>.04 && v[i+1]<.1) meets = true
+  }
+  assert.ok(meets)
+})
