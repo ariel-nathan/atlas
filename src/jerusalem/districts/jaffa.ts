@@ -2,7 +2,7 @@ import type {MeshBuilder, V3} from '../../mesh.ts'
 import type {District} from '../types.ts'
 
 // © OpenStreetMap contributors, ODbL 1.0. Controls and version links in
-// docs/research/jerusalem-jaffa.md. Local +Z runs southeast at both sites.
+// docs/research/jerusalem-jaffa.md. Local +Z runs southeast at the gate and avenue.
 const bearing = .8173, halfTurn = Math.PI, right = Math.PI / 2
 const course = 14, setts = 7, warmLight = 8
 const shell = 0xc5b294, trim = 0xdcc8a6, joint = 0x9e8e78, shade = 0x816f5b
@@ -679,17 +679,771 @@ function mamilla(m:MeshBuilder) {
   m.material=material
 }
 
+// Local fronts face +Z. The tower faces east, the hotel street side west,
+// and the Notre Dame wings enclose a northeast-facing court.
+const ymcaBearing=1.662, hotelBearing=-1.558, notreDameBearing=2.164
+const panes=[0x354446,0x465456,0x576865,0x3b4a4d,0x626b63,0x414e4e]
+const amber=0xb89a65
+
+function block(m:MeshBuilder,x:number,z:number,w:number,d:number,h:number,colour:number) {
+  m.material=course
+  m.box(x,(h-.3)/2,z,w,h+.3,d,colour)
+  m.material=0
+}
+
+function roof(m:MeshBuilder,x:number,z:number,w:number,d:number,y:number,colour=trim) {
+  m.box(x,y-.18,z,w+.28,.31,d+.28,colour)
+  flag(m,x,y,z,w-.55,d-.55,0x9b8e78)
+}
+
+// Thin cut-stone surrounds and recessed lights. A row at roof height uses
+// the same radius throughout. The sills and mullions break up the reflections.
+function lightBay(m:MeshBuilder,x:number,y:number,w:number,h:number,index:number,
+  round=false,border=trim,split=false) {
+  const r=round?w/2:0, reveal=.11
+  const p={width:w,spring:y+h-r,rise:r}
+  const colour=index%19===1?amber:panes[index%panes.length]
+  rectangle(m,x,y-reveal,.024,w+reveal*2,h-r+reveal+(round?0:reveal),border)
+  rectangle(m,x,y,.051,w,h-r,0x302e28)
+  if(round) {
+    m.push(x,0,0)
+    for(let i=0;i<6;i++) {
+      const a=arc(p,i/3-1,0,.051), b=arc(p,(i+1)/3-1,0,.051)
+      m.tri([0,p.spring,.051],b,a,0x302e28)
+    }
+    moulding(m,p,0,reveal,.051,.025,[border],6)
+    m.pop()
+  }
+  if(colour===amber) m.material=warmLight
+  rectangle(m,x+.024,y+.025,.058,w-.124,h-r-.11,colour)
+  m.material=0
+  rectangle(m,x,y-.055,.088,w+.25,.067,0xc8b18e)
+  if(split) {
+    rectangle(m,x,y,.072,.055,h-r,0x967d58)
+    rectangle(m,x,y+(h-r)*.68,.071,w,.055,0x967d58)
+  }
+}
+
+function row(m:MeshBuilder,count:number,step:number,y:number,w:number,h:number,round=false,
+  border=trim,split=false) {
+  for(let i=0;i<count;i++) {
+    lightBay(m,(i-(count-1)/2)*step,y,w,h,(i*7+Math.round(y*43))%101,round,border,split)
+  }
+}
+
+// Freestanding arcade with faceted capitals and continuous stone spandrels.
+// Each bay leaves air between the arcade and the inset wall behind it.
+function cloister(m:MeshBuilder,n:number,pitch:number,spring:number,colour:number,depth=.61) {
+  const p={width:pitch,spring,rise:pitch/2}
+  const top=spring+pitch/2+.43
+  for(let i=0;i<=n;i++) {
+    const x=(i-n/2)*pitch
+    m.box(x,.2,0,.64,.4,.67,joint)
+    m.cylinder(x,spring/2,0,.211,.244,spring-.52,8,trim)
+    m.cylinder(x,spring-.21,0,.407,.215,.32,8,colour)
+    m.box(x,spring-.045,0,.84,.15,.77,chalk)
+    if(i===n) break
+    m.push(x+pitch/2,0,depth/2)
+    for(let j=0;j<8;j++) {
+      const a=arc(p,j/4-1,0,0), b=arc(p,(j+1)/4-1,0,0)
+      const c:V3=[b[0],b[1],-depth], d:V3=[a[0],a[1],-depth]
+      m.quad(a,d,c,b,shade)
+      m.quad(a,b,[b[0],top,0],[a[0],top,0],colour)
+      m.quad(c,d,[a[0],top,-depth],[b[0],top,-depth],joint)
+    }
+    moulding(m,p,0,.166,.012,.049,[trim,chalk,trim],8)
+    m.pop()
+  }
+  m.box(0,top,0,n*pitch+.64,.21,depth+.33,trim)
+  m.box(0,top-.1,-1.42,n*pitch,.18,2.6,joint)
+}
+
+// A shallow cap with decreasing course widths. The last course terminates
+// in a fan, so there is no duplicate ring at the apex.
+function cap(m:MeshBuilder,y:number,r:number,h:number,n:number,c:number) {
+  const point=(i:number,j:number):V3=>{
+    const t=i*2*halfTurn/n, a=j*right/5
+    return [r*Math.sin(t)*Math.cos(a),y+h*Math.sin(a),r*Math.cos(t)*Math.cos(a)]
+  }
+  for(let i=0;i<n;i++) {
+    for(let j=0;j<4;j++) {
+      m.quad(point(i,j),point(i+1,j),point(i+1,j+1),point(i,j+1),c)
+    }
+    m.tri(point(i,4),point(i+1,4),[0,y+h,0],c)
+  }
+}
+
+function cypress(m:MeshBuilder,x:number,z:number,h:number,seed:number) {
+  const rng=random(seed)
+  m.cylinder(x,1,z,.17,.24,2,7,0x715940)
+  const greens=[0x354336,0x3d503b,0x405440,0x4d6042,0x49583b]
+  for(let i=0;i<5;i++) {
+    const theta=i*2.37
+    const y=h*(.38+.07*i)
+    m.sphere(x+.43*Math.cos(theta),y,z+.43*Math.sin(theta),
+      .83+rng()*.27,y-1-.088*i*h,.84+rng()*.24,greens[i],6)
+  }
+  m.cylinder(x,h*.845,z,.04,.63,h*.31,7,greens[2])
+}
+
+function domeHall(m:MeshBuilder,x:number,z:number,w:number,d:number,side:number) {
+  m.push(x,0,z)
+  block(m,0,0,w,d,10.3,0xc4ac88)
+  roof(m,0,0,w,d,10.42)
+  for(const s of [-1,1]) {
+    m.push(0,0,s*d/2,s===1?0:halfTurn)
+    row(m,5,2.7,5.98,1.23,2.61,true,0xd2bc99)
+    row(m,3,3.33,.38,1.83,3.87,true)
+    m.box(0,4.93,.06,w,.25,.29,trim)
+    m.pop()
+    m.push(s*w/2,0,0,s*right)
+    row(m,8,d/9,6.05,1.24,2.7,true)
+    row(m,8,d/9,.65,1.18,2.28)
+    m.pop()
+  }
+  // Twelve arched lights around the drum, looking out between the ribs.
+  m.push(0,0,side<0?-.85:1.1)
+  m.cylinder(0,11.2,0,7.3,7.3,1.8,24,0xc4ad8d)
+  for(let i=0;i<12;i++) {
+    m.push(0,0,0,(i+.25)*halfTurn/6)
+    m.push(0,0,7.256)
+    lightBay(m,0,10.57,1.1,1.41,i,true)
+    m.pop()
+    m.pop()
+  }
+  m.cylinder(0,12.14,0,7.38,7.45,.26,24,trim)
+  cap(m,12.27,7.31,3.92,24,0xd7c5a8)
+  m.pop()
+  m.pop()
+}
+
+function towerRelief(m:MeshBuilder) {
+  // Three pairs of carved wings after Isaiah's Vision. The ridge of each
+  // feather stands proud of the ashlar to catch light from either side.
+  for(const s of [-1,1]) {
+    for(let wing=0;wing<3;wing++) {
+      const x=[1.02,1.43,.78][wing], y=[3,.76,-3][wing]
+      const start=.64-.55*wing
+      for(let j=0;j<4;j++) {
+        const u=(j-1.5)*.126
+        const a:V3=[s*.04,start+u,.056]
+        const b:V3=[s*(x-j*.148),y+u*(wing===2?1:-1),.05]
+        const c:V3=[s*(x*.63-j*.083),(start+y)*.5+u+.13,.33]
+        const d:V3=[c[0],c[1]-.23,.071]
+        const e:V3=[c[0],c[1]+.23,.071]
+        if(s===1) {
+          m.tri(a,d,c,shade)
+          m.tri(d,b,c,joint)
+          m.tri(a,c,e,trim)
+          m.tri(c,b,e,chalk)
+        } else {
+          m.tri(a,c,d,shade)
+          m.tri(d,c,b,joint)
+          m.tri(a,e,c,trim)
+          m.tri(c,e,b,chalk)
+        }
+      }
+    }
+  }
+  m.sphere(0,.27,.26,.21,.51,.15,trim,8)
+}
+
+function carillon(m:MeshBuilder) {
+  const buff=0xc9b08a
+  block(m,0,0,13.17,12.62,6.34,buff)
+  roof(m,0,0,13.17,12.62,6.43)
+  block(m,0,.84,8.35,10.81,37.18,0xc7ac85)
+  // Small corner piers run up past the lower group of bell openings.
+  for(const x of [-3.84,3.84]) {
+    for(const z of [-4.21,5.89]) {
+      m.material=course
+      m.box(x,22.45,z,.97,32.55,.98,buff)
+      m.material=0
+      m.box(x,38.67,z,1.07,.15,1.08,trim)
+      m.sphere(x,38.74,z,.48,.53,.48,0xd4ba92,8)
+    }
+  }
+  for(let face=0;face<4;face++) {
+    const odd=face%2===1
+    m.push(0,0,.84,face*right)
+    m.push(0,0,odd?4.175:5.405)
+    row(m,3,1.057,7.35,.63,1.86,true)
+    row(m,1,1,10.27,.74,1.73,true)
+    row(m,2,1.17,13.64,.87,2.51,true)
+    row(m,3,1.105,30.13,.86,2.85,true)
+    m.box(0,30.06,.04,3.85,.16,.29,trim)
+    for(const x of [-1.13,0,1.13]) {
+      m.box(x,29.74,.22,.26,.57,.37,joint,0,-.31)
+    }
+    if(!face) {
+      m.push(0,22.96,.018)
+      towerRelief(m)
+      m.pop()
+    } else {
+      row(m,2,1.29,20.65,.69,2.11,true)
+      row(m,1,1,25.11,.63,1.82)
+    }
+    row(m,1,1,34.86,.51,1.02,true)
+    m.pop()
+    m.pop()
+  }
+  // The carillon crown steps back from the four corner piers.
+  m.push(0,0,.84)
+  m.material=course
+  m.cylinder(0,39.85,0,3.73,3.73,5.41,16,buff,halfTurn/16)
+  m.material=0
+  for(let i=0;i<8;i++) {
+    m.push(0,0,0,i*halfTurn/4)
+    m.push(0,0,3.697)
+    lightBay(m,0,38.1,1.411,3.48,i,true,trim,true)
+    m.cylinder(-.76,39.48,.05,.092,.124,2.92,7,chalk)
+    m.cylinder(.76,39.48,.05,.092,.124,2.92,7,chalk)
+    m.pop()
+    m.pop()
+  }
+  m.cylinder(0,42.47,0,3.93,3.71,.3,24,trim)
+  cap(m,42.62,3.68,3.71,24,0xd2ba94)
+  m.pop()
+  // The portal projects to the outer edge of the lower plinth.
+  m.push(0,1.1,6.32)
+  const outer={width:3.37,spring:2.78,rise:1.94}
+  rectangle(m,0,0,.03,3.37,2.79,0x443326)
+  for(let i=0;i<16;i++) {
+    m.tri([0,2.78,.03],arc(outer,(i+1)/8-1,0,.03),arc(outer,i/8-1,0,.03),0x443326)
+  }
+  stoneRing(m,outer,.34,.61)
+  moulding(m,outer,.31,.48,.66,.55,[trim,chalk,trim])
+  m.push(0,2.71,.082)
+  for(let i=-3;i<=3;i++) {
+    const theta=i*.373
+    m.beam([0,0,0],[1.55*Math.sin(theta),1.81*Math.cos(theta),0],.041,brass)
+  }
+  m.pop()
+  for(const s of [-1,1]) {
+    m.cylinder(s*1.86,1.43,.61,.146,.174,2.71,10,0x965c45)
+    m.cylinder(s*1.86,2.68,.61,.257,.149,.26,10,trim)
+    lightBay(m,s*.698,.05,1.3,2.56,3,false,0x73452f,true)
+    medallion(m,s*2.76,3.82,.082,.34)
+    const a=s>0?3.39:-6.53
+    stonework(m,a,a+3.14,-1,5.01,14+s)
+  }
+  m.pop()
+  for(let i=0;i<7;i++) {
+    const h=(7-i)*.159
+    m.box(0,h/2,6.51+i*.44,7.3,h,.48,i%2?trim:shell)
+  }
+}
+
+function ymca(m:MeshBuilder) {
+  const material=m.material
+  m.push(0,0,0,ymcaBearing)
+  m.material=setts
+  m.box(1.6,-.11,14.61,69,.32,32,0xbfae93)
+  m.material=0
+  block(m,0,-8.44,39,15.7,16.94,0xc5ab87)
+  roof(m,0,-8.44,39,15.7,17.1)
+  m.push(0,0,-16.29,halfTurn)
+  for(let i=0;i<4;i++) row(m,12,3,1.04+i*4,1.22,2.38)
+  m.pop()
+  for(const s of [-1,1]) {
+    const length=s<0?28.75:14.25
+    const x=s*(17.45+length/2),z=-14.75
+    block(m,x,z,length,27.92,18.09,s<0?0xc2a983:0xcbb38e)
+    roof(m,x,z,length,27.92,18.2)
+    for(const side of [-1,1]) {
+      m.push(x+side*length/2,0,z,side*right)
+      for(let i=0;i<4;i++) row(m,8,3.17,1.24+4.29*i,1.18,2.4)
+      m.pop()
+    }
+    m.push(x,0,z-13.96,halfTurn)
+    for(let i=0;i<4;i++) row(m,s<0?8:4,3.25,1.31+i*4.22,1.27,2.31)
+    m.pop()
+    m.push(s*11.88,0,-.59)
+    for(const y of [1.32,5.86,9.4]) row(m,4,2.58,y,1.08,2.11,false,trim,true)
+    row(m,7,1.503,13.46,1.08,2.55,true)
+    m.box(0,13.24,.05,11.35,.24,.37,trim)
+    m.pop()
+    m.push(s*24.42,0,-.79)
+    for(const y of [1.08,5.91,9.53,13.92]) row(m,4,2.89,y,1.29,2.37,y>12,trim,true)
+    m.pop()
+    if(s<0) {
+      m.push(-38.21,0,-.79)
+      for(const y of [10.98,14.32]) row(m,4,3.43,y,1.15,2.33,y>12)
+      m.pop()
+    }
+    const edge=s<0?-27:33
+    const n=s<0?8:10
+    m.push((s*6.4+edge)/2,.01,2.06)
+    cloister(m,n,(Math.abs(edge)-6.4)/n,2.94,0xbb9e77)
+    m.pop()
+    m.push(edge,.01,13.4,-s*right)
+    cloister(m,9,2.52,2.94,0xbb9e77)
+    m.pop()
+    for(let i=0;i<6;i++) {
+      const z=10.91+i*3.52
+      m.box(s*11.58,.145,z,15.52,.22,3.52,i%2?0x787d45:0x757c45)
+      cypress(m,s*5.31,z,10.23+i*.73+(i%3)*1.24,i+54+15*s)
+      m.sphere(s*18.05,.61,z,1.16,.88,1.77,i%2?0x58673e:0x4a603b,6)
+    }
+    m.box(s*3.79,.187,19.72,.26,.27,21.17,trim)
+    m.box(s*19.40,.187,19.72,.26,.27,21.17,trim)
+  }
+  domeHall(m,-38.11,13.76,17.24,28.79,-1)
+  domeHall(m,43.56,9.57,16.2,30.68,1)
+  block(m,33.53,-3.26,4.43,5.01,9.94,0xbfaa88)
+  roof(m,33.53,-3.26,4.43,5.01,10.02)
+  carillon(m)
+  m.pop()
+  m.material=material
+}
+
+const rose=0xcf9e78, pinkStone=0xd5a981, sandstone=0xe0b88d, oxblood=0x823433
+
+// Each shade is a quarter ellipsoid with alternating panels, a narrow
+// valance, and a scalloped lower edge.
+function fanAwning(m:MeshBuilder,x:number,y:number,w:number) {
+  const point=(i:number,j:number):V3=>{
+    const angle=i*halfTurn/10, t=j*right/4
+    return [x-w*.5*Math.cos(angle)*Math.cos(t),y+w*.43*Math.sin(t),
+      .18+w*.31*Math.sin(angle)*Math.cos(t)]
+  }
+  for(let i=0;i<10;i++) {
+    const c=i%2?0xa44740:0x923b35
+    for(let j=0;j<3;j++) {
+      m.quad(point(i,j),point(i+1,j),point(i+1,j+1),point(i,j+1),c)
+    }
+    m.tri(point(i,3),point(i+1,3),[x,y+w*.43,.18],c)
+    const a=point(i,0), b=point(i+1,0)
+    const l:V3=[a[0],y-.19,a[2]], r:V3=[b[0],y-.19,b[2]]
+    m.quad(l,r,b,a,oxblood)
+    m.tri(l,[(a[0]+b[0])/2,y-.298,(a[2]+b[2])/2],r,0xad4a40)
+  }
+}
+
+function galleryRail(m:MeshBuilder,x:number,y:number,z:number,width:number) {
+  m.box(x,y,z,width,.22,1.32,sandstone)
+  m.box(x,y+.85,z+.586,width,.089,.084,iron)
+  const n=Math.ceil(width/.37)
+  for(let i=0;i<=n;i++) {
+    const xx=x-width/2+i*width/n
+    rectangle(m,xx,y+.1,z+.601,.051,.74,iron)
+  }
+  for(const s of [-1,1]) m.box(x+s*width/2,y+.85,z,.079,.09,1.21,iron)
+}
+
+function elevation(m:MeshBuilder,count:number,garden:boolean) {
+  const step=count===13?4.31:4.18
+  const floors=[10.19,13.92,17.64,21.32,24.91,28.47,32.21]
+  for(let j=0;j<floors.length;j++) {
+    const y=floors[j], curved=j===6 || j===3
+    row(m,count,step,y,1.24,j===4?1.76:2.27,curved,sandstone,true)
+    if(!garden || j>=4) continue
+    for(const s of [-1,1]) {
+      const x=s*8.62
+      if(j<3) galleryRail(m,x,y-.13,.65,2.86)
+    }
+    if(j<3) {
+      m.box(0,y+2.17,.53,3.64,.13,1.21,oxblood,0,.18)
+      rectangle(m,0,y+1.88,1.126,3.68,.22,0x943f39)
+      galleryRail(m,0,y-.13,.65,3.62)
+    }
+  }
+}
+
+function cornices(m:MeshBuilder,x:number,z:number,w:number,d:number,top:number) {
+  for(const h of [23.92,27.35]) {
+    m.box(x,h-.22,z,w+.72,.25,d+.74,0xb27f59)
+    m.box(x,h,z,w+1.08,.22,d+1.13,sandstone)
+    m.box(x,h+.18,z,w+1.23,.13,d+1.26,0xe7c29a)
+  }
+  m.box(x,top-.58,z,w+.26,.26,d+.26,0xba8c63)
+  m.box(x,top-.36,z,w+.71,.22,d+.71,sandstone)
+  roof(m,x,z,w,d,top,sandstone)
+}
+
+function pavilion(m:MeshBuilder,x:number,z:number,w:number) {
+  m.push(x,0,z)
+  block(m,0,0,w,30.36,36.02,pinkStone)
+  cornices(m,0,0,w,30.36,36.17)
+  for(const s of [-1,1]) {
+    m.push(s*w/2,0,0,s*right)
+    row(m,7,4.02,.68,1.63,3.38,true,sandstone,true)
+    row(m,7,4.02,5.21,1.8,3.5,true,sandstone,true)
+    elevation(m,7,false)
+    m.pop()
+    m.push(0,0,s*15.18,s===1?0:halfTurn)
+    elevation(m,3,false)
+    row(m,3,4.18,1.25,2.03,3.05,true,sandstone,true)
+    row(m,3,4.18,5.63,1.7,2.98,true,sandstone,true)
+    // A splayed three-sided bay rises from the garden wall below the
+    // lower cornice. The shallow return faces are glazed in their own plane.
+    if(s<0) {
+      m.material=course
+      m.box(0,12.49,.77,2.53,16.34,1.57,rose)
+      m.material=0
+      m.push(0,0,1.555)
+      for(const y of [5.65,10.22,13.92,17.63]) lightBay(m,0,y,1.05,2.24,7,false,sandstone,true)
+      m.pop()
+      for(const edge of [-1,1]) {
+        m.push(edge*2.01,0,.78,edge*.814)
+        m.quad([-1.14,4.32,0],[1.14,4.32,0],[1.14,20.65,0],[-1.14,20.65,0],pinkStone)
+        for(const y of [5.65,10.22,13.92,17.63]) lightBay(m,0,y,.95,2.24,7,false,sandstone,true)
+        m.pop()
+        galleryRail(m,edge*4.17,13.83,.65,2.94)
+        galleryRail(m,edge*4.17,17.54,.65,2.94)
+      }
+      m.box(0,20.77,.83,4.64,.33,1.92,sandstone)
+      m.box(0,4.38,.74,4.19,.26,1.81,sandstone)
+    }
+    for(const xx of [-w/2+.55,0,w/2-.55]) {
+      m.box(xx,36.32,-.52,.45,.77,.48,sandstone)
+      m.box(xx,36.75,-.52,.62,.16,.61,trim)
+    }
+    m.pop()
+  }
+  m.pop()
+}
+
+function datePalm(m:MeshBuilder,x:number,z:number,h:number,angle:number,segments=6) {
+  m.cylinder(x,h/2,z,.24,.46,h,9,0x7b5c3e)
+  for(let i=0;i<14;i++) {
+    m.push(x,h,z,angle+i*2.4)
+    const reach=2.34+(i%3)*.58, drop=(i%5)*.66
+    for(let j=0;j<segments;j++) {
+      const a=j/segments,b=(j+1)/segments
+      const y=(t:number)=>t*(4-drop)-4.37*t*t
+      const w=(t:number)=>.079+.38*Math.sin(t*halfTurn)
+      const p:V3=[0,y(a),a*reach],q:V3=[0,y(b),b*reach]
+      const l:V3=[-w(a),y(a)-.19,a*reach],r:V3=[w(a),y(a)-.19,a*reach]
+      const s:V3=[-w(b),y(b)-.19,b*reach],t:V3=[w(b),y(b)-.19,b*reach]
+      m.quad(p,q,t,r,i%2?0x56613b:0x4a5d36)
+      m.quad(l,s,q,p,i%2?0x435233:0x414b30)
+      m.quad(q,s,l,p,0x435537)
+      m.quad(r,t,q,p,0x354229)
+    }
+    m.pop()
+  }
+}
+
+function hotelGarden(m:MeshBuilder) {
+  m.material=setts
+  m.box(0,-.12,11.26,60.62,.34,22.42,0xcdb996)
+  m.material=0
+  // The shallow garden terrace is set out in eleven bays.
+  block(m,0,2.88,59.97,5.86,8.09,rose)
+  m.push(0,0,5.81)
+  for(let i=-5;i<=5;i++) {
+    const x=i*5.25
+    lightBay(m,x,.63,3.8,2.03,i+5,false,sandstone,true)
+    lightBay(m,x,3.12,4.16,4.17,i+8,true,sandstone,true)
+    fanAwning(m,x,5.74,4.27)
+  }
+  m.box(0,2.89,.17,60,.24,.52,sandstone)
+  m.box(0,8.12,.12,60,.25,.64,sandstone)
+  m.pop()
+  m.box(0,8.13,2.89,60,.21,5.77,0xbb9f80)
+  for(let i=-12;i<=12;i++) m.box(i*2.45,8.54,5.75,.21,.93,.26,trim)
+  m.box(0,9.01,5.75,59.6,.15,.31,sandstone)
+  // Low, faceted pavilion and the planting immediately along the façade.
+  m.cylinder(0,1.055,9.48,6.81,6.81,2.04,14,0xb79070,halfTurn/14)
+  m.cylinder(0,2.95,9.48,6.74,6.74,1.81,14,glass,halfTurn/14)
+  m.cylinder(0,3.96,9.48,6.94,7.3,.3,14,trim,halfTurn/14)
+  m.cylinder(0,4.39,9.48,4.25,6.93,.59,14,0xcab593,halfTurn/14)
+  for(let i=-4;i<=4;i++) {
+    m.push(0,0,9.48,i*halfTurn/7)
+    m.box(0,2.97,6.68,.19,1.8,.31,sandstone)
+    m.pop()
+  }
+  for(const s of [-1,1]) {
+    m.box(s*19.16,.16,15.72,20.1,.32,9.21,0x707a43)
+    for(let i=0;i<7;i++) {
+      const x=s*(10.21+i*2.98)
+      m.sphere(x,1.04+(i%2)*.54,11.78,1.81,1.14+(i%2)*.54,1.21,i%2?0x506637:0x636f39,6)
+      m.sphere(x,.42,20.04,1.76,.47,.68,0x556333,6)
+    }
+    datePalm(m,s*22.64,14.31,16.37+s*2.36,s*.74)
+    datePalm(m,s*12.31,13.79,13.4-s*2.41,s*.43)
+  }
+}
+
+function kingDavid(m:MeshBuilder) {
+  const material=m.material
+  m.push(0,0,0,hotelBearing)
+  block(m,1,0,60.2,21.8,34.98,rose)
+  cornices(m,1,0,60.2,21.8,35.18)
+  for(const s of [-1,1]) {
+    m.push(1,0,s*10.9,s>0?0:halfTurn)
+    elevation(m,13,s<0)
+    if(s<0) hotelGarden(m)
+    else {
+      row(m,13,4.31,.71,2.02,3.51,true,sandstone,true)
+      row(m,13,4.31,5.5,1.97,3.16,true,sandstone,true)
+      m.box(0,4.94,.23,60,.24,.59,sandstone)
+      m.box(0,9.31,.18,60,.29,.48,sandstone)
+      m.box(0,4.49,2.84,15.17,.38,5.66,0xb78c60)
+      m.box(0,4.72,2.86,15.6,.14,5.84,trim)
+      for(const x of [-6.94,-5.87,5.87,6.94]) {
+        m.cylinder(x,2.2,5.11,.22,.27,4.57,10,pinkStone)
+        m.cylinder(x,4.12,5.11,.42,.23,.36,10,trim)
+      }
+    }
+    for(let i=-18;i<=18;i++) m.box(i*1.6,27.02,.29,.26,.42,.51,sandstone)
+    m.pop()
+  }
+  pavilion(m,-36.93,-1.12,15.74)
+  pavilion(m,38.06,1.01,14.11)
+  m.pop()
+  m.material=material
+}
+
+// The chapel projects slightly into the space between the two open galleries.
+const ivory=0xd7c8af, greyStone=0xb8a78d
+
+function roundTower(m:MeshBuilder,x:number,z:number) {
+  m.push(x,0,z)
+  m.material=course
+  m.cylinder(0,8.13,0,1.953,1.953,16.86,16,ivory,halfTurn/16)
+  m.material=0
+  m.cylinder(0,.53,0,2.12,2.24,1.18,16,greyStone)
+  m.cylinder(0,15.98,0,2.12,1.98,.36,16,trim)
+  m.cylinder(0,16.36,0,2.13,2.13,.41,16,chalk)
+  for(let i=-2;i<=2;i++) {
+    m.push(0,0,0,i*halfTurn/4)
+    m.push(0,0,1.927)
+    for(const y of [2.56,6.39,10.21,14.04]) lightBay(m,0,y,.37,.99,i+2,true,chalk)
+    m.pop()
+    m.pop()
+  }
+  // Alternating openings in the lantern are transparent across the drum.
+  for(let i=0;i<8;i++) {
+    m.push(0,0,0,(i+.5)*halfTurn/4)
+    m.cylinder(0,19.01,1.724,.202,.235,5.14,8,ivory)
+    m.box(0,16.93,1.724,.61,.75,.56,trim)
+    m.cylinder(0,20.96,1.724,.394,.221,.41,8,chalk)
+    m.pop()
+    m.push(0,0,0,i*halfTurn/4)
+    m.push(0,0,1.814)
+    const p={width:1.16,spring:21.06,rise:.65}
+    moulding(m,p,0,.224,.04,.09,[trim,ivory,chalk],8)
+    for(let j=0;j<8;j++) {
+      const a=arc(p,j/4-1,0,0), b=arc(p,(j+1)/4-1,0,0)
+      m.quad(a,[a[0],a[1],-.37],[b[0],b[1],-.37],b,joint)
+      m.quad(a,b,[b[0],21.98,0],[a[0],21.98,0],ivory)
+    }
+    m.pop()
+    m.pop()
+  }
+  m.cylinder(0,21.92,0,1.96,1.95,.72,16,ivory)
+  m.cylinder(0,22.36,0,2.29,1.89,.34,16,trim)
+  m.cylinder(0,22.65,0,2.28,2.28,.31,16,chalk)
+  m.cylinder(0,23.08,0,2.17,2.17,.59,16,ivory)
+  for(let i=0;i<12;i++) {
+    m.push(0,0,0,i*halfTurn/6)
+    m.box(0,22.13,1.95,.28,.52,.51,joint,0,.34)
+    m.box(0,23.56,1.954,.64,.44,.46,trim)
+    m.pop()
+  }
+  m.pop()
+}
+
+// The roof sculpture is a single pale stone group. Its height above the
+// pedestal is six metres. Faceted pleats flare out towards the hem.
+function roofSculpture(m:MeshBuilder) {
+  const marble=0xe5decc
+  m.cylinder(0,.25,0,.91,1.01,.5,16,ivory)
+  m.cylinder(0,2.12,0,.54,.88,3.35,16,marble)
+  for(let i=0;i<12;i++) {
+    m.push(0,0,0,i*halfTurn/6)
+    m.tri([-.19,.49,.877],[0,.44,1.011],[0,3.68,.543],ivory)
+    m.tri([0,.44,1.011],[.19,.49,.877],[0,3.68,.543],marble)
+    m.pop()
+  }
+  m.sphere(0,3.92,-.08,.73,.87,.53,marble,10)
+  m.sphere(-.07,4.84,.039,.441,.616,.427,marble,10)
+  m.cylinder(-.07,5.46,.04,.483,.404,.41,12,greyStone)
+  m.cylinder(-.07,5.704,.04,.492,.479,.102,12,ivory)
+  for(let i=0;i<8;i++) {
+    const angle=i*halfTurn/4
+    m.cylinder(.39*Math.sin(angle)-.07,5.876,.04+.39*Math.cos(angle),.031,.132,.248,6,trim)
+  }
+  m.cylinder(.38,3.59,.55,.28,.44,1.22,10,ivory)
+  m.sphere(.43,4.32,.69,.293,.327,.304,marble,8)
+  for(const s of [-1,1]) {
+    m.beam([s*.52,4.13,.03],[s*.65,3.38,.39],.28,marble)
+    m.beam([s*.65,3.38,.39],[.32,3.53,.78],.236,ivory)
+  }
+}
+
+function notreDameChapel(m:MeshBuilder) {
+  m.push(1.01,0,-5.44)
+  block(m,0,-8.83,13.49,17.66,16.8,ivory)
+  roof(m,0,-8.83,13.49,17.66,16.91,chalk)
+  block(m,-2,-21.3,18.49,8.37,15.7,greyStone)
+  roof(m,-2,-21.3,18.49,8.37,15.83)
+  m.push(-2,0,-25.485,halfTurn)
+  for(const y of [1.14,5,8.9,12.73]) row(m,5,3.22,y,1.22,2.29,y>12)
+  m.pop()
+  for(const s of [-1,1]) {
+    lightBay(m,s*4.024,.33,1.44,2.81,s+1,true,chalk,true)
+    medallion(m,s*4.05,14.1,.09,.693)
+    m.box(s*2.28,6.13,1.07,.71,12.4,2.21,trim)
+    m.box(s*2.28,2.68,2.38,.84,5.58,.88,greyStone)
+    m.cylinder(s*2.28,8.63,2.42,.32,.37,6.38,12,chalk)
+    m.cylinder(s*2.28,11.65,2.42,.63,.34,.58,12,trim)
+    m.box(s*2.28,5.63,2.45,1.06,.42,1.08,chalk)
+    m.box(s*2.28,.46,2.43,1.14,.89,1.14,trim)
+    m.box(s*2.76,16.91,.06,.81,2.22,.74,trim)
+    m.cylinder(s*2.76,18.21,.06,.045,.486,.77,8,chalk)
+  }
+  stonework(m,-1.93,1.93,.16,5.19,74,[ivory,0xd4c3a6,0xdccfb0,0xd6c6a8])
+  m.push(0,0,.091)
+  lightBay(m,0,.18,2.59,3.87,3,true,joint,true)
+  const opening={width:2.64,spring:2.71,rise:1.4}
+  stoneRing(m,opening,.36,.44)
+  m.pop()
+  m.push(0,0,.17)
+  lightBay(m,0,6.19,2.24,5.28,4,true,trim,true)
+  m.pop()
+  for(const h of [5.4,12.05]) {
+    m.box(0,h,1.32,5.59,.42,3.06,trim)
+    m.box(0,h+.25,1.35,5.99,.13,3.24,chalk)
+  }
+  // Projecting triangular pediment with stone rakes closing over the porch.
+  const ridge:V3=[0,14.64,2.89]
+  m.tri([-3.25,12.28,2.89],[3.25,12.28,2.89],ridge,ivory)
+  for(const s of [-1,1]) {
+    const foot:V3=[s*3.25,12.28,2.89]
+    m.beam(foot,ridge,.263,chalk,.43)
+    m.beam([s*3.25,12.28,1.43],[0,14.64,1.43],.24,trim,2.99)
+  }
+  medallion(m,0,13.03,2.96,.451)
+  m.box(0,15.64,.34,.149,2.11,.18,brass)
+  m.box(0,16,.34,1.07,.157,.18,brass)
+  m.box(0,17.19,-.7,4.51,.92,3.62,trim)
+  m.box(0,18.04,-.7,3.49,.84,2.88,chalk)
+  m.cylinder(0,18.96,-.7,1.14,1.49,1.02,12,ivory)
+  m.cylinder(0,19.58,-.7,1.28,1.31,.26,12,trim)
+  m.push(0,19.71,-.7)
+  roofSculpture(m)
+  m.pop()
+  m.pop()
+  roundTower(m,-5.72,-4.33)
+  roundTower(m,7.78,-4.96)
+}
+
+function chapelGallery(m:MeshBuilder,length:number,n:number) {
+  const pitch=(length-.72)/n
+  for(const y of [.86,4.65,8.81,12.74]) row(m,n,pitch,y,1.15,2.19,y>12.7,chalk,true)
+  m.push(0,0,2.51)
+  for(let i=0;i<=n;i++) {
+    const x=(i-n/2)*pitch
+    m.box(x,1.93,0,.52,4.24,.65,ivory)
+    m.box(x,.38,0,.73,.75,.84,trim)
+    m.box(x,3.73,0,.81,.31,.9,chalk)
+  }
+  m.box(0,3.92,-1.08,length,.31,2.96,greyStone)
+  m.box(0,4.1,.34,length,.15,.41,chalk)
+  m.box(0,4.32,.18,length,.52,.28,trim)
+  m.push(0,4.08,0)
+  cloister(m,n,pitch,1.89,ivory)
+  m.pop()
+  m.pop()
+  for(const y of [11.77,15.42]) {
+    m.box(0,y,.16,length,.27,.41,trim)
+    m.box(0,y+.17,.19,length,.11,.46,chalk)
+  }
+}
+
+function notreDameWing(m:MeshBuilder,s:number) {
+  const left=s<0
+  const x=left?-37.61:37.86,w=left?13.19:11.26
+  const outer=x+s*w/2, inner=x-s*w/2
+  const z0=left?-9.21:-10.84, z1=left?22.2:22.88
+  const back=-24.23, h=left?16.02:16.25
+  const edge=left?-5.21:7.42
+  const span=Math.abs(edge-inner)
+  // Return wing, back range, and two storeys of arcades around the court.
+  block(m,x,(back+z1)/2,w,z1-back,h,0xccbda5)
+  roof(m,x,(back+z1)/2,w,z1-back,h+.16,chalk)
+  block(m,(edge+inner)/2,(back+z0)/2,span,z0-back,h-.08,0xd1c1a6)
+  roof(m,(edge+inner)/2,(back+z0)/2,span,z0-back,h+.08,chalk)
+  m.push((edge+inner)/2,0,z0)
+  chapelGallery(m,span,7)
+  m.pop()
+  m.push(inner,0,(z0+z1)/2,-s*right)
+  chapelGallery(m,z1-z0,9)
+  m.pop()
+  m.push(outer,0,(z1+back)/2,s*right)
+  for(let i=0;i<4;i++) row(m,14,3.18,.96+3.77*i,1.27,2.21,i===3)
+  m.box(0,7.93,.04,z1-back,.28,.3,trim)
+  m.pop()
+  m.push((outer+edge)/2,0,back,halfTurn)
+  for(let i=0;i<4;i++) row(m,11,3.15,.87+3.81*i,1.19,2.24,i===3)
+  m.box(0,7.93,.04,Math.abs(outer-edge),.28,.3,trim)
+  m.pop()
+  m.push(x,0,z1)
+  for(const y of [.97,4.91,8.85,12.69]) row(m,3,3.13,y,1.5,2.37,y>12,chalk,true)
+  for(const y of [4.01,8.06,11.98,15.57]) m.box(0,y,.08,w,.23,.34,trim)
+  m.pop()
+  if(left) {
+    block(m,-39.12,24.54,8.55,5.02,11.87,ivory)
+    roof(m,-39.12,24.54,8.55,5.02,12)
+    m.push(-39.12,0,27.05)
+    for(const y of [.77,4.74,8.74]) row(m,2,3.55,y,1.44,2.44,true)
+    m.pop()
+  } else {
+    block(m,45.67,-19.49,5.3,8.86,13.05,greyStone)
+    roof(m,45.67,-19.49,5.3,8.86,13.17)
+  }
+  // A low balustrade distinguishes the late roof terrace from the façade.
+  m.push((edge+inner)/2,h+.04,z0-.37)
+  const nPosts=14
+  for(let i=0;i<=nPosts;i++) {
+    m.box((i/nPosts-.5)*span,.39,0,.18,.89,.18,chalk)
+  }
+  m.box(0,.84,0,span,.131,.24,trim)
+  m.pop()
+}
+
+function notreDame(m:MeshBuilder) {
+  const material=m.material
+  m.push(0,0,0,notreDameBearing)
+  m.material=setts
+  m.box(.48,-.11,6.63,63.54,.34,34.35,0xbaaa95)
+  m.material=0
+  for(const s of [-1,1]) {
+    notreDameWing(m,s)
+    for(const z of [4.18,19.78]) {
+      const x=s*19.16
+      m.cylinder(x,.29,z,3.97,4.13,.51,16,trim)
+      m.cylinder(x,.51,z,3.75,3.75,.151,16,0x666f40)
+      for(let i=0;i<9;i++) {
+        const t=i*2*halfTurn/9
+        m.sphere(x+2.91*Math.sin(t),.94,z+2.91*Math.cos(t),1.17,.79,1.03,
+          i%2?0x637448:0x525f37,6)
+      }
+      if(z>10) datePalm(m,x,z,7.36+.456*s,.95*s,4)
+    }
+    for(let i=0;i<4;i++) {
+      const z=.45+i*6.03
+      m.box(1+s*6.19,.074,z,.21,.021,6.04,ivory)
+      m.box(1+s*6.61,.074,z,.084,.021,6.04,greyStone)
+    }
+  }
+  notreDameChapel(m)
+  m.pop()
+  m.material=material
+}
+
 const district:District={
   id:'jaffa',
   issue:'ATLAS-0006',
   name:'Mamilla and Jaffa Gate',
-  summary:'Mamilla’s shopfronts give way to a paved plaza. The old pedestrian route bends inside Jaffa Gate, beside the wider opening made in 1898.',
+  summary:'The pedestrian street through Mamilla leads to the bent passage at Jaffa Gate. Farther west the YMCA tower faces the King David Hotel, and twin towers frame the chapel at Notre Dame.',
   activities:[
-    'Meeting a walking group under Jaffa Gate’s pointed arch',
-    'Arranging fruit on a cart beside the gate',
-    'Setting café tables along Mamilla Avenue',
-    'Stopping to look at an outdoor sculpture',
-    'Following the bend in the gate toward the market'
+    'A pointed recess frames the lower arch at Jaffa Gate.',
+    'A bridge spans the glazed shopfronts of Mamilla Avenue.',
+    'Two domed halls flank the YMCA’s cypress garden.'
   ],
   landmarks:[
     {
@@ -703,6 +1457,24 @@ const district:District={
       lon:35.2264789,lat:31.7769161,clear:62,range:31,yaw:.83,
       note:'Shops, cafés and changing sculpture displays line the pedestrian street. This section follows the mapped route. The individual shop bays and artworks are illustrative.',
       build:mamilla
+    },
+    {
+      id:'ymca-jerusalem', name:'Jerusalem International YMCA',
+      lon:35.2215523,lat:31.7742883,clear:59,range:117,yaw:1.022,
+      note:'The YMCA opened here in 1933. A six-winged relief rises above the garden between two domed halls. The model follows the YMCA’s published tower height of about 46 metres.',
+      build:ymca
+    },
+    {
+      id:'king-david-hotel', name:'King David Hotel',
+      lon:35.2225158,lat:31.7743582,clear:50,range:112,yaw:1.29,
+      note:'Two upper floors changed the hotel’s silhouette in the 1960s. The garden façade combines pink stone and a long arched terrace. The awnings and planting are illustrative.',
+      build:kingDavid
+    },
+    {
+      id:'notre-dame-centre', name:'Notre Dame of Jerusalem Center',
+      lon:35.2259506,lat:31.7800022,clear:55,range:101,yaw:2.101,
+      note:'The six-metre sculpture above the chapel dates to 1904. Round towers rise on either side of it. Their proportions and the garden beds are estimates from photographs.',
+      build:notreDame
     }
   ]
 }
