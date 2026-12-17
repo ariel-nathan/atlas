@@ -250,18 +250,19 @@ export function courts(m: MeshBuilder) {
 
 function portal(m: MeshBuilder, eastern: boolean) {
   const height = eastern ? 15.3 : 10.7
+  const depth = eastern ? 7.56 : 4.27, z = 2.13-depth/2
   for (const sign of [-1,1]) {
-    mass(m,sign*5.56,-1.8,0,5.45,height+1.8,4.25,sand)
+    mass(m,sign*5.37,-3.67,z,5.09,height+3.67,depth,sand)
     mass(m,sign*2.96,-.85,2.19,.45,6.1,.47,chalk)
     for (let j = 0; j < 9; j++) {
       mass(m,sign*3.37,j*.56,2.25,.49,.53,.51,j%2 ? red : chalk)
     }
-    if (eastern) for (let j = 0; j < 7; j++) {
-      panel(m,sign*6.12,.77+j*1.69,2.18,4.19,.44,j%3 ? red : grey)
+    if (eastern) for (let j = 1; j < 7; j++) {
+      panel(m,sign*5.89,.77+j*1.69,2.18,3.87,.44,j%3 ? red : grey)
     }
   }
-  arch(m,0,5.05,2.13,5.65,2.33,.83,4.27,grey,chalk,.23,height-.2,12)
-  mass(m,0,height-.3,0,16.94,.5,4.56,chalk)
+  arch(m,0,5.05,2.13,5.65,2.33,.83,depth,grey,chalk,.23,height-.2,12)
+  mass(m,0,height-.3,z,16.19,.5,depth+.26,chalk)
   if (eastern) {
     arch(m,0,7.22,2.52,10.21,5.82,.64,0,red,chalk,.26,0,16)
     for (const side of [-1,1]) {
@@ -283,31 +284,123 @@ function portal(m: MeshBuilder, eastern: boolean) {
   }
 }
 
-/** Project west from the upper portal along the 95 m covered street.
- * Wilson's end levels are about 2,420 and 2,399 ft. The illustrative
- * drop from the 739 m pad tracks the vault. Extend it to the fountain. */
-export function cottonFooting(east: number, south: number) {
-  const run = south*Math.sin(.158)-east*Math.cos(.158)
-  return -Math.max(0,Math.min(run,95))*.064
+// The 1:500 Wilson sheet places a 2420.4 ft point on the court and
+// a 2399.4 ft point on al-Wad. Use that difference with the project datum.
+const skew = .158, rise = .205
+const courtLevel = 739, eastSill = courtLevel-10*rise, upperHall = eastSill-10*rise
+const midHall = 734.67, wadLevel = 732.6, westSill = wadLevel+4*.18
+const datum = eastSill-.12
+const start = 13.6, mid = 50.5, finish = 92.67
+
+function trench(a: number, b: number, w: number, altitude: number) {
+  const point = (run: number, side: number): Point => [
+    cotton[0]-run*Math.cos(skew)+side*Math.sin(skew),
+    cotton[1]+run*Math.sin(skew)+side*Math.cos(skew)
+  ]
+  return { outline: [point(a,-w),point(a,w),point(b,w),point(b,-w)], altitude }
 }
 
-export function cottonHall(m: MeshBuilder) {
-  // The lower end descends to the valley street. The pitch is conjectural.
-  m.push(0,0,0,pi/2+.158)
-  portal(m,true)
-  const pitch = 95/30
-  m.push(0,0,0,0,-.064)
-  for (const side of [-1,1]) {
-    mass(m,side*5.52,-4.8,-47.5,5.64,10.24,94,ashlar)
-    mass(m,side*5.52,5.4,-47.5,5.86,.26,94,sand)
+// Recess the 2.5 m ground grid beneath the individual stone treads.
+// These short pads take precedence over the broad eastern court.
+export const cottonPads = [
+  trench(-6.68,-4.91,8.16,738.05),
+  trench(-4.91,2.73,5.97,datum),
+  trench(-4.91,2.73,8.16,737.27),
+  trench(2.73,8.28,5.46,datum),
+  trench(8.28,10.94,5.46,735.92),
+  trench(10.94,12.2,5.46,735.08),
+  trench(12.2,23.5,5.46,734.56)
+]
+
+// The roadbed sits just below the modeled floor. Leave the fountain on
+// the same grade as al-Wad, four risers below the western sill.
+export function cottonFooting(east: number, south: number) {
+  const run = south*Math.sin(skew)-east*Math.cos(skew)
+  const side = Math.abs(east*Math.sin(skew)+south*Math.cos(skew))
+  const part = (a: number, b: number) => Math.min(1,Math.max(0,(run-a)/(b-a)))
+  if (run < -2.22) return (courtLevel-datum)*(1-part(-6.22,-2.22))
+  if (run <= start) return (upperHall-eastSill)*part(8.75,start)
+  const grade = upperHall + (midHall-upperHall)*part(start,mid) + (westSill-midHall)*part(mid,finish)
+  const low = Math.max(part(88,finish),Math.min(1,Math.max(0,(side-7)/2)))
+  return grade-.12-datum + low*(wadLevel-westSill+.12)
+}
+
+function stairs(m: MeshBuilder) {
+  function paving(a: number, b: number, top: number, width: number, color: number, x = 0) {
+    const floor = Math.min(top-1.23,733.87)
+    mass(m,x,floor-datum,-(a+b)/2,width,top-floor,b-a,color)
   }
-  mass(m,0,-.43,-47.5,5.61,.46,95,ashlar)
-  for (let j = 0; j < 30; j++) {
+  // Three-sided treads around a low forecourt. In plan the outermost
+  // tread spans about 14.6 m. The turn on each side leads to a bench.
+  for (const side of [-1,1]) {
+    paving(-6.22,-1.02,courtLevel+.04,3.48,ashlar,side*9.04)
+    mass(m,side*7.95,2.2,2.98,1.26,.46,3.72,honey)
+    mass(m,side*7.95,2.63,2.98,1.35,.11,3.88,chalk)
+  }
+  paving(-9.31,-6.22,courtLevel+.04,18.08,chalk)
+  for (let i = 0; i < 10; i++) {
+    const run = -6.22+.4*i, half = 7.3-.345*i, y = courtLevel-(i+1)*rise
+    const tint = i%2 ? ashlar : chalk
+    paving(run,run+.4,y,half*2,tint)
+    for (const side of [-1,1]) paving(run+.4,-1.02,y,.345,tint,(half-.1725)*side)
+  }
+  paving(-2.22,-1.02,eastSill,7.7,sand)
+  paving(-1.02,8.75,eastSill,5.65,sand)
+  for (let i = 0; i < 10; i++) {
+    paving(8.75+.485*i,8.75+.485*(i+1),eastSill-(i+1)*rise,5.64,i%2 ? ashlar : chalk)
+  }
+  paving(finish,96.94,westSill,5.65,sand)
+  for (let i = 0; i < 4; i++) {
+    paving(96.94+i*.36,96.94+(i+1)*.36,westSill-i*.18,5.27,i%2 ? ashlar : chalk)
+  }
+}
+
+// Close the gap above each vaulted arch at the change of section.
+function spandrel(m: MeshBuilder, length: number, cap: number) {
+  const x = (i: number) => 2.82*Math.sin(pi*(i/10-.5))
+  const y = (i: number) => 3.52+3.51*Math.sin(pi*i/10)
+  for (let j = 0; j < 10; j++) {
+    const u = x(j), v = x(j+1)
+    m.quad([u,y(j),length],[v,y(j+1),length],[v,cap,length],[u,cap,length],ashlar)
+    m.quad([u,cap,length],[v,cap,length],[v,y(j+1),length],[u,y(j),length],sand)
+  }
+}
+
+function innerVault(m: MeshBuilder) {
+  // At the back of the seven-and-a-half metre portal the passage
+  // narrows. A groin vault covers the second flight to the market.
+  m.push(0,eastSill-datum,-6.54)
+  for (const side of [-1,1]) mass(m,side*2.36,-.94,.91,1.03,5.39,1.84,sand)
+  arch(m,0,4.45,1.83,3.69,1.61,.36,1.84,chalk,honey,.13,7.62,10)
+  m.pop()
+  m.push(0,upperHall-datum,-6.54)
+  for (const side of [-1,1]) mass(m,side*5.5,-3.12,-3.53,5.36,10.34,7.06,sand)
+  const arc = (i: number) => Math.sin(pi*(i/10-.5))
+  const p = (i: number,j: number): [number,number,number] =>
+    [2.82*arc(i),3.52+3.51*Math.max(Math.sin(pi*i/10),Math.sin(pi*j/10)),-3.53*(1+arc(j))]
+  for (let i = 0; i < 10; i++) for (let j = 0; j < 10; j++) {
+    const a=p(i,j), b=p(i+1,j), c=p(i+1,j+1), d=p(i,j+1)
+    m.quad(a,b,c,d,sand)
+    m.quad(d,c,b,a,honey)
+  }
+  spandrel(m,0,9.56)
+  m.pop()
+}
+
+function coveredStreet(m: MeshBuilder, a: number, b: number, high: number, low: number, count: number) {
+  const span = Math.hypot(b-a,high-low), pitch = span/count
+  m.push(0,high-datum,-a,0,-Math.atan2(high-low,b-a))
+  for (const side of [-1,1]) {
+    mass(m,side*5.52,-4.8,-span/2,5.64,10.24,span,ashlar)
+    mass(m,side*5.52,5.4,-span/2,5.86,.26,span,sand)
+  }
+  mass(m,0,-.93,-span/2,5.61,.93,span,ashlar)
+  for (let j = 0; j < count; j++) {
     m.push(0,0,-(j+.5)*pitch)
     for (const side of [-1,1]) {
       m.push(2.667*side,0,0,-side*pi/2)
-      face(m,0,.16,0,2.52,2.32,.89,j%3 ? timber : shadow,.14)
-      arch(m,0,2.48,.05,2.52,.89,.17,0,chalk,ashlar,.19,0,6)
+      face(m,0,.16,0,2.24,2.32,.89,j%3 ? timber : shadow,.14)
+      arch(m,0,2.48,.05,2.24,.89,.15,0,chalk,ashlar,.19,0,6)
       m.pop()
     }
     // The longitudinal barrel is punctured at every bay.
@@ -325,9 +418,21 @@ export function cottonHall(m: MeshBuilder) {
     m.pop()
   }
   m.pop()
-  m.push(0,-6.08,-94.81,pi)
+}
+
+export function cottonHall(m: MeshBuilder) {
+  m.push(0,0,0,pi/2+skew)
+  stairs(m)
+  m.push(0,eastSill-datum,-1.11)
+  portal(m,true)
+  m.pop()
+  innerVault(m)
+  coveredStreet(m,start,mid,upperHall,midHall,14)
+  coveredStreet(m,mid,finish,midHall,westSill,16)
+  m.push(0,westSill-datum,-94.81,pi)
   portal(m,false)
-  m.push(-12.4,0,1.91)
+  spandrel(m,-2.14,7.6)
+  m.push(-12.4,wadLevel-westSill,1.91)
   house(m,0,-4.88,8.6,6.3,9.37)
   dome(m,0,6.56,-4.83,3.77,2.5,sand,12,4)
   sabil(m,'wad')

@@ -3,11 +3,12 @@ import type { Period } from '../period.ts'
 import { place, survey } from './ottoman/survey.ts'
 import { podium, routes, zones } from './ottoman/plan.ts'
 import { shrine, rock } from './ottoman/rock.ts'
-import { courts, western, southCourt, qibli, cotton, cottonHall, cottonFooting } from './ottoman/haram.ts'
+import { courts, western, southCourt, qibli, cotton, cottonHall, cottonFooting, cottonPads } from './ottoman/haram.ts'
 import { aqueductBridge, nazir, southernFountain } from './ottoman/water.ts'
 import { church, muristan } from './ottoman/church.ts'
 import { damascus, eastern, jaffa, sahira, southOpening, westCourt, zion } from './ottoman/gates.ts'
 import { ascent, james, kidron, mary, nabiDaud, prayerHall, salahiyya } from './ottoman/town.ts'
+import { cross } from './ottoman/cross.ts'
 
 const ottoman: Period = {
   id: 'ottoman', issue: 'ATLAS-0015', year: 1541, style: 'ottoman',
@@ -20,12 +21,15 @@ const ottoman: Period = {
     'An open timber cone and a tall belfry rise above the Holy Sepulchre.'
   ],
   pads: [
+    ...cottonPads,
     { outline: podium, altitude: 739 },
-    // Al-Wad meets the lower gate 6.08 m beneath the eastern court.
+    // Keep the approach and bridge apron level above seasonal water.
+    { outline: [survey(598,2815),survey(694,2780),survey(702,2800),survey(606,2836)], altitude: 731.6 },
+    // Al-Wad meets the lower gate 6.4 m beneath the eastern court.
     // The crossing lane begins its climb to the west. See the Wilson
     // street levels in the brief. Keep the terraces close to the junction.
-    { outline: [[199,-114],[208,-115],[212,-99],[212,-80],[203,-79],[201,-97]], altitude: 732.92 },
-    { outline: [[193,-96],[198,-97],[199,-89],[194,-88]], altitude: 733.9 }
+    { outline: [[199,-114],[208,-115],[212,-99],[212,-80],[203,-79],[201,-97]], altitude: 732.6 },
+    { outline: [[193,-96],[198,-97],[199,-89],[194,-88]], altitude: 733.58 }
   ],
   routes, zones,
   landmarks: [
@@ -48,7 +52,7 @@ const ottoman: Period = {
       'Built in 1538, the northern portal faces the road to Nablus. Inside it the street forks towards Khan al-Zayt and the valley of al-Wad.',
       damascus,-2.43),
     Object.assign(place('cotton','Cotton Merchants’ street',cotton,10,51,1.24,
-      'A high Mamluk portal opens onto the court. Thirty skylit bays descend to the valley street and a new drinking fountain. The slope is approximate.',
+      'Two flights descend from the court to thirty skylit bays. A new fountain stands by the four steps up from the valley street. The exact step heights are estimates.',
       cottonHall), { footing: cottonFooting }),
     place('qaytbay','Qaytbay’s fountain and school',western,11,86,1.68,
       'The carved stone dome of a Mamluk fountain stands in front of the two-storey Ashrafiyya. The school’s lost upper rooms are suggested in outline.',
@@ -97,7 +101,10 @@ const ottoman: Period = {
       mary,-.24),
     place('ascent','Ascension shrine at al-Tur',ll(35.24505,31.7789),21,69,-1.13,
       'The hilltop shrine preserves an octagonal medieval form. The repaired enclosure and small domed roof are shown schematically.',
-      ascent,.15)
+      ascent,.15),
+    place('cross','Georgian Monastery of the Cross',ll(35.2082523,31.7720294),42,92,.96,
+      'An Ottoman decree names this monastery in 1538. The domed church has three eastern apses. The older roof and court buildings are estimates before repairs in 1643–44.',
+      cross)
   ]
 }
 
