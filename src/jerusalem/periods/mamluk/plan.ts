@@ -1,6 +1,7 @@
 import {ll,type Zone,type Trace,type Stroke,type Use} from '../../period.ts'
 import type {Point} from '../../types.ts'
 import {pick} from './survey.ts'
+import {turba,waterline} from './mamilla.ts'
 
 // Old street axes on the rectified survey, then broader routes in WGS 84.
 // Coordinates are hand readings and inferences, never a 1490 building count.
@@ -28,7 +29,9 @@ export const pads=[{altitude:739,outline:sheet([
 ])},
 // One exposed water level, chosen between the end elevations of the valley.
 // This deliberately puts all nine bays on the same bedding plane.
-{altitude:732,outline:sheet([588,2818, 716,2770, 745,2872, 743,3084, 598,3096, 600,2962])}]
+{altitude:732,outline:sheet([588,2818, 716,2770, 745,2872, 743,3084, 598,3096, 600,2962])},
+{altitude:771.15,outline:waterline},
+{altitude:775.2,outline:[[-10,-10],[10,-10],[10,10],[-10,10]].map(([x,z]):Point=>[turba[0]+x,turba[1]+z])}]
 
 district('Northwest ridge','residential',.65,.128,1.49,[
   625,1770, 740,1725, 855,1703, 980,1603, 1170,1420, 1249,1362, 1306,1444,
@@ -99,9 +102,9 @@ land('Patriarch’s Pool','water',[1027,2053, 1087,2053, 1088,2161, 1028,2166])
 land('Birkat Isra’il','open',[2010,1544, 2181,1519, 2187,1597, 2018,1616])
 land('Upper reach of Birkat al-Sultan','water',[603,2818, 697,2783, 728,2872, 726,3072, 606,3080, 613,2949])
 land('Pool by the Siloam spring','water',[1842,3151, 1865,3153, 1868,3186, 1847,3188])
-land('Mamilla Pool','water',[35.22019,31.77829, 35.22111,31.77822, 35.22106,31.77767, 35.22014,31.77774],true)
+zones.push({name:'Mamilla Pool',use:'water',points:waterline})
 land('Burial ground of Mamilla','cemetery',[
-  35.21883,31.77892, 35.22175,31.77888, 35.22255,31.77776, 35.2211,31.77659, 35.21858,31.77644],true)
+  35.21883,31.77892, 35.22176,31.7792, 35.22255,31.77776, 35.2211,31.77659, 35.21858,31.77644],true)
 land('Al-Sahira','cemetery',[1280,1078, 1344,941, 1617,883, 1674,1072, 1471,1165])
 land('Outside Bab al-Rahma','cemetery',[2214,1623, 2296,1604, 2359,2048, 2337,2241, 2294,2269])
 land('Burial ground east of the Kidron','cemetery',[2490,1828, 2636,1862, 2701,2368, 2568,2427])
@@ -303,6 +306,13 @@ path('Ridge road towards Ramla',3.947,pick(276,2023),[
   35.1962,31.7914, 35.1878,31.7929, 35.1834,31.7941, 35.1778,31.7925, 35.1711,31.7924,
   35.163,31.7946, 35.15595,31.79476, 35.1491,31.7993])
 path('The Lifta descent',2.49,ll(35.1962,31.7914),[35.1966,31.7939, 35.19454,31.79654, 35.1903,31.8013])
+// A southern way is mentioned alongside the graves. The bends around the
+// portal and the connection to the southeastern bank are interpolations.
+path('Cemetery path by al-Kubakiyya',2.19,ll(35.2215,31.77956),[
+  35.22157,31.7791, 35.22155,31.77862, 35.221572,31.77851, 35.22153,31.77848,
+  35.22151,31.7783, 35.22149,31.7779, 35.22162,31.7775, 35.22197,31.77694, 35.22243,31.7768])
+path('Approach to Mamilla Pool',1.832,ll(35.22162,31.7775),[
+  35.22146,31.77756, 35.221299,31.777648, 35.221166,31.777663])
 path('The western monastery road',2.971,pick(145,1990),[
   35.22243,31.7768, 35.2196,31.7763, 35.2159,31.7746, 35.2116,31.7742,
   35.2084,31.77173, 35.20815,31.77206])

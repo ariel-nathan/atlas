@@ -8,7 +8,8 @@ import {cotton,palace,threeLanes} from './mamluk/streets.ts'
 import {muristan,sepulchre} from './mamluk/sepulchre.ts'
 import {amud,house,khalil,synagogue,westCourt} from './mamluk/town.ts'
 import {anne,ascent,cross,james,mary,zion} from './mamluk/abbeys.ts'
-import {bridge,kidron,kubakiyya} from './mamluk/valleys.ts'
+import {bridge,kidron} from './mamluk/valleys.ts'
+import {kubakiyya,mamilla,reservoir,tilt,turba,southeast} from './mamluk/mamilla.ts'
 import {pads,routes,zones} from './mamluk/plan.ts'
 
 const city:Period={
@@ -73,8 +74,10 @@ const city:Period={
       'A hollowed curve crowns the northern monument, a pyramid the southern. The familiar names Absalom and Zechariah reflect later tradition.'),
     site('ascent','Ascension shrine at al-Tur',ll(35.24505,31.7789),18,54,-1.127,ascent,
       'The larger church lay in ruins. The small octagonal shrine inside it still opened to the sky. Its dome was a seventeenth-century addition.',.18),
-    site('kubakiyya','Turba al-Kubakiyya · Mamilla',ll(35.22172,31.77791),9,29,.46,kubakiyya,
-      'A small domed tomb stands east of the pool among the graves of Mamilla. Paired grilled windows face southeast. The arrangement of nearby graves is illustrative.',.768),
+    site('kubakiyya','Turba al-Kubakiyya · Mamilla',turba,9,19,-2.10,kubakiyya,
+      'A dome rises northeast of the pool. Two bent supports carry the arch over the northwest door. The inscription records a death in 1289.',southeast),
+    site('mamilla','Mamilla Pool',reservoir,9,113,-.65,mamilla,
+      'Mujir al-Din places this reservoir among the graves. Runoff feeds it in winter. Two flights descend at the southern corners, as in later surveys. The water level is an estimate.',tilt),
     site('cross','Monastery of the Cross',ll(35.20815,31.77206),29,99,.58,cross,
       'Georgian monks occupied this valley monastery west of the city. The church has a high central dome. Its surrounding ranges and lesser domes are approximate.',-.067)
   ],

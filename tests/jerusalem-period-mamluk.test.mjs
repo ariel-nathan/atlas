@@ -55,7 +55,7 @@ test('The single 1490 date is tied to ATLAS-0023 and the named author',()=>{
   assert.ok(p.name.length<=30&&p.evidence.length>60)
   assert.equal(p.changes.length,3)
   assert.equal(sites.size,p.landmarks.length)
-  assert.equal(sites.size,28)
+  assert.equal(sites.size,29)
   for(const [id,a] of sites){
     assert.equal('mamluk-'+id,a.id)
     assert.ok(a.name&&a.note.length>50&&a.note.length<=240,id)
@@ -150,7 +150,8 @@ test('Land routes including their caps and full width clear every pool rim',()=>
   for(const pond of ponds)for(const route of p.routes) {
     const w=route.width/2,cap=Math.min(.18*w,.4)
     // Radius to an outside corner of the draped strip and of the coping.
-    const clearance=Math.hypot(w,cap)+Math.hypot(.325,.2)
+    const rim=pond.name==='Mamilla Pool'?Math.SQRT2*1.115:Math.hypot(.325,.2)
+    const clearance=Math.hypot(w,cap)+rim
     const gap=Math.min(...route.points.slice(1).flatMap((b,i)=>
       edges(pond.points).map(edge=>separation([route.points[i],b],edge))))
     if(gap>=clearance&&!route.points.some(a=>interior(a,pond.points)))continue
@@ -220,6 +221,45 @@ function local(build){
   build(m)
   return m.build()
 }
+
+test('Al-Kubakiyya, its northwest door and the stairways at Mamilla share the survey frame',()=>{
+  const tomb=anchor('kubakiyya'),pool=anchor('mamilla')
+  assert.ok(dist(tomb,ll(35.2216082,31.7784723))<.1)
+  assert.ok(dist(tomb,[-890.85,-164.58])<2,'1865 environs sheet')
+  assert.ok(dist(pool,ll(35.22062,31.77798))<.5)
+  assert.ok(tomb[0]-pool[0]>90&&pool[1]-tomb[1]>50)
+  const grounds=p.zones.find(z=>z.name==='Burial ground of Mamilla')
+  assert.ok(interior(tomb,grounds.points)&&interior(pool,grounds.points))
+  const q=p.zones.find(z=>z.name==='Mamilla Pool')
+  const [nw,ne,se,sw]=q.points
+  assert.ok(dist(nw,sw)<60&&dist(ne,se)>63&&dist(nw,ne)>87)
+  assert.ok(Math.abs((ne[1]+se[1]-nw[1]-sw[1])/2-7)<.1)
+  for(const [pt,h] of [[pool,771.15],[tomb,775.2]]){
+    assert.equal(p.pads.find(a=>interior(pt,a.outline)).altitude,h)
+  }
+  function probe(id,yaw) {
+    const mesh=render(sites.get(id).build),s=Math.sin(yaw),c=Math.cos(yaw)
+    return (x,z)=>highest(mesh,x*c+z*s,z*c-x*s)
+  }
+  const chamber=probe('kubakiyya',Math.PI-2.52)
+  for(const s of [-1,1]){
+    assert.ok(chamber(2.98*s,0)>4.6&&chamber(3.34*s,0)<0)
+    assert.ok(chamber(1.57,2.98*s)>4.6&&chamber(1.57,3.34*s)<0)
+  }
+  assert.ok(chamber(0,-3.57)>4&&chamber(0,3.57)<0,'hood faces northwest')
+  const path=p.routes.find(r=>r.name==='Cemetery path by al-Kubakiyya')
+  const gap=Math.min(...path.points.slice(1).map((b,i)=>toSegment(tomb,path.points[i],b)))
+  assert.ok(gap-path.width/2>4&&gap<6.5)
+  const reservoir=probe('mamilla',-Math.atan2(7,87.64))
+  assert.equal(reservoir(0,0),-Infinity,'open water')
+  for(const s of [-1,1]){
+    assert.ok(reservoir(s*44.17,0)>2.6)
+    const z=s>0?30.94:28.6
+    assert.ok(reservoir(s*43.63,z)>2.6&&reservoir(s*41,z)<1.4)
+    assert.ok(reservoir(s*41,z)>.8&&reservoir(s*39,z)<.3)
+    assert.equal(reservoir(s*41,-z),-Infinity,'unobstructed north corners')
+  }
+})
 
 test('The thirty roof lights, the open Anastasis cone and raised court are physical geometry',()=>{
   const hall=local(cotton)
