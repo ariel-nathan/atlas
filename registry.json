@@ -1073,11 +1073,13 @@
         "Use only the project’s native geometry writer and period schema. Keep historical assumptions visible."
       ]
     },
-    "status": "in-review",
+    "status": "verified",
     "claimedAt": "2026-12-17T05:24:56.046Z",
     "head": "2b373192252847490ce4b4ff43e370fe04831845",
     "reviewer": "main-thread",
-    "reviewedAt": "2026-12-17T08:46:57.704Z"
+    "reviewedAt": "2026-12-17T08:46:57.704Z",
+    "receipt": "3655fb609b7e85ab8a0b21017a858fed068f3c3fde25a15d89cf775ed470c7a7",
+    "verifiedAt": "2026-12-17T09:02:10.597Z"
   },
   {
     "issue": {
