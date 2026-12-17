@@ -1,6 +1,6 @@
 import type { Point } from '../../types.ts'
 import { city, read } from './survey.ts'
-import { court } from './oldCity.ts'
+import { court, pads } from './oldCity.ts'
 import type { M } from './craft.ts'
 import { around, arcade, ash, block, cypress, dome, edge, facade, finial, glass, iron,
   lead, light, pale, pi, row, shade, stone, terrace, tier, windowArch, wood, zinc } from './craft.ts'
@@ -154,10 +154,21 @@ export function sanctuary(m:M) {
   edge(m,sw,west,len=>{
     const yMid=905
     m.push((yMid-793)*(-len/478),0,-.76)
+    // Six large courses above the pavement in the 1884 survey, p. 187.
+    // Fit both bands between the two modelled grades and the parapet.
+    const foot=pads[1].altitude-pads[0].altitude-.16
+    const colors=[0xd6bd96,0xcdb797,0xe0caac,0xd2b999,0xdcc3a1]
+    let y=foot
     for(let j=0;j<13;j++) {
-      const h=j<6?1.47:.95,w=j<6?3.95:2.56
-      const y=j<6?-14.32+j*1.49:-5.38+(j-6)*.97
-      row(j<6?9:14,w+.035,(u,i)=>block(m,u+(j%2)*w*.39,y,0,w,h,.29,(i+2*j)%3?pale:stone))
+      const large=j<6, pitch=large?1.15:(1.29-foot-6*1.15)/7
+      const w=large?3.94:2.56, h=pitch-.025
+      row(large?9:14,w+.035,(u,i)=>{
+        const x=u+(j%2)*w*.39
+        const colour=colors[(i+2*j)%colors.length]
+        block(m,x,y,0,w,h,.29,colour)
+        if(large) block(m,x,y+.09,-.158,w-.21,h-.18,.049,colour)
+      })
+      y+=pitch
     }
     m.pop()
   })

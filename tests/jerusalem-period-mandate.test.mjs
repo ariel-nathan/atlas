@@ -66,7 +66,9 @@ test('sheet controls, both levels of the western face, gate gaps and dome locati
   assert.ok(contains(court.outline,loc(landmark('aqsa'))))
   assert.ok(contains(pavement.outline,loc(landmark('mughrabi'))))
   assert.ok(!overlaps(court.outline,pavement.outline))
-  assert.equal(court.altitude-pavement.altitude,14)
+  assert.equal(court.altitude,739)
+  // Warren & Conder (1884), p. 187, named pavement in feet.
+  assert.equal(pavement.altitude,Math.round(2392.5*.3048))
   assert.ok(landmark('hurva').lon<landmark('tiferet').lon)
   assert.ok(landmark('ymca').lon<landmark('king-david').lon)
   for(const slug of ['jaffa','damascus']) {
@@ -80,6 +82,38 @@ test('sheet controls, both levels of the western face, gate gaps and dome locati
       }
     }
   }
+})
+
+test('Jaffa Gate wall joins the north corner and clears the entire portal',()=>{
+  const gate=landmark('jaffa'), [x,z]=loc(gate)
+  const wall=line('Jaffa Gate to New Gate')
+  const yaw=-2.37,c=Math.cos(yaw),s=Math.sin(yaw)
+  // At the front of the gate the two roundels extend to 3.56 m from
+  // the centre. Check the full wall width in the gate's local frame.
+  const [[u,v],[a,b]]=wall.points.slice(0,2).map(([e,f])=>[(e-x)*c-(f-z)*s,(e-x)*s+(f-z)*c])
+  const face=11.61/2, slope=(a-u)/(b-v)
+  const edge=u+(face-v)*slope+wall.width*.5*Math.hypot(1,slope)
+  assert.ok(v<face&&b>face&&u<0&&Math.abs(u)<12.93/2,'wall must meet the stone corner')
+  assert.ok(edge < -3.56,'arch and both roundels must remain clear')
+  assert.ok(gate.yaw>yaw+.3&&gate.yaw<yaw+.6,'camera on open side of approach')
+})
+
+test('the exposed retaining masonry has six large courses above lane grade',()=>{
+  const [court,pavement]=period.pads
+  const [x,z]=loc(landmark('mughrabi')), [e,f]=loc(landmark('rock'))
+  const {vertices:v,indices}=mesh(landmark('rock'))
+  const yaw=Math.atan(87/478),c=Math.cos(yaw),s=Math.sin(yaw)
+  const courses=new Set()
+  for(let i=0;i<indices.length;i+=3){
+    const a=indices[i]*VERTEX_STRIDE, dx=e-x+v[a], dz=f-z+v[a+2]
+    const offset=dx*c-dz*s
+    if(Math.abs(dx*s+dz*c)>14||offset<1.6||offset>1.9||v[a+3]>-.95) continue
+    const ys=[0,1,2].map(k=>v[indices[i+k]*VERTEX_STRIDE+1]+court.altitude-pavement.altitude)
+    const bottom=Math.min(...ys)
+    if(Math.max(...ys)-bottom>1&&bottom>-.4) courses.add(Math.round(bottom*100))
+  }
+  assert.equal(courses.size,6)
+  assert.ok(Math.min(...courses)<0&&Math.max(...courses)>500)
 })
 
 test('developed areas never overlap, all plan features remain in bounds',()=>{
