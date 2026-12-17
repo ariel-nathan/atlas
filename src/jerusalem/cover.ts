@@ -5,7 +5,7 @@ export const EXTENT=8192
 export interface Mask {width:number;rgba:Uint8Array}
 
 /** Generate a compact land-use field directly from survey polygons.
- * The channels control stone, vegetation, worked fields and water. */
+ * The channels control stone, vegetation, worked fields and a spare byte. Water uses a mesh. */
 export function field(width=2048){
   const rgba=new Uint8Array(width*width*4)
   const factor=width/(2*EXTENT)
@@ -62,7 +62,7 @@ export function pastCover(zones:Zone[]):Mask{
       case 'field':paint(z.points,0,45,234);break
       case 'open':paint(z.points,33,0);break
       case 'square':paint(z.points,255,0);break
-      case 'water':paint(z.points,0,0,0,255);break
+      case 'water':paint(z.points,71,32);break
     }
   }
   return {width,rgba}

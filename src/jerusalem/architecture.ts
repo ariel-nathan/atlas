@@ -564,3 +564,9 @@ export function emitBuilding(mesh:MeshBuilder,b:Building,ground:Ground,detail:De
     mesh.material=old
   }
 }
+
+// Use the same validated winding and tessellation for a ground feature.
+export function horizontalFace(m:MeshBuilder,outline:Point[],y:number,color:number){
+  const points=ring(outline)
+  if(points.length>=3)flatRoof(m,[points],y,color)
+}

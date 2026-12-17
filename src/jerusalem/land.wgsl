@@ -77,7 +77,7 @@ fn satellite(i:texture_2d<f32>,uv:vec2f) -> vec3f{
   let base=mix(exposed,rural,select(.24,.96,past));
   let yard=mix(base,weathered,zones.r);
   let green=mix(yard,canopy,clamp(grass+zones.g,0.,1.));
-  let soil=mix(mix(green,fieldColor,zones.b),vec3f(.164,.362,.414),zones.a);
+  let soil=mix(green,fieldColor,zones.b);
   let ambient=vec3f(.57,.63,.72)*max(.82,n.y);
   let sunlight=vec3f(.49,.415,.316)*max(.0,dot(n,sun))*visibility;
   let closeColor=soil*sqrt(ambient+sunlight*1.73);

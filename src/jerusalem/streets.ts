@@ -1,3 +1,5 @@
+import {smooth,mix} from '../math.ts'
+import type {Anchor} from './registration.ts'
 import type {MeshBuilder,V3} from '../mesh.ts'
 import type {Ground,Point} from './types.ts'
 import type {Trace} from './period.ts'
@@ -34,7 +36,7 @@ function wall(m:MeshBuilder,g:Ground,s:Point,t:Point,q:Trace,year:number){
     const a=row(i/segments-.038/len),b=row((i+1)/segments+.038/len)
     const color=colors[(i+Math.floor(len))%colors.length]
     const h=height-Math.min(height*.13,.59)
-    course(m,a,b,-r,r,-Math.max(1.8,r+.9),h,color,0xd4c4ab)
+    course(m,a,b,-r,r,-Math.max(q.kind==='aqueduct'?8:1.8,r+.9),h,color,0xd4c4ab)
     if(q.kind==='aqueduct'){
       course(m,a,b,-r,-r*.66,h,height,color,0xc8b89b)
       course(m,a,b,r*.66,r,h,height,color,0xc8b89b)
@@ -90,6 +92,25 @@ function way(m:MeshBuilder,g:Ground,s:Point,t:Point,q:Trace,year:number){
     }
     a=b
   }
+}
+/** Join the sketched channel ends to the two matching abutments.
+ * The nine arches have a level trough. The adjacent way follows an
+ * indicative route, with a blend from each rim to the hillside. */
+export function connection(q:Trace,ground:Ground,bridge?:Anchor){
+  if(q.kind!=='aqueduct'||!bridge||bridge.id!=='ottoman-bridge')return {q,ground}
+  const {x,z}=bridge
+  const points=q.points.slice()
+  for(const end of [0,points.length-1]){
+    const [a,b]=points[end]
+    const d=Math.hypot(x-a,z-b)
+    if(Math.abs(d-30.5)>1.65)continue
+    const u=x+(a-x)*30.34/d,v=z+(b-z)*30.34/d
+    points[end]=[u,v]
+    const base=ground(x,z)+5.22-(q.height??2)
+    return {q:{...q,points},ground:(e:number,s:number)=>
+      mix(base,ground(e,s),smooth(.75,23,Math.hypot(e-u,s-v)))}
+  }
+  return {q,ground}
 }
 export function trace(m:MeshBuilder,q:Trace,ground:Ground,year:number){
   const saved=m.material

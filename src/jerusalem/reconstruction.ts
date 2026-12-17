@@ -1,9 +1,10 @@
 import {MeshBuilder,type MeshData} from '../mesh.ts'
+import {basins,water} from './basins.ts'
 import {gradePeriod} from './grading.ts'
 import {pastCover,type Mask} from './cover.ts'
 import {makeTerrain,terrainGround} from './terrain.ts'
 import {planting,type Grove} from './planting.ts'
-import {trace} from './streets.ts'
+import {trace,connection} from './streets.ts'
 import {compressed} from './pack.ts'
 import {emitHouse,type House} from './fabric.ts'
 import {emitBuilding} from './architecture.ts'
@@ -58,7 +59,8 @@ export function buildGroup(group:Group,id:number,level:0|1){
  * Live resources stay in the worker until a whole date is ready for display. */
 export function reconstruct(p:Period,raw:Ground,spatial:Spatial):Built{
   const {level,sites}=gradePeriod(p,raw)
-  const land=makeTerrain(level,8000)
+  const pools=basins(p,level)
+  const land=makeTerrain(pools.ground,8000)
   const ground=terrainGround(land)
   const mask=pastCover(p.zones)
   // In addition to each author's reservation circle, avoid the raised
@@ -95,6 +97,11 @@ export function reconstruct(p:Period,raw:Ground,spatial:Spatial):Built{
     }
     blocks.push(packet(m,{x:(x0+x1)*.5,y:(y0+y1)*.5,z:(z0+z1)*.5,r:Math.hypot(x1-x0,y1-y0,z1-z0)*.5+3},paving))
   }
+  for(const pond of pools.ponds){
+    const m=new MeshBuilder()
+    water(m,pond)
+    common(m)
+  }
   if(p.buildings){
     let m=new MeshBuilder()
     for(const [i,b] of p.buildings.entries()){
@@ -103,9 +110,11 @@ export function reconstruct(p:Period,raw:Ground,spatial:Spatial):Built{
     }
     common(m)
   }
+  const bridge=sites.find(site=>site.id==='ottoman-bridge')
   for(const q of p.routes){
     const m=new MeshBuilder()
-    trace(m,q,ground,p.year)
+    const route=connection(q,ground,bridge)
+    trace(m,route.q,route.ground,p.year)
     common(m,q.kind==='wall'||q.kind==='aqueduct'?m.indexCount:0)
   }
   for(const [i,g] of groups.entries())blocks.push(buildGroup(g,i,0))

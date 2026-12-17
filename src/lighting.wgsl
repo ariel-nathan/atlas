@@ -131,7 +131,18 @@ fn paintSurface(v:Vary) -> vec4f {
     base*=(1.-.062*max(0.,noise2(board*13.4)-.25)*detail);
   }
   if (m==10) { base=roofColor(p,n,base,pixelSize,g.other.y); }
-  if (m==3) {
+  if(m==15){
+    // Shallow pools in sheltered courts. Suppress waves below a pixel.
+    let small=1.-smoothstep(.08,.45,pixelSize);
+    let farRipples=noise2(uv*vec2f(.41,1.27)+vec2f(t*.037,t*.15));
+    let wave=sin(uv.y*11.4+t*1.6+farRipples*5.)*small;
+    let chop=sin(uv.x*3.2+uv.y*6.1+t*1.2+wave*.3)*small;
+    n=normalize(vec3f(.036*chop,1.,.049*wave+.072*(farRipples-.5)));
+    let refl=reflect(-view,n);
+    let fresnel=pow(1.-saturate(dot(n,view)),3.);
+    base=mix(base*(.9+.22*farRipples),skyTint,.08+.64*fresnel);
+    gloss=.58*pow(saturate(dot(refl,lightRay)),140.)+.036*max(.0,wave*chop);
+  } else if (m==3) {
     let flow=uv+vec2f(.2*sin(uv.y*.5+t),.58*t);
     let a=ripple(flow,t);
     let d=.055;

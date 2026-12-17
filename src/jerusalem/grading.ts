@@ -41,9 +41,18 @@ export function gradePeriod(p:Period,raw:Ground){
     const own=pads.find(q=>inside(s.x,s.z,q.outline)||edgeDistance(s.x,s.z,q.outline)<.02)
     if(own)s.y=own.y
   }
+  // Until the widening of the plaza, the lower lane met the vertical
+  // masonry of the western court. Keep the 5 m grid's diagonal completely
+  // under that masonry. Interpolation here used to push triangles through
+  // the stonework and across the four metre wide pavement.
+  const lane=pads.find(q=>q.y < -15 && inside(303,28,q.outline))
   const level:Ground=(x,z)=>{
     const targets=lookup.get(grid(x)+512*grid(z))
     if(!targets)return raw(x,z)
+    if(lane&&x>280&&x<359&&z>lane.north&&z<lane.south){
+      const boundary=(p.year===1945?316.45+.181*z:321+.155*z)
+      if(x>boundary-24&&x<boundary+7.2&&z>lane.north+12&&z<lane.south-12)return lane.y
+    }
     let weighted=0,weight=0,taper=0
     for(const pad of targets.pads){
       const {north,south,west,east,outline,y}=pad

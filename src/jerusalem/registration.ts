@@ -56,8 +56,14 @@ export function mark(districts:District[],raw:Ground):Anchor[]{
   }
   // Use one grade across the adjacent church and garden and across the
   // large platform. The upper stone terrace is a separate modeled surface.
-  for(const id of ['kidron','dome','jaffa','zion']){
-    const shared=anchors.filter(a=>a.district.id===id)
+  const groups:Record<string,string[]>={
+    kidron:['church-of-all-nations','gethsemane'],
+    jaffa:['jaffa-gate','mamilla-avenue'],
+    zion:['dormition-abbey','dormition-tower'],
+    dome:[]
+  }
+  for(const [id,ids] of Object.entries(groups)){
+    const shared=anchors.filter(a=>a.district.id===id&&(!ids.length||ids.includes(a.id)))
     if(!shared.length)continue
     const elevation=id==='dome'?-11:shared.reduce((sum,p)=>sum+p.y,0)/shared.length
     for(const a of shared)a.y=elevation
