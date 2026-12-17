@@ -1,0 +1,8 @@
+{
+  "id": "CORE-PERFORMANCE",
+  "owner": "performance",
+  "branch": "core/performance",
+  "brief": "docs/research/core-performance.md",
+  "title": "Rust engine performance and parity",
+  "focus": "Build a benchmark of a fixed, identical workload in Rust native, WASM and TypeScript using deterministic inputs, comparing output state, elapsed time and memory."
+}

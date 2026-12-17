@@ -1,0 +1,265 @@
+{
+  "config": {
+    "seed": 539365910,
+    "counts": [
+      1000,
+      10000,
+      100000
+    ],
+    "ticks": 128,
+    "warmup": 7,
+    "samples": 11
+  },
+  "env": {
+    "started": "2026-12-17T01:01:51.526Z",
+    "platform": "win32",
+    "os": "10.0.26300",
+    "arch": "x64",
+    "cpu": "AMD Ryzen 7 9800X3D 8-Core Processor",
+    "node": "v26.13.0",
+    "v8": "14.6.202.34-node.40",
+    "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)\nbinary: rustc\ncommit-hash: 58cf8f9c35b355199727627d07ae34a4e2846d67\ncommit-date: 2026-10-13\nhost: x86_64-pc-windows-gnu\nrelease: 1.99.1\nLLVM version: 23.1.1",
+    "flags": [
+      "--edition=2021",
+      "-Copt-level=3",
+      "-Ccodegen-units=1",
+      "-Cpanic=abort"
+    ]
+  },
+  "results": [
+    {
+      "count": 1000,
+      "inputSha256": "33066866f29d59301a9d3774e1fdcc7b97f07a213adba78827cf9b722d463e51",
+      "outputSha256": "f15c5b4e7801786c1a46df1507b10a764de6e0c0b49bc4c5f8fd0598dd62f36b",
+      "arrivals": 2948,
+      "runs": [
+        {
+          "runtime": "native",
+          "samplesNs": [
+            668900,
+            663900,
+            808000,
+            738900,
+            721800,
+            724600,
+            683800,
+            675300,
+            669000,
+            667000,
+            758500
+          ],
+          "workingBytes": 48384,
+          "peakRssBytes": 5312512,
+          "minMs": 0.6639,
+          "medianMs": 0.6838,
+          "maxMs": 0.808,
+          "msPerTick": 0.0053421875,
+          "agentTicksPerSecond": 187189237
+        },
+        {
+          "runtime": "wasm32",
+          "samplesNs": [
+            725800,
+            735200,
+            897900,
+            748200,
+            727100,
+            715300,
+            752400,
+            720600,
+            711800,
+            712000,
+            804000
+          ],
+          "workingBytes": 48384,
+          "peakRssBytes": 69685248,
+          "linearBytes": 1179648,
+          "minMs": 0.7118,
+          "medianMs": 0.7271,
+          "maxMs": 0.8979,
+          "msPerTick": 0.00568046875,
+          "agentTicksPerSecond": 176041810
+        },
+        {
+          "runtime": "typescript",
+          "samplesNs": [
+            2021700,
+            1152800,
+            1231600,
+            1125700,
+            1111300,
+            1099600,
+            1119200,
+            1248300,
+            1145600,
+            1137800,
+            1136400
+          ],
+          "workingBytes": 48384,
+          "peakRssBytes": 81178624,
+          "minMs": 1.0996,
+          "medianMs": 1.1378,
+          "maxMs": 2.0217,
+          "msPerTick": 0.0088890625,
+          "agentTicksPerSecond": 112497803
+        }
+      ]
+    },
+    {
+      "count": 10000,
+      "inputSha256": "23bf65355e6e3d6723475aa19ea3da8dc1d6614b9e7c7c8650f1cada2ad29517",
+      "outputSha256": "f7fdbf86bea022a32c5e6af1141bf9f026a24c2f474d8d52838e7cc01f3bb623",
+      "arrivals": 27137,
+      "runs": [
+        {
+          "runtime": "wasm32",
+          "samplesNs": [
+            9190100,
+            8980400,
+            9235200,
+            8878700,
+            9117500,
+            8899100,
+            9091200,
+            8965800,
+            8956100,
+            9026400,
+            8973000
+          ],
+          "workingBytes": 336384,
+          "peakRssBytes": 70909952,
+          "linearBytes": 1507328,
+          "minMs": 8.8787,
+          "medianMs": 8.9804,
+          "maxMs": 9.2352,
+          "msPerTick": 0.070159375,
+          "agentTicksPerSecond": 142532627
+        },
+        {
+          "runtime": "typescript",
+          "samplesNs": [
+            13016900,
+            12521100,
+            13635800,
+            12913200,
+            13968800,
+            12470200,
+            12762100,
+            12925800,
+            13017300,
+            12625400,
+            12634100
+          ],
+          "workingBytes": 336384,
+          "peakRssBytes": 82280448,
+          "minMs": 12.4702,
+          "medianMs": 12.9132,
+          "maxMs": 13.9688,
+          "msPerTick": 0.100884375,
+          "agentTicksPerSecond": 99123378
+        },
+        {
+          "runtime": "native",
+          "samplesNs": [
+            8370900,
+            8265300,
+            8267700,
+            8243400,
+            8251400,
+            8400400,
+            8322800,
+            9535400,
+            8187900,
+            8237300,
+            8356300
+          ],
+          "workingBytes": 336384,
+          "peakRssBytes": 6189056,
+          "minMs": 8.1879,
+          "medianMs": 8.2677,
+          "maxMs": 9.5354,
+          "msPerTick": 0.06459140625,
+          "agentTicksPerSecond": 154819357
+        }
+      ]
+    },
+    {
+      "count": 100000,
+      "inputSha256": "c54d4d97023994ce59fd98b75989a19f53674594c959dec0535c67bb89c5b312",
+      "outputSha256": "2c0685d8cce07c2f38c2e5074feb9515a3683b45e5d64862010bd1cb80441f90",
+      "arrivals": 171928,
+      "runs": [
+        {
+          "runtime": "typescript",
+          "samplesNs": [
+            128680300,
+            130009600,
+            130782500,
+            130591700,
+            130648000,
+            134963700,
+            130717600,
+            130819300,
+            135105200,
+            132923100,
+            137943100
+          ],
+          "workingBytes": 3216384,
+          "peakRssBytes": 89026560,
+          "minMs": 128.6803,
+          "medianMs": 130.7825,
+          "maxMs": 137.9431,
+          "msPerTick": 1.02173828125,
+          "agentTicksPerSecond": 97872422
+        },
+        {
+          "runtime": "native",
+          "samplesNs": [
+            95313300,
+            94082300,
+            88475700,
+            87047100,
+            87720700,
+            88573800,
+            87436500,
+            87709400,
+            86806900,
+            88582900,
+            87756200
+          ],
+          "workingBytes": 3216384,
+          "peakRssBytes": 19423232,
+          "minMs": 86.8069,
+          "medianMs": 87.7562,
+          "maxMs": 95.3133,
+          "msPerTick": 0.6855953125,
+          "agentTicksPerSecond": 145858640
+        },
+        {
+          "runtime": "wasm32",
+          "samplesNs": [
+            100174500,
+            98630100,
+            99669200,
+            99378800,
+            98951100,
+            99245300,
+            104787000,
+            96472400,
+            102170700,
+            101870500,
+            104087100
+          ],
+          "workingBytes": 3216384,
+          "peakRssBytes": 82690048,
+          "linearBytes": 4390912,
+          "minMs": 96.4724,
+          "medianMs": 99.6692,
+          "maxMs": 104.787,
+          "msPerTick": 0.778665625,
+          "agentTicksPerSecond": 128424829
+        }
+      ]
+    }
+  ]
+}
