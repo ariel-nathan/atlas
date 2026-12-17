@@ -1,7 +1,7 @@
 import type {Point} from '../../types.ts'
 import type {M} from './stone.ts'
 import {ashlar,at,body,bone,brass,buff,cedar,glass,honey,iron,lime,
-  panel,pi,sides,stone,tile,windowBay,zinc} from './stone.ts'
+  panel,pi,sides,stone,tile,turn,windowBay,zinc} from './stone.ts'
 
 // The survey anchor is the upper pavilion, well north of the later freight range.
 // Looking along +z leads out to the Jaffa line. The platform is on the west.
@@ -13,7 +13,8 @@ export function yard(x:number,z:number):Point{
 export const railwayPad={
   // 3.814 m above the project tangent plane, or 753.93 m at the hall.
   altitude:753.814,
-  outline:[yard(-40,-78),yard(12,-78),yard(21,-31),yard(21,69),yard(-33,69)]
+  outline:[yard(-49,-78),yard(12,-78),yard(21,-31),yard(21,69),yard(-30,69),
+    yard(-37,3),yard(-42,-30),yard(-48,-47)]
 }
 
 function fanlight(m:M,x:number){
@@ -103,12 +104,15 @@ function stationHouse(m:M){
 
 // A static Baldwin Mogul. The tops of the shared railway traces are 0.215 m
 // above the graded surface. Centre the tyres on the rails, including the pony.
+// A metre between inside faces. Match the atlas rail head width and
+// centre each wheel tread on its rail, at ±0.533 m from the track axis.
+const head=.066,centre=.5+head/2
 const track=.215,paint=0x263035,steel=0x767d7a,oxide=0x7f3726
 function wheels(m:M,z:number,r:number,spokes=false){
   const h=track+r
   m.cylinder(0,h,z,.078,.078,1.41,7,iron,0,0,pi/2)
   for(const s of sides){
-    m.push(s*.525,h,z,s*pi/2)
+    m.push(s*centre,h,z,s*pi/2)
     m.cylinder(0,0,0,r,r,.134,16,steel,0,pi/2)
     m.cylinder(0,0,.068,r-.043,r-.043,.029,16,0x242328,0,pi/2)
     if(spokes){
@@ -286,7 +290,7 @@ function depot(m:M){
   for(const t of sides){
     const x=t*3.45
     for(let j=0;j<25;j++)m.box(x,.09,-8.19+j*.72,2.18,.115,.211,cedar)
-    for(const s of sides)m.box(x+s*.525,.176,.484,.136,.078,17.97,steel)
+    for(const s of sides)m.box(x+s*centre,.176,.484,head,.078,17.97,steel)
   }
   for(const x of [-6.9,0,6.9])stone(m,x,9.28,-.6,4.89,1.31,.74,buff)
   m.box(0,4.69,9.28,13.99,.49,.65,cedar)
@@ -296,21 +300,30 @@ function depot(m:M){
   m.box(0,7.27,0,3.06,1.21,17.96,glass)
   pitched(m,0,0,3.63,18.21,7.89,.77,0x787976)
   // An indicative turntable. Its precise place in the first yard is uncertain.
-  m.push(-15.2,0,7)
-  m.cylinder(0,-.375,0,6.931,6.931,1.038,32,ashlar)
-  m.cylinder(0,.121,0,6.57,6.57,.092,32,iron)
-  m.box(0,.156,0,2.384,.056,13,0x675440)
+  m.push(-25.2,0,1)
+  // The shallow pit, circular running rail and coping indicate the
+  // mechanism without cutting a trench into the shared terrain grid.
+  m.cylinder(0,-.416,0,6.93,6.93,.916,40,0x665847)
+  turn(m,0,0,[[.03,6.94],[.142,6.94],[.142,6.69],[.03,6.69]],40,ashlar)
+  turn(m,0,0,[[.036,6.17],[.102,6.17],[.102,6.087],[.036,6.087]],40,steel)
+  m.cylinder(0,.084,0,.67,.67,.092,16,iron)
+  m.box(0,.156,0,2.931,.056,13.12,0x675440)
   for(const s of sides){
-    m.box(s*.525,.2,0,.133,.043,13.42,steel)
-    m.box(s*1.134,1.012,0,.046,.045,12.76,iron)
-    for(let i=-3;i<=3;i++)m.box(s*1.134,.59,i*2.12,.051,.85,.054,iron)
+    m.box(s*centre,.1935,0,head,.043,13.42,steel)
+    m.box(s*1.42,1.012,0,.046,.045,12.76,iron)
+    for(let i=-3;i<=3;i++)m.box(s*1.42,.59,i*2.12,.051,.85,.054,iron)
   }
   m.pop().pop()
 }
 
+// Landmarks use geographic coordinates, but the tracks use tangent metres.
+// At this latitude a plain at(X,Z) places the hall 45.51 mm west and
+// 19.23 mm north after WGS84 projection. Correct that difference so the
+// 66 mm running surfaces stay under the centres of the wheel treads.
+const [east,south]=yard(-13.25,-60)
 export const railwayStops=[
-  at('station','Jaffa railway terminus',X,Z,16,69,-1.71,
+  at('station','Jaffa railway terminus',X+.04551,Z+.01923,16,69,-1.71,
     'Seven arched doors face the west platform. The station opened in 1892. A metre-gauge steam locomotive and a coach suggest a typical train.',terminus),
-  at('shed','Engine shed and turntable',...yard(-13.25,-60),11,57,-.58,
+  at('shed','Engine shed and turntable',east+.04313,south+.02017,11,57,-.58,
     'A separate gabled shed stood north of the station. Period images suggest the roof and a small turntable. The arrangement of tracks is approximate.',depot)
 ]
