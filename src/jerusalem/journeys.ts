@@ -85,7 +85,13 @@ export const journeys:Journey[]=[
       ['byzantine','The earlier plan'],['medieval','The church in 1149']),
     pair(200,570,.44,'Below the church',
       'Compare the low enclosure in the Roman quarry with the later church complex. Excavations document earlier foundations. The form of a shrine above them and its dedication remain uncertain.',
-      ['aelia','The Roman quarry'],['byzantine','The church compound'])
+      ['aelia','The Roman quarry'],['byzantine','The church compound']),
+    pair(350,570,.48,'A view of the tomb',
+      'Look into the courtyard at the western end of the basilica. The earlier view shows a small shrine in the open air. By 570 a great round church sheltered it. The date of the switch from open court to rotunda is debated.',
+      ['constantine','The open court hypothesis'],['byzantine','The rotunda']),
+    pair(1055,1149,.53,'Closing the courtyard',
+      'Find the open court between the rotunda and a row of chapels in 1055. In the next view a roof covers much of this space. The new church brought several previously separate sites together. Work continued after 1149.',
+      ['fatimid','The rebuilt rotunda'],['medieval','The church and chapels'])
   ]},
   {id:'windmill',place:'Montefiore Windmill',anchor:{x:-643,z:606,range:74,yaw:-.84,pitch:.44,lift:6.5},chapters:[
     pair(1912,2026,.45,'Sails above the valley',
@@ -109,7 +115,10 @@ export const journeys:Journey[]=[
       ['iron','The dam and mortar dates'],['temple','The stepped basin']),
     pair(30,570,.556,'Two pools, one name',
       'The small pool near the tunnel outlet lies uphill from the broader depression. By 570 a church stood beside the upper pool, with part of its floor carried on arches. The two sites are easy to confuse on a map.',
-      ['temple','The two basins'],['byzantine','The church and pool'])
+      ['temple','The two basins'],['byzantine','The church and pool']),
+    pair(-580,-100,.44,'A dam before the steps',
+      'Trace the barrier across the outlet of the valley. Its lower courses date back to the Iron Age. Both views show the hollow before the broad stone steps of the later pool. The extent of open water in either year is uncertain.',
+      ['ruins','The exposed dam'],['hasmonean','Water behind the barrier'])
   ]},
   {id:'damascus',place:'Damascus Gate',anchor:{x:-48,z:-506,range:150,yaw:.28,pitch:.7,lift:7},chapters:[
     pair(200,570,.49,'The column in the square',
@@ -148,6 +157,48 @@ export const journeys:Journey[]=[
       'Slide across the entrance and dome. A modern building now stands next to the mausoleum. The surrounding stone markers suggest the character of the cemetery. Individual burials have not been identified in the model.',
       ['wilson','The older surroundings'],['jaffa','The surviving tomb'])
   ]},
+  {id:'station',place:'Jerusalem railway station',sheet:'wide',anchor:{x:-617,z:1059,range:91,yaw:-1.11,pitch:.41,lift:5.1},chapters:[
+    pair(1898,2026,.48,'From platform to promenade',
+      'The first passengers from Jaffa arrived here in 1892. Follow the platform past the taller middle of the building. A timber deck now covers much of the yard. Look for rails in the paving beyond it. The train in the earlier view is illustrative.',
+      ['railway','The steam railway'],['station','The surviving station']),
+    pair(1898,1935,.53,'Room for a wider track',
+      'Look between the rails. The Ottoman line used a metre gauge. Under British administration the tracks were laid 1.435 metres apart. The canopies and sidings are estimates drawn from photographs and plans.',
+      ['railway','Rails and rolling stock'],['thirties','The 1935 survey']),
+    {...pair(1945,1945,.51,'Finding the right building',
+      'Find the smaller passenger building at the north end. A second, longer building stands farther south. It served the goods yard. The printed symbol for a railway is wider than the rails, so follow the shapes of the buildings.',
+      ['atlas1945','Reading the outer sheets'],['mandate','Station and goods yard']),
+      framing:{range:305,yaw:0,pitch:1.565,lift:0}},
+    {...pair(1995,2026,.49,'After the last train',
+      'Trains still stopped here in 1995. Service ended in 1998. The station reopened as a public venue in 2013. Look for the high canopy beside the old platform. Its fabric panels can change with the seasons.',
+      ['nineties','The closing years'],['station','Conservation and reuse']),
+      framing:{range:122,yaw:-.92,pitch:.67,lift:6}}
+  ]},
+  {id:'givati',place:'Givʿati excavation',anchor:{x:392.2,z:273.9,range:43,yaw:.19,pitch:.9,lift:2.2},chapters:[
+    pair(-701,-580,.5,'A floor among the ruins',
+      'The three rooms on the slope belonged to a large building. Timbers suggest that an upper floor was added after 701 BCE. Look for the pale slabs that fell when the building burned. How much rubble remained exposed in 580 BCE is uncertain.',
+      ['iron','Dating the upper floor'],['ruins','Fire and collapse']),
+    {...pair(-580,-100,.53,'Building over the debris',
+      'Layers of soil and pottery covered the earlier ruins. Later excavators found traces of ovens and fieldstone walls. The terraces in this view suggest how the slope could have been divided. Their spacing is an estimate.',
+      ['ruins','What survived the fire'],['hasmonean','Reusing the slope']),
+      framing:{range:150,yaw:-2.08,pitch:1.15,lift:4}},
+    {...pair(-100,350,.55,'A house with two courts',
+      'Look uphill from the broad street for a house with a red roof and two open courts. Excavators associate its collapse with the earthquake of 363 CE. The house and the earlier finds occupy different parts of the same excavation.',
+      ['hasmonean','The hillside'],['constantine','The Roman house']),
+      framing:{range:212,yaw:1.35,pitch:1.11,lift:3}}
+  ]},
+  {id:'cotton',place:'Cotton Merchants’ Gate',anchor:{x:306,z:-111,range:47,yaw:1.28,pitch:.25,lift:8},chapters:[
+    pair(1490,1541,.45,'Above the arch',
+      'Look high in the recess for rows of small stone cells. The gate leads from the raised precinct to a covered street built in the fourteenth century. The rows continue in the Ottoman view. The carved details are interpretations.',
+      ['mamluk','The Mamluk portal'],['ottoman','Changes at the market']),
+    {...pair(1541,1800,.54,'Daylight along a slope',
+      'Follow the long roof west from the gate. A sequence of openings admitted light to the vaulted street. Its western end is lower than the eastern court. The reconstructed slope draws on much later measurements.',
+      ['ottoman','Fountain and roof openings'],['eighteenth','The street in 1800']),
+      framing:{range:183,yaw:3.02,pitch:.96,lift:5}},
+    {...pair(1800,2026,.49,'Where the street meets the court',
+      'Find the striped arch, then trace the line of the covered street behind it. The vault and shopfronts have been repaired many times. A difference in the colours or position of a small opening may reflect how the model was made.',
+      ['eighteenth','The eastern entrance'],['souk','The market today']),
+      framing:{range:52,yaw:1.38,pitch:.24,lift:7}}
+  ]},
   {id:'maps',place:'Old City surveys',anchor:{x:48,z:-18,range:1520,yaw:0,pitch:1.565,lift:0},chapters:[
     pair(1865,1865,.50,'Wilson’s Jerusalem',
       'Align the paper plan with the edges of the eastern precinct. Eleven landmarks withheld from the fit give an RMS displacement of 3.84 m. Roof heights and much of the ordinary building pattern are illustrative.',
@@ -155,9 +206,10 @@ export const journeys:Journey[]=[
     pair(1945,1945,.50,'The Mandate survey',
       'Follow the city wall between towers. Eight landmark checks give an RMS displacement of 5.6 m. The printed grid fits much more closely than the features drawn inside it.',
       ['atlas1945','Survey registration'],['mandate','The 1945 model']),
-    pair(1965,1980,.54,'An open space by the wall',
-      'The 1965 lane is hemmed in by houses. By December 1980 an open plaza faced the masonry. Look at the raised approach at its southern end. The arrangement of the terraces is approximate.',
-      ['midcentury','The earlier lane'],['eighties','The plaza in 1980']),
+    {...pair(1945,2026,.58,'Tracing the city wall',
+      'Start at the northern gate. Follow the wall east around the corner, then south along the Kidron Valley. The towers and bends help line up the map. Roof outlines and narrow streets have changed, and small shifts also reflect survey errors.',
+      ['atlas1945','The original survey'],['geodata','The modern street plan']),
+      reading:{left:{year:1945,map:true},right:model(2026),active:0}},
     { ...pair(1865,1945,.50,'Eighty years apart',
       'Compare the two original sheets. The linework, scripts and symbols change with the surveyors. Check the legends and local alignment before interpreting a difference as construction or demolition.',
       ['atlas1865','The 1865 sheet'],['atlas1945','The 1945 sheet']),

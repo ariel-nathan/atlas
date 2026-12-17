@@ -37,7 +37,7 @@ function savedView(value:string|null){
   if(Math.abs(lon-35.231)>.11||Math.abs(lat-31.777)>.08)return
   const [x,,z]=project(lon,lat)
   if(Math.max(Math.abs(x),Math.abs(z))>7801)return
-  return {x,z,range:clamp(range,2.4,28e6),yaw:yaw%(Math.PI*2),pitch:clamp(pitch,.045,1.565),lift:clamp(lift,0,80)}
+  return {x,z,range:clamp(range,2.4,28e6),yaw:yaw%(Math.PI*2),pitch:clamp(pitch,0,1.565),lift:clamp(lift,0,80)}
 }
 export function configure(params:URLSearchParams,camera:Navigator,reader:Reader){
   const guide=findGuide(params,reader.list)

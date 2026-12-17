@@ -105,3 +105,33 @@ test('An initial regional map pair uses the regional distance on either side',()
   const {camera}=setup(new URLSearchParams('year=1980&map=1&view=35.23,31.77,6300,0,1.565,0'))
   assert.equal(camera.current.range,6300)
 })
+
+test('Location comparisons keep each new chapter within its archaeological area',()=>{
+  const area=id=>journeys.find(j=>j.id===id)
+  const pairs=id=>area(id).chapters.map(({reading:r})=>[r.left.year,r.right.year])
+  assert.deepEqual(pairs('givati'),[[-701,-580],[-580,-100],[-100,350]])
+  assert.deepEqual(area('station').anchor.x,-617)
+  assert.ok(pairs('station').some(([a,b])=>a===1898&&b===2026))
+  assert.ok(pairs('cotton').some(([a,b])=>a===1490&&b===1541))
+  assert.ok(pairs('sepulchre').some(([a,b])=>a===350&&b===570))
+  assert.ok(area('maps').chapters.every(({reading:r})=>r.left.map||r.right.map))
+  for(const id of ['cotton','station','givati']){
+    const j=area(id)
+    for(const c of j.chapters){
+      for(const frame of [c.reading.left,c.reading.right]){
+        const {stops}=list.find(e=>e.year===frame.year)
+        if(frame.year===2026)continue // fixture uses no present-day geometry
+        assert.ok(stops.some(s=>Math.hypot(s.x-j.anchor.x,s.z-j.anchor.z)<50),id+' '+frame.year)
+      }
+    }
+  }
+})
+
+test('Sharing a near-horizontal interior view does not move the eye above the doorway',()=>{
+  const {camera,reader}=setup(new URLSearchParams({year:'2026'}))
+  camera.current={x:253,z:-104,range:19,yaw:-1.47021,pitch:.012,lift:1.85}
+  const {searchParams}=linkTo(camera,reader)
+  const next=setup(searchParams)
+  assert.equal(next.camera.current.pitch,camera.current.pitch)
+  assert.equal(next.camera.current.lift,camera.current.lift)
+})

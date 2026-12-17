@@ -51,7 +51,7 @@ const lines:Record<string,string>={
   redeem:'railway-redeemer clocktower-redeemer thirties-redeemer mandate-redeemer redeemer nineties-redeemer lutheran-redeemer',
   omar:'thirties-omar mandate-omar omar nineties-omar mosque-of-omar',
   tiferet:'railway-tiferet clocktower-tiferet thirties-tiferet mandate-tiferet',
-  rail:'railway-station clocktower-station thirties-station mandate-station station nineties-station first-station',
+  station:'railway-station clocktower-station thirties-station mandate-station station nineties-station first-station',
   notre:'railway-notre-dame clocktower-notre-dame thirties-notre-dame mandate-notre-dame notre-dame nineties-notre-dame notre-dame-centre',
   cottages:'wilson-cottages railway-cottages clocktower-cottages thirties-cottages mishkenot-shaananim',
   trinity:'wilson-trinity railway-trinity clocktower-trinity thirties-trinity mandate-trinity',
