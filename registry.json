@@ -608,5 +608,34 @@
     "head": "269bec16061fe103396b92d289ed0a5b073d95cc",
     "reviewer": "main-thread",
     "reviewedAt": "2026-12-17T02:29:26.325Z"
+  },
+  {
+    "issue": {
+      "id": "ATLAS-0020",
+      "owner": "bronze",
+      "branch": "history/jerusalem-bronze",
+      "brief": "docs/research/jerusalem-bronze.md",
+      "place": "Jerusalem · Middle Bronze Age",
+      "period": "Circa 1700 BCE",
+      "from": "-1700-01-01",
+      "until": "-1699-01-01",
+      "bounds": [
+        [
+          35.146,
+          31.705,
+          35.316,
+          31.849
+        ]
+      ],
+      "focus": "Research and reconstruct the early settlement on the southeastern ridge with the Gihon spring landscape and qualified defenses. Distinguish Middle Bronze evidence from later Iron Age material and contested tower dating. No later city or invented temple. Emphasize close-scale domestic architecture, agricultural terraces, realistic paths, sparse settlement and the watershed.",
+      "criteria": [
+        "One original Jerusalem reconstruction anchored in a dated archaeological or survey horizon. Map the extent of settlement and surrounding land, streets and public architecture in metres.",
+        "No demographic modeling, people, economics, weapons or operational security details. A model represents the fabric of a place.",
+        "Provide thorough primary and scholarly research, precise source locators, chronological comparisons, a geographic control table, explicit uncertainty, original code and tests, attribution and a pull request.",
+        "Use only the project’s native geometry writer and period schema. Keep historical assumptions visible."
+      ]
+    },
+    "status": "claimed",
+    "claimedAt": "2026-12-17T03:17:30.375Z"
   }
 ]
