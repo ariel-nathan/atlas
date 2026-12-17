@@ -1,0 +1,258 @@
+import type {MeshBuilder as Mesh} from '../../../mesh.ts'
+import {arch,block,flags,glass,green,honey,iron,light,masonry,palm,panel,pi,
+  round,shade,shadow,shell,shellOf,stone,windows} from './stonework.ts'
+import {hillGarden,shrineGarden} from './gardens.ts'
+
+const lime=0xc4b8a1,concrete=0x9e9687,parapet=0xd3c9b4
+
+/** Recessed glazing behind a deep rhythm of individual bays. */
+function bays(m:Mesh,n:number,levels:number,pitch:number,rise:number){
+  const w=n*pitch
+  for(let i=0;i<levels;i++){
+    const y=i*rise
+    panel(m,0,y,.012,w,rise,0x5a5950)
+    for(let j=0;j<n;j++){
+      const x=(j+.5)*pitch-w/2
+      panel(m,x,y+.15,.029,pitch-.56,rise-.34,j%4===0?0x405056:glass)
+      panel(m,x+.33,y+.22,.041,.11,rise-.53,honey)
+      if((i+3*j)%5===1)panel(m,x-.53,y+.22,.05,.64,rise-.53,0x8b8778)
+    }
+    block(m,0,y+.04,.65,w+.12,.17,1.59,parapet)
+    block(m,0,y+.21,1.41,w+.22,.73,.21,lime)
+    panel(m,0,y+.95,1.57,w+.2,.071,iron)
+  }
+  for(let j=0;j<=n;j++)block(m,j*pitch-w/2,0,.68,.24,levels*rise,1.51,parapet)
+}
+
+export const plazaHotel=masonry(m=>{
+  block(m,0,-2,0,57,6.69,35.79,honey)
+  block(m,0,4.65,0,58.61,.58,36.06,parapet)
+  block(m,-10,5.21,-13.43,15.31,4.56,8.45,stone)
+  block(m,0,4.84,0,52.7,56.97,22.26,lime)
+  for(const s of [-1,1]){
+    m.push(0,0,0,s===1?0:pi)
+    windows(m,0,.16,17.91,16,3.39,3.18,4.09,glass)
+    m.push(0,5.41,11.15)
+    bays(m,16,17,3.22,3.28)
+    m.pop()
+    block(m,0,61.06,11.48,52.64,1.23,2.96,parapet)
+    for(const j of [-1,1])block(m,j*25.21,4.98,11.72,2.53,58.05,1.93,lime)
+    m.pop()
+    m.push(26.37*s,5.23,0,s*pi/2)
+    for(let i=0;i<17;i++)windows(m,0,.86+i*3.28,0,4,3.92,1.32,1.97,glass)
+    block(m,1.33,0,.28,4.92,59.46,.81,parapet)
+    m.pop()
+  }
+  block(m,0,61.73,0,47.44,3.33,17.81,concrete)
+  block(m,0,65,0,47.92,.42,18.64,flags)
+  block(m,16.04,65.26,-1.66,9,2.11,11.18,parapet)
+  block(m,-11.51,3.83,21.14,23,.57,7.29,parapet)
+  for(const x of [-21,-2])block(m,x,-.72,23.22,.51,4.63,.51,honey)
+  for(const x of [6,13,21])palm(m,x,0,21.52,x===13?10:9.1)
+},.58)
+
+export const clal=masonry(m=>{
+  // Pedestal and upper slab form two very different parts of the street edge.
+  block(m,0,-1.59,0,84.4,14.3,85.79,stone)
+  block(m,0,12.62,0,84.74,.69,86.21,parapet)
+  for(let k=0;k<4;k++){
+    const side=k%2?42.24:42.92
+    m.push(0,0,0,k*pi/2)
+    windows(m,0,.11,side,18,4.62,4.26,3.9,glass)
+    block(m,0,4.04,side+.42,83,.44,4.04,flags)
+    for(let j=0;j<2;j++){
+      panel(m,0,5.52+j*3.53,side+.011,81,2.06,shadow)
+      windows(m,0,5.67+j*3.53,side+.04,29,2.75,2.52,1.79,green)
+    }
+    for(let j=-7;j<=7;j++)block(m,j*5.62,4.41,side+.14,.48,8.64,.78,light)
+    m.pop()
+  }
+  block(m,6.66,13.29,7.64,35.48,2.42,27,lime)
+  for(let i=0;i<3;i++){
+    block(m,6.7,15.69,7.73+(i-1)*8,31.12,.55,6.12,glass)
+    for(let j=-3;j<=3;j++)block(m,6.69+j*4.68,15.74,7.68+(i-1)*8,.29,.64,6.44,flags)
+  }
+  block(m,0,13.26,-24.6,53.12,51.2,23.78,concrete)
+  for(const s of [-1,1]){
+    m.push(0,13.26,-24.6,s>0?0:pi)
+    for(let j=0;j<15;j++){
+      panel(m,0,1.03+j*3.33,11.95,51.71,2.2,glass)
+      windows(m,0,1.09+j*3.33,11.98,18,2.85,2.61,2.02,j%3?0x4b5250:green)
+      block(m,0,.22+j*3.33,12.06,53.72,.64,.87,flags)
+    }
+    for(let i=-9;i<=9;i++)block(m,i*2.855,.1,12.17,.19,50.79,.72,light)
+    block(m,0,50.31,12.12,53.91,1.24,1.38,parapet)
+    m.pop()
+    block(m,s*26.26,13.12,-24.6,2.13,52.36,25.51,lime)
+  }
+  block(m,-13.46,64.4,-24.06,18.4,2.55,14.42,stone)
+  block(m,12.69,64.43,-24.34,17.02,1.82,8.67,flags)
+  // Preserved Alliance school entrance near the new building.
+  m.push(57,-.53,-33,pi)
+  for(const s of [-1,1]){
+    block(m,s*2.14,0,0,1.14,3.31,1.04,honey)
+    block(m,s*2.14,3.14,0,1.55,.38,1.38,light)
+  }
+  arch(m,0,3.5,0,1.56,1.46,.72,.94,stone,12,5.91)
+  block(m,0,5.82,0,5.94,.27,1.22,light)
+  m.pop()
+},-.63)
+
+export const gilo=masonry(m=>{
+  // A type study. Four banks of terraces reach six storeys at the low end.
+  for(let k=0;k<4;k++){
+    m.push((k-1.5)*13,0,(k%3)*3.8)
+    for(let j=0;j<6;j++){
+      const y=j*3.17,front=15.74-j*3.26,back=-14.82
+      block(m,0,j?y:-1,(back+front)/2,12.89,j?3.17:4.17,front-back,k%2?lime:stone)
+      block(m,0,y+3.07,(back+front)/2,12.96,.2,front-back+.41,flags)
+      block(m,0,y+.11,front+1.46,12.73,.41,3.09,light)
+      block(m,0,y+.48,front+2.93,12.76,.85,.29,lime)
+      windows(m,.14,y+.36,front+.02,3,3.57,2.66,2.24,glass)
+      for(const s of [-1,1]){
+        block(m,s*6.21,y+.54,front+1.51,.34,.77,3.12,honey)
+        m.push(6.46*s,y,-8.63,s*pi/2)
+        windows(m,0,.92,0,3,3.75,1.49,1.53,shade)
+        m.pop()
+      }
+      m.push(0,y,back-.02,pi)
+      windows(m,0,1.02,0,4,2.91,1.61,1.68,glass)
+      m.pop()
+    }
+    block(m,-2.44,19.1,-8.92,5.74,1.28,6.53,flags)
+    m.pop()
+  }
+  // Flights and shared landings follow a stepped end wall.
+  for(let j=0;j<6;j++){
+    m.push(-27.24,3.17*j,9.87-j*4.78)
+    for(let i=0;i<17;i++)block(m,0,i*.186,-.28*i,2.45,.2,.31,parapet)
+    m.beam([-1.14,1.06,0],[-1.14,4.21,-4.78],.11,iron)
+    for(let i=0;i<6;i++)block(m,-1.14,i*.529,-i*.8,.093,1.11,.095,iron)
+    block(m,0,-1-j*3.17,-2.42,2.26,1+j*3.17,4.76,stone)
+    block(m,0,3.01,-4.79,2.46,.19,.5,light)
+    m.pop()
+  }
+},-.44)
+
+export const shrine=masonry(m=>{
+  shrineGarden(m)
+  hillGarden(m)
+  // The corner stones and water belong to a square basin. A separate
+  // stair descends on its east side, in front of the high black wall.
+  block(m,5.2,-1.46,0,46.8,1.86,38.83,flags)
+  block(m,0,.34,0,29.66,.51,29.66,light)
+  for(const s of [-1,1]){
+    for(const t of [-1,1]){
+      block(m,s*14.36,.81,t*14.36,1.72,1.06,1.72,stone)
+      block(m,s*14.36,1.84,t*14.36,1.52,.21,1.52,light)
+    }
+    for(let k=-2;k<=2;k++){
+      block(m,s*16.22,.4,k*6.97,.04,.015,6.97,honey)
+      block(m,k*6.97,.4,s*16.31,6.97,.015,.04,honey)
+    }
+  }
+  const old=m.material
+  m.material=0
+  block(m,0,.822,0,28.72,.066,28.72,0x609497)
+  shellOf(m,0,0,0,[[.86,9.97],[1.46,10.5],[2.34,10.78],[3.12,10.63],[3.84,10.15],
+    [4.74,9.06],[5.39,7.71],[6.14,5.33],[6.65,3.72],[7.03,2.59],[7.63,1.89],
+    [8.07,1.68],[8.54,1.83],[8.93,2.17],[9.14,2.24],[9.36,2.11],[9.42,.9525]],
+    48,0xe8e5d7,0xd3d3c9,2)
+  round(m,0,9.2,0,.968,.19,glass,24)
+  for(let k=0;k<12;k++){
+    m.push(0,0,0,k*pi/6)
+    // Low jets curve back onto the ceramic covering.
+    for(let j=0;j<5;j++){
+      const jet=(t:number):[number,number,number]=>[0,.93+2.91*t-.52*t*t,12.74-2.64*t]
+      m.beam(jet(j/5),jet((j+1)/5),.055,0xbbd3cc)
+    }
+    m.pop()
+  }
+  block(m,22.86,-3.92,0,1.83,12.19,18.2,0x31302e)
+  for(const side of [-1,1]){
+    m.push(22.86+side*.93,0,0,side*pi/2)
+    for(let j=-5;j<=5;j++)for(let k=0;k<5;k++){
+      panel(m,j*1.65,.44+k*1.54,.01,1.62,1.51,(j*k)%3===0?0x393738:0x363536)
+    }
+    m.pop()
+  }
+  m.material=old
+  block(m,18.63,.36,0,5.1,.091,22.4,shade)
+  for(let j=0;j<12;j++){
+    block(m,18.63,.403,-10.62+.72*j,5.1,.61-.047*j,.75,flags)
+    for(const s of [-1,1]){
+      block(m,18.63+2.7*s,.39,-10.39+j*1.73,.62,.79+j*.17,1.57,light)
+    }
+  }
+  block(m,18.63,.41,9.74,5.6,3.06,1.49,light)
+  m.push(18.63,.46,8.97,pi)
+  panel(m,0,0,0,4.88,2.69,shadow)
+  m.pop()
+})
+
+export const museum=masonry(m=>{
+  // Multiple heights on Mansfeld and Traum’s 11.2 m bay. North faces
+  // admit more daylight. Low roof edges define each group of umbrellas.
+  const halls=[
+    [-2,-5,2,2,7.8],[0,-6,2,2,8.7],[2,-6,1,1,6.8],[2,-5,2,2,9.4],
+    [0,-4,2,2,12.2],[-2,-3,1,2,8.4],[-1,-2,2,2,10.1],[2,-3,1,3,11.5],
+    [3,-2,1,2,8.4],[-2,0,2,1,8.9],[0,0,2,2,13.8],[2,0,2,2,9.8],
+    [-2,3,2,2,8.1],[0,2,2,2,11.4],[2,2,1,2,8.2],[0,4,2,2,10.1],
+    [-2,5,2,2,9.8],[2,4,2,2,7.8],[0,6,2,1,6.3],
+    // Further growth of the art galleries before the end of 1992.
+    [-1,7,2,2,10.64],[1,7,2,2,8.2],[2,6,2,1,8.95],[-2,9,2,2,8.54]]
+  const bay=11.2
+  for(const [i,j,w,d,h] of halls){
+    m.push((i+w*.5)*bay,0,(j+d*.5)*bay)
+    block(m,0,-2.43,0,w*bay-.79,h+.93,d*bay-.79,0xd0c7b3)
+    block(m,0,h-1.51,0,w*bay-.97,1.49,d*bay-.97,glass)
+    block(m,0,h-.3,0,w*bay-.19,.34,d*bay-.19,concrete)
+    for(let k=0;k<4;k++){
+      const side=k%2?w:d,wide=k%2?d:w
+      m.push(0,0,0,k*pi/2)
+      block(m,0,h+.04,bay*.5*side-.2,wide*bay-.4,.22,.18,shell)
+      if(k!==2)panel(m,0,h-1.52,bay*.5*side-.34,wide*bay-.78,.68,0xd0c7b3)
+      for(let l=0;l<wide*4;l++)
+        panel(m,bay*(l*.25+.125-.5*wide),h-1.51,bay*.5*side-.43,.078,1.44,iron)
+      m.pop()
+    }
+    for(let r=0;r<w;r++)for(let s=0;s<d;s++){
+      const x=bay*(r+.5-w*.5),z=bay*(s+.5-d*.5)
+      for(let k=0;k<4;k++){
+        m.push(x,h,z,k*pi/2)
+        m.quad([0,.047,0],[0,.24,5.49],[5.49,.24,5.49],[5.49,.24,0],parapet)
+        m.pop()
+      }
+    }
+    // Narrow half-shell roof lights over the 1980 Impressionist rooms.
+    // The first three facets let in northern light. Shell count is inferred.
+    if(i===0&&j===4){
+      const saved=m.material
+      m.material=0
+      for(let r=0;r<4;r++){
+        const centre=(r-1.5)*4.48
+        block(m,0,h+.15,centre,18.74,.25,2.37,concrete)
+        for(let k=0;k<10;k++){
+          const a=(k-5)*pi/10,b=a+pi/10
+          const y=h+.4+1.13*Math.cos(a),u=h+.4+1.13*Math.cos(b)
+          const z=centre+1.13*Math.sin(a),v=centre+1.13*Math.sin(b)
+          m.quad([-9.27,y,z],[-9.27,u,v],[9.27,u,v],[9.27,y,z],k<3?0x66818b:flags)
+          m.tri([9.27,h+.4,centre],[9.27,y,z],[9.27,u,v],flags)
+          m.tri([-9.27,h+.4,centre],[-9.27,u,v],[-9.27,y,z],flags)
+        }
+      }
+      m.material=saved
+    }
+    m.pop()
+  }
+  // West end of the upper square. The first flight is down at the Shrine.
+  block(m,-21.49,-3.85,20.4,22.47,4.23,18.2,flags)
+  block(m,-5.21,-1,22.4,10.44,1.38,21.93,flags)
+  for(let j=0;j<5;j++)block(m,-27+j*4.2,.38,20.42,.05,.024,18.1,honey)
+  m.push(0,0,17.2,-pi/2)
+  block(m,0,.38,.56,10.61,5.67,.6,glass)
+  for(let j=-3;j<=3;j++)block(m,j*1.43,.38,.9,.091,5.74,.16,iron)
+  block(m,0,3.02,1.1,10.62,.21,.53,iron)
+  block(m,0,5.97,1.88,11.51,.31,5.77,light)
+  m.pop()
+})
