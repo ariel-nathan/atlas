@@ -1,0 +1,8 @@
+{
+  "id": "CORE-ALIGNMENT",
+  "owner": "alignment",
+  "branch": "core/alignment",
+  "brief": "docs/research/core-alignment.md",
+  "title": "Independent review of landmark geometry",
+  "focus": "Check mapped landmark placements against licensed public building geometry. Record evidence and measurable clearance errors in a reproducible report."
+}
