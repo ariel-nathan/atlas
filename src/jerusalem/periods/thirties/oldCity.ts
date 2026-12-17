@@ -1,3 +1,4 @@
+import { chain, valley } from './valley.ts'
 import type { Trace, Zone } from '../../period.ts'
 import { city, fixed, metres, plot, read } from './survey.ts'
 
@@ -66,6 +67,16 @@ export function oldCity(zones:Zone[], routes:Trace[]) {
   land('Market approach to Jaffa Gate','square',227,843,298,835,347,833,353,848,295,866,233,883)
   land('West of the Jaffa Gate arch','square',198,854,232,829,262,863,226,895)
   const local=plot(metres,zones,routes)
+  // Four roads meet beyond the curved steps. Separate the uncovered
+  // approach from the much narrower pedestrian opening through the gate.
+  local.land('Bab al-Amud · outer court','square',-120,-570,-96,-583,-73,-589,-56,-536,-85,-509)
+  local.line('Damascus Gate · forecourt','street',11.2,-97,-571,-84,-551,-74.5,-534.5)
+  local.line('Damascus Gate · steps and portal','lane',3.2,
+    -74.5,-534.5,-69.86,-524.18,-61.27,-514.425,-55.99,-508.42)
+  local.line('Jaffa Gate · pedestrian opening','lane',3.2,
+    -346,35,-338,30,-333.53,27.87,-323.07,38.62,-317.5,44.34,-306,44)
+  local.line('Jaffa Gate · carriage opening','street',8.8,
+    -340,45,-330,53,-324,52.8,-318,50,-306,44,-285,35)
   local.land('Court above the Latin lane','square',-321,-33,-310,-47,-304,-42,-315,-28)
   land('Citadel court and moat','open',240,891,276,867,334,842,361,901,312,984,225,982)
   land('Christ Church · enclosure','garden',400,917,449,914,448,971,407,970)
@@ -95,17 +106,18 @@ export function oldCity(zones:Zone[], routes:Trace[]) {
 
   // Named roads and bazaars from the 1936 key. A label on a paper
   // plan can obscure the bends, so minor turns remain schematic.
-  line('David Street','lane',4.3,239,843,253,855,286,846,312,842,340,841,377,841,453,843,560,833,586,848)
-  line('Chain Street','lane',4,586,848,675,831,743,819,806,803,864,791,887,788)
+  local.line('David Street','lane',4.3,-285,35,-259,31,-231,30,-194,30,-118,32,-11,22,15,37)
+  local.line('Chain Street','lane',4,15,37,...city(675,831),...city(743,819),...chain,...city(864,791),...city(887,788))
   line('Street of the Jews','lane',3.3,586,848,585,877,565,905,551,990,539,1090,551,1177,536,1218)
   line('Armenian Patriarchate Street','street',5.8,340,841,362,882,365,945,358,1037,348,1164,351,1251,433,1260,454,1270,454,1296,391,1321)
   line('St James Street','lane',3.7,359,1034,372,1017,437,1014,462,1005,531,1000,557,1009,610,1010,628,1000,677,1006,762,985)
   line('Al-Husur','lane',3,426,843,483,866,549,859,586,848)
   line('Jews’ Quarter terrace','lane',3.25,541,1056,586,1054,633,1062,653,1051,731,1024,780,1000)
   line('Harat el-Maghariba approach','lane',3.21,585,879,662,879,729,863,764,904,810,892,838,896,877,882,903,877)
-  line('From the Valley to Dung Gate','lane',4.1,792,808,802,870,822,918,859,939,870,1007,871,1050,878,1091)
+  local.line('From the Valley to Dung Gate','lane',4.1,...chain,222,22,231,46,238,75,
+    ...city(822,918),...city(859,939),...city(870,1007),...city(871,1050),...city(878,1091))
   line('Pavement access','path',2.55,870,791,881,803,887,819)
-  line('Franciscan Street','lane',3.1,113,559,138,581,179,541,205,592,257,599,313,587,405,553,437,541)
+  line('Franciscan Street','lane',3.1,121,554.5,138,581,179,541,205,592,257,599,313,587,405,553,437,541)
   line('Patriarchate Street','lane',3.5,256,598,246,651,267,682,270,690,283,743)
   local.line('Latin Patriarchate lane','lane',4.1,-352,-73,-365,-62,-366,-54,-347,-37,
     -319,-10,-303,7,-289,29,-285,35)
@@ -116,16 +128,19 @@ export function oldCity(zones:Zone[], routes:Trace[]) {
   line('Muristan lane','lane',3.6,504,838,504,698,534,695,563,682)
   line('Upper parvis lane','lane',2.98,411,719,433,698,501,706)
   line('Parvis approach','lane',3.76,440,803,438,740,421,719,430,696,458,694,458,677)
-  line('Three souqs','lane',3.8,565,840,566,753,559,638,551,516,545,438,547,354,511,299)
+  local.line('Three souqs','lane',3.8,-6,29,-5,-58,-12,-173,-20,-295,-26,-373,-24,-457,-17,-457)
   line('Eastern bazaar','lane',2.3,574,834,573,774,570,718,572,675,563,621)
-  line('Valley Street','lane',4.3,511,299,553,354,619,427,690,495,740,572,763,672,786,756,792,808)
-  line('Via Dolorosa · east','lane',4.1,1138,386,1097,395,977,398,806,426,765,441,721,440,671,453,619,427)
-  line('Via Dolorosa · west','lane',3.47,690,495,619,528,548,535,494,560,444,575,414,578)
+  local.line('Valley Street','lane',4.3,...valley)
+  local.line('Via Dolorosa · east','lane',4.1,567,-425,526,-416,406,-413,235,-365,158,-351,108,-343,93,-332)
+  local.line('Via Dolorosa · west','lane',3.47,134,-286,75,-275,23,-266,-17,-257,-77,-248,-127,-236,-157,-233)
   line('Herod’s Gate lane','lane',3.1,822,154,843,224,899,205,919,295,994,286,992,365,1001,396)
-  line('Bab Hitta approach','lane',3.81,553,354,608,266,607,245,696,261,767,238,845,222,949,186,1037,166)
-  line('Al-Atim approach','lane',3.25,621,429,755,388,828,405,835,469,817,488)
-  line('Bab an-Nadhir','lane',3.2,558,618,651,594,739,598,810,580,842,580)
-  line('Cotton merchants’ street','lane',3.1,609,727,709,717,759,704,863,698)
+  local.line('Bab Hitta approach','lane',3.81,-17,-457,2,-468,16,-491,39,-520,
+    54,-511,78,-499,92,-501,165,-515,242,-526,313,-543,378,-570)
+  local.line('Al-Atim approach','lane',3.25,-17,-457,2,-468,48,-462,108,-441,184,-423,236,-411,
+    251,-363,252,-342,246,-323)
+  local.line('Bab an-Nadhir','lane',3.2,-13,-193,78,-209,140,-221,180,-227,238,-234,273,-239)
+  local.line('Bab al-Hadid','lane',3,197,-156,212,-159,227,-157,248,-146,287,-154)
+  local.line('Cotton merchants’ street','lane',3.4,63,-64,141,-76,207.5,-89,250,-100,299,-113)
   line('South of Zion Gate','path',2.1,454,1271,481,1319,590,1261,679,1218,745,1165,878,1091,1018,1035,1161,998,1232,904)
   line('To the Kidron','street',5.37,1138,386,1199,380,1267,365,1330,313)
 }
