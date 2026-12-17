@@ -1,0 +1,150 @@
+import {createGlobe} from '../globe'
+import {createSky,skyHorizonWGSL} from '../sky'
+import {Batch} from '../surface'
+import type {Engine} from '../device'
+import type {V3} from '../mesh'
+import {add,clamp,mul,norm,look,mm,ortho} from '../math'
+import lighting from '../lighting.wgsl?raw'
+import roofs from '../roofs.wgsl?raw'
+import land from './land.wgsl?raw'
+import composite from '../composite.wgsl?raw'
+import {imagery} from './imagery'
+import {toEcef,type View} from './projection'
+import {sunlight} from './solar'
+import type {makeTerrain} from './terrain'
+
+const SAMPLES=4
+const loc=(shaderLocation:number,offset:number,format:GPUVertexFormat='float32x3')=>({shaderLocation,offset,format})
+const solid:GPUVertexBufferLayout={arrayStride:40,attributes:[loc(0,0),loc(1,12),loc(2,24),loc(3,36,'float32')]}
+const earth:GPUVertexBufferLayout={arrayStride:32,attributes:[loc(0,0),loc(1,12),loc(2,24,'float32x2')]}
+const pose:GPUVertexBufferLayout={arrayStride:32,stepMode:'instance',attributes:[loc(4,0,'float32x4'),loc(5,16,'float32x4')]}
+const next:GPUVertexBufferLayout={arrayStride:40,attributes:[loc(6,0),loc(7,12)]}
+export interface Pipelines {solid:GPURenderPipeline;road:GPURenderPipeline;model:GPURenderPipeline}
+export type Objects=(pass:GPURenderPassEncoder,tech:Pipelines,shadow:boolean)=>void
+
+export async function makeRenderer(engine:Engine,rings:ReturnType<typeof makeTerrain>){
+  const {device,context,canvas,format}=engine
+  const globeReady=createGlobe(device,format,SAMPLES)
+  const sky=createSky(device,format,SAMPLES)
+  const light=device.createShaderModule({label:'Jerusalem light and materials',code:[skyHorizonWGSL,roofs,lighting,land].join('\n')})
+  const postShader=device.createShaderModule({label:'Contact shadows',code:composite})
+  const finishing=device.createRenderPipelineAsync({layout:'auto',label:'Color grade',
+    vertex:{module:postShader,entryPoint:'screen'},fragment:{module:postShader,entryPoint:'finish',targets:[{format}]}})
+  const params=new Float32Array(64)
+  const uniform=(size:number)=>device.createBuffer({size,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST})
+  const frame=uniform(params.byteLength)
+  const frameLayout=device.createBindGroupLayout({entries:[{binding:0,visibility:GPUShaderStage.FRAGMENT|GPUShaderStage.VERTEX,buffer:{type:'uniform'}}]})
+  const globals=device.createBindGroup({layout:frameLayout,entries:[{binding:0,resource:{buffer:frame}}]})
+  const sunSize=engine.adapter.info.isFallbackAdapter?1024:3072
+  const shadowTex=device.createTexture({label:'Sun visibility',size:[sunSize,sunSize],format:'depth32float',
+    usage:GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.RENDER_ATTACHMENT})
+  const shadowView=shadowTex.createView()
+  const shLayout=device.createBindGroupLayout({entries:[
+    {binding:0,visibility:GPUShaderStage.FRAGMENT,texture:{sampleType:'depth'}},
+    {binding:1,visibility:GPUShaderStage.FRAGMENT,sampler:{type:'comparison'}}
+  ]})
+  const shadows=device.createBindGroup({layout:shLayout,entries:[{binding:0,resource:shadowView},
+    {binding:1,resource:device.createSampler({compare:'less-equal',minFilter:'linear',magFilter:'linear'})}]})
+  const transparency:GPUBlendState={
+    color:{operation:'add',srcFactor:'src-alpha',dstFactor:'one-minus-src-alpha'},
+    alpha:{operation:'add',srcFactor:'one',dstFactor:'one-minus-src-alpha'}
+  }
+  function pipe(name:string,vs:string,buffers:GPUVertexBufferLayout[],fragment:string|undefined,tiles?:GPUBindGroupLayout,bias=0){
+    const layouts=fragment?[frameLayout,shLayout]:[frameLayout]
+    if(tiles)layouts.push(tiles)
+    return device.createRenderPipelineAsync({label:name,layout:device.createPipelineLayout({bindGroupLayouts:layouts}),
+      vertex:{module:light,entryPoint:vs,buffers},
+      fragment:fragment?{module:light,entryPoint:fragment,targets:[{format,blend:tiles?transparency:undefined}]}:undefined,
+      primitive:{topology:'triangle-list',cullMode:tiles?'back':'none'},
+      multisample:{count:fragment?SAMPLES:1},
+      depthStencil:{format:'depth32float',depthWriteEnabled:true,depthCompare:'less-equal',
+        depthBias:fragment?bias:2,depthBiasSlopeScale:fragment?(bias?-.6:0):1.1}
+    })
+  }
+  const [globe,tiles,post,city,roads,model,depth,modelDepth]=await Promise.all([
+    globeReady,imagery(device),finishing,
+    pipe('Architecture','terrain',[solid],'light'),
+    pipe('Paving','terrain',[solid],'light',undefined,-6),
+    pipe('Instanced details','model',[solid,pose,next],'light'),
+    pipe('Building shadows','sunDepth',[solid],undefined),
+    pipe('Moving shadows','modelDepth',[solid,pose,next],undefined)
+  ])
+  const survey=await pipe('Geographic surface','land',[earth],'landscape',tiles.layout)
+  const surface=rings.map(({inner,outer,vertices,indices})=>({inner,outer,data:new Batch(device,{vertices,indices},'Jerusalem terrain '+outer)}))
+  const colorPass={solid:city,road:roads,model}
+  const depthPass={solid:depth,road:depth,model:modelDepth}
+  const exposure=uniform(32)
+  const tone=new Float32Array(8)
+  let width=0,height=0,allocated:GPUTexture[]=[]
+  let sceneView:GPUTextureView,depthView:GPUTextureView,target:GPUTextureView,screen:GPUBindGroup
+  function resize(){
+    width=canvas.width;height=canvas.height
+    allocated.forEach(t=>t.destroy());allocated=[]
+    const view=(name:string,samples:number,fmt:GPUTextureFormat,read=true)=>{
+      const tex=device.createTexture({label:name,size:[width,height],format:fmt,sampleCount:samples,
+        usage:GPUTextureUsage.RENDER_ATTACHMENT|(read?GPUTextureUsage.TEXTURE_BINDING:0)})
+      allocated.push(tex)
+      return tex.createView()
+    }
+    sceneView=view('Four-sample city',SAMPLES,format,false)
+    depthView=view('Street depth',SAMPLES,'depth32float')
+    target=view('Scene color',1,format)
+    screen=device.createBindGroup({layout:post.getBindGroupLayout(0),entries:[
+      {binding:0,resource:{buffer:exposure}},{binding:1,resource:target},{binding:2,resource:target},{binding:3,resource:depthView}
+    ]})
+  }
+  let surfaceReady=false
+  function render(v:View,elapsed:number,seconds:number,draw?:Objects,selected?:V3){
+    if(width!==canvas.width||height!==canvas.height)resize()
+    const {eye,target:aim,d,aspect,fov}=v
+    const {sun,daylight}=sunlight(seconds)
+    const lightDir=sun[1]>.14?sun:norm([sun[0],.14,sun[2]])
+    const span=clamp(d*1.94,57,2320)
+    const sunView=look(add(aim,mul(lightDir,2260)),aim)
+    const texel=span/sunSize
+    sunView[12]=Math.round(sunView[12]/texel)*texel
+    sunView[13]=Math.round(sunView[13]/texel)*texel
+    const shadow=mm(ortho(span/2,.5,4650),sunView)
+    params.set(v.vp)
+    params.set(shadow,16)
+    params.set(eye,32);params[35]=elapsed%65536
+    params.set(sun,36);params[39]=daylight
+    params.set([.22,.014,.32,0,span,0,d,1],40)
+    if(selected){params.set(selected,48);params[51]=1}else params[51]=0
+    params[52]=.84
+    device.queue.writeBuffer(frame,0,params)
+    const cmd=device.createCommandEncoder({label:'Atlas · Jerusalem'})
+    if((draw&&d<4900)||!surfaceReady){
+      const shade=cmd.beginRenderPass({colorAttachments:[],depthStencilAttachment:{
+        view:shadowView,depthLoadOp:'clear',depthStoreOp:'store',depthClearValue:1}})
+      if(draw&&daylight>.01&&d<4900){
+        shade.setBindGroup(0,globals)
+        draw(shade,depthPass,true)
+      }
+      shade.end()
+      surfaceReady=true
+    }
+    const pass=cmd.beginRenderPass({colorAttachments:[{view:sceneView,resolveTarget:target,loadOp:'clear',storeOp:'discard',clearValue:[.03,.06,.1,1]}],
+      depthStencilAttachment:{view:depthView,depthLoadOp:'clear',depthStoreOp:'store',depthClearValue:1}})
+    if(d>=16500)globe.draw(pass,elapsed,v.planetEye,v.planetTarget,v.planetUp,fov,aspect,toEcef(sun),2026)
+    else sky.draw(pass,eye,aim,fov,aspect,elapsed,sun,daylight,.22,.014,.32)
+    if(d<860000){
+      pass.setPipeline(survey)
+      pass.setBindGroup(0,globals);pass.setBindGroup(1,shadows);pass.setBindGroup(2,tiles.group)
+      for(const ring of surface){
+        if(ring.inner>Math.max(Math.abs(eye[0]),Math.abs(eye[2]))+v.far+120)break
+        ring.data.bind(pass)
+        pass.drawIndexed(ring.data.count)
+      }
+      if(d<15600&&draw)draw(pass,colorPass,false)
+    }
+    pass.end()
+    tone.set([0,elapsed%256,daylight,aspect,v.near,v.far,d,height])
+    device.queue.writeBuffer(exposure,0,tone)
+    const output=cmd.beginRenderPass({colorAttachments:[{view:context.getCurrentTexture().createView(),loadOp:'clear',storeOp:'store',clearValue:[0,0,0,1]}]})
+    output.setPipeline(post);output.setBindGroup(0,screen);output.draw(3);output.end()
+    device.queue.submit([cmd.finish()])
+  }
+  return {render,globe}
+}
+export type Renderer=Awaited<ReturnType<typeof makeRenderer>>

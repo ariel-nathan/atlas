@@ -9,6 +9,11 @@ import {Game} from './game'
 async function start(){
   const params=new URLSearchParams(location.search)
   const site=params.get('site')
+  if(site==='jerusalem'){
+    document.title='Atlas · Jerusalem, 2026'
+    const {startJerusalem}=await import('./jerusalem/start')
+    return startJerusalem(params)
+  }
   const pilot=site==='amboise'||(!site&&params.get('mode')!=='sandbox'&&!params.has('year'))
   if(pilot)document.title='Atlas · Amboise, 1495'
   // Fetch the interface in parallel with the adapter and local survey.
