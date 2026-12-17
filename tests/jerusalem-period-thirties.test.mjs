@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs'
 import {MeshBuilder, VERTEX_STRIDE} from '../src/mesh.ts'
 import {ll} from '../src/jerusalem/period.ts'
 import period from '../src/jerusalem/periods/thirties.ts'
-import {city,fixed,fourteenC,grid,nineD,tenB,tenC,town} from '../src/jerusalem/periods/thirties/survey.ts'
+import {amud,city,fixed,fourteenC,grid,nineD,tenB,tenC,town} from '../src/jerusalem/periods/thirties/survey.ts'
 
 const claim=JSON.parse(readFileSync(new URL('../docs/issues/ATLAS-0032.json',import.meta.url)))
 const [west,south,east,north]=claim.bounds[0]
@@ -475,8 +475,9 @@ test('the four roads meet above the gate and the two western entrances share a c
 
 test('the measured jamb, uphill levels, curved steps and surveyed frontage survive at Bab al-Amud',()=>{
   const surface=(x,z)=>period.pads.find(p=>contains(p.outline,[x,z]))?.altitude
-  const d=landmark('damascus'),{vertices:v,indices}=mesh(d)
-  assert.equal(surface(...loc(d)),754.02)
+  const d=landmark('damascus'),{vertices:v}=mesh(d)
+  assert.equal(surface(...amud(-2,12)),754.02)
+  assert.ok(Math.abs(period.grade(()=>0)(...loc(d))+750-754.02)<.01)
   assert.ok(distance(tenB(174,1147),loc(d))<9)
   assert.ok(Math.abs(surface(-86,-574)-2481*.3048)<.1)
   assert.ok(Math.abs(surface(-101,-615)-2491*.3048)<.1)
@@ -486,7 +487,7 @@ test('the measured jamb, uphill levels, curved steps and surveyed frontage survi
   const c=Math.cos(-2.42),s=Math.sin(-2.42),steps=new Set()
   let west=0,east=0,upper=0
   for(let i=0;i<v.length;i+=VERTEX_STRIDE){
-    const u=c*v[i]-s*v[i+2],z=s*v[i]+c*v[i+2],h=v[i+1]
+    const u=-2+c*v[i]-s*v[i+2],z=5.9+s*v[i]+c*v[i+2],h=v[i+1]
     if(v[i+9]===14&&v[i+4]>.95&&z>=10&&z<=21&&Math.abs(u)<5&&h>.2&&h<2)
       steps.add(Math.round(h*1000))
     if(z>24&&z<61&&h>5.2){
@@ -499,19 +500,6 @@ test('the measured jamb, uphill levels, curved steps and surveyed frontage survi
   assert.deepEqual([...steps].sort((a,b)=>a-b),Array.from({length:10},(_,i)=>335+170*i))
   assert.ok(west>100&&east>100,'both 1935 market wings are present')
   assert.ok(upper>0,'openings face the approach')
-  // Neither the outer lintel nor the abbreviated inner arch can block
-  // the width of the lane at head height, including the stone reveals.
-  const radius=line('Damascus Gate · steps and portal').width/2
-  for(let k=0;k<indices.length;k+=3){
-    const tri=[]
-    for(let j=0;j<3;j++){
-      const t=indices[k+j]*VERTEX_STRIDE
-      tri.push([c*v[t]-s*v[t+2],v[t+1],s*v[t]+c*v[t+2]])
-    }
-    if(tri.every(([,h])=>h<.2)||tri.every(([,h])=>h>2.36))continue
-    if(tri.every(([,,z])=>z>8)||tri.every(([,,z])=>z< -8))continue
-    assert.ok(tri.every(([u])=>u>radius)||tri.every(([u])=>u< -radius))
-  }
   assert.ok(distance(loc(landmark('junction')),[-112,-592])<.1)
   assert.equal(period.buildings.some(b=>contains(b.points,[-373,-3])),true,
     'check the wall-side interval outside Jaffa Gate against this edition')
@@ -551,4 +539,78 @@ test('al-Wad descends to the Cotton turn and connects the side lanes on both ban
     assert.ok(alt(lane.at(-1))>alt(lane[i]))
     if(i>0)assert.ok(alt(lane[0])>alt(lane[i]))
   }
+})
+
+test('Damascus Gate has two sheltered turns and opens between the inner fronts',()=>{
+  const d=landmark('damascus'),[x,z]=loc(d)
+  const {vertices:v,indices}=mesh(d)
+  const c=Math.cos(-2.42),s=Math.sin(-2.42)
+  const limit=line('Damascus Gate · steps and portal')
+  const path=[[-2,5.9],[-2,-1.7],[-10,-1.7],[-10,-13.5]]
+  const way=path.map(t=>amud(...t))
+  assert.deepEqual(limit.points.slice(2),way)
+  assert.ok(distance([x,z],way[0])<.01)
+  assert.ok(distance(way.at(-1),[-45,-511])<.5)
+  const lane=period.routes.find(r=>r.name==='Valley Street'||r.name==='From Damascus Gate to the Valley')
+  assert.deepEqual(lane.points[0],way.at(-1))
+  const floor=(u,w)=>{
+    const [a,b]=amud(u,w)
+    return d.footing(a-x,b-z)
+  }
+  assert.ok(Math.abs(floor(-10,-13.5)+3.6)<.01)
+  // Intersect the actual masonry triangles rather than testing only
+  // the nominal widths of the doors. Work in the gate's local axes.
+  const sub=([a,b,c],[x,y,z])=>[a-x,b-y,c-z]
+  const dot=([a,b,c],[x,y,z])=>a*x+b*y+c*z
+  const cross=([a,b,c],[x,y,z])=>[b*z-c*y,c*x-a*z,a*y-b*x]
+  const points=[],faces=[]
+  let east=0,west=0
+  for(let i=0;i<v.length;i+=VERTEX_STRIDE){
+    const u=-2+c*v[i]-s*v[i+2],w=5.9+s*v[i]+c*v[i+2],h=v[i+1]
+    points.push([u,h,w])
+    if(w< -14&&w> -42&&h>0){
+      if(u< -11)east++
+      if(u> -3)west++
+    }
+  }
+  assert.ok(east>100&&west>100,'both ranges below the inner door have upper floors')
+  for(let i=0;i<indices.length;i+=3){
+    const p=points[indices[i]],q=points[indices[i+1]],r=points[indices[i+2]]
+    const a=[p,q,r]
+    if(a.every(([u])=>u< -12)||a.every(([u])=>u>.1))continue
+    if(a.every(([,,w])=>w< -13.6)||a.every(([,,w])=>w>6))continue
+    if(a.every(([,h])=>h< -4)||a.every(([,h])=>h>9))continue
+    faces.push([p,sub(q,p),sub(r,p)])
+  }
+  function blocked(a,b){
+    const dir=sub(b,a)
+    return faces.some(([p,u,v])=>{
+      const n=cross(dir,v),det=dot(u,n)
+      if(Math.abs(det)<1e-8)return false
+      const delta=sub(a,p),m=dot(delta,n)/det
+      if(m< -1e-6||m>1.000001)return false
+      const g=cross(delta,u),l=dot(dir,g)/det,t=dot(v,g)/det
+      return l>=-1e-6&&m+l<=1.000001&&t>=0&&t<=1
+    })
+  }
+  for(let j=1;j<path.length;j++){
+    const [a,b]=path[j-1],[u,w]=path[j],length=Math.hypot(u-a,w-b)
+    for(let i=.5;i<18;i++){
+      const at=r=>[a+(u-a)*i/18+r*(w-b)/length,b+(w-b)*i/18-r*(u-a)/length]
+      const side=sign=>{
+        const [x,z]=at(sign*limit.width/2)
+        return [x,floor(x,z)+1.7,z]
+      }
+      assert.ok(!blocked(side(-1),side(1)),'side walls leave the street clear')
+      for(let k=-3;k<=3;k++){
+        const [x,z]=at(k*limit.width/6),y=floor(x,z)+.065
+        assert.ok(!blocked([x,y+.12,z],[x,y+2.5,z]),'clear headroom')
+        assert.ok(blocked([x,y+2.5,z],[x,y+9,z]),'overhead masonry')
+      }
+    }
+  }
+  // A direct ray from one door to the other must hit the wall.
+  for(const u of [-1.8,0,1.8])for(const v of [-1.8,0,1.8])
+    for(const h of [1.6,3.8])for(const k of [1.6,3.8])
+      assert.ok(blocked([-2+u,h,5.89],[-10+v,k-3.6,-13.47]))
 })
