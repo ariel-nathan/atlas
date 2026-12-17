@@ -68,6 +68,7 @@ test('New west court stonework replaces its mapped buildings and preserves adjac
 
 test('Outlying models clear only their own footprints and preserve mapped approaches',()=>{
   const expected=new Map([
+    ['library',[]], // absent from this extract
     ['station',[44718669,44718669]], // two parts share one way
     ['cross',[20216954]],
     ['theatre',[44285817]],

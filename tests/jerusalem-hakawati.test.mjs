@@ -50,7 +50,7 @@ const [theatre,house]=models
 test('the two named landmarks fit the December claim and the tangent frame',()=>{
   const {landmarks}=checkDistricts([{district,issue}],project,ground,plan)
   assert.deepEqual(landmarks.map(v=>v.id),['el-hakawati','american-colony-hotel'])
-  assert.equal((district.observations??district.observations).length,3)
+  assert.equal(district.observations.length,3)
   assert.ok(district.summary.length<=240)
   for(const [from,until,match] of [
     ['2026-11-30','2026-12-01',false],['2026-12-01','2026-12-02',true],

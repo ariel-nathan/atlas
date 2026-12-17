@@ -17,10 +17,17 @@ import cross from './districts/cross.ts'
 import theatre from './districts/theatre.ts'
 import museum from './districts/museum.ts'
 import hakawati from './districts/hakawati.ts'
+import library from './districts/library.ts'
 
-export const modern:District[]=[dome,jaffa,sepulchre,souk,hurva,james,damascus,zion,kidron,station,cross,theatre,museum,hakawati]
+export const modern:District[]=[dome,jaffa,sepulchre,souk,hurva,james,damascus,zion,kidron,station,cross,theatre,museum,hakawati,library]
 export type Destination=Stop&{id:string,name:string,owner:string,area:string,note:string,he?:string,ar?:string,observations?:string[],alias?:string}
 const framing:Record<string,Partial<Stop>>={
+  'national-library':{range:192,yaw:-.70,pitch:.48,lift:11},
+  'ecce-homo-arch':{range:21,lift:5.5,pitch:.28},
+  'sabil-bab-al-nazir':{range:10.2,lift:2.6,pitch:.31},
+  'rockefeller-museum':{range:156,lift:10,pitch:.59},
+  'al-kas':{range:28,lift:3.2,pitch:.53},
+  'paulus-haus':{range:75,lift:9,pitch:.4},
   'first-station':{range:83,yaw:1.8273,pitch:.38,lift:4.9},
   'monastery-of-the-cross':{range:132,yaw:-.52,pitch:.53,lift:7.4},
   'jerusalem-theatre':{range:214,yaw:.58,pitch:.56,lift:8},
@@ -43,7 +50,7 @@ const framing:Record<string,Partial<Stop>>={
   'al-kubakiyya':{range:17,lift:3.4,pitch:.39,yaw:-2.24},
   'mamilla-avenue':{range:35,lift:2.9,pitch:.38},
   'jaffa-gate':{range:41,lift:5.8,pitch:.49,yaw:-1.80},
-  'damascus-gate':{range:71,lift:8,pitch:.38},
+  'damascus-gate':{range:87,lift:6.4,pitch:.43},
   'dormition-tower':{range:94,lift:23,pitch:.38},
   'dormition-abbey':{range:111,lift:14,pitch:.46},
   'hurva-synagogue':{range:64,lift:13,pitch:.58},
@@ -52,7 +59,7 @@ const framing:Record<string,Partial<Stop>>={
   'absalom-monument':{range:50,lift:10,pitch:.49},
   'cardo':{range:34,lift:1.6,pitch:.73,yaw:2.48},
   'st-james':{range:84,lift:9,pitch:.62},
-  'suq-al-qattanin':{range:115,lift:6,pitch:.68},
+  'suq-al-qattanin':{range:19,lift:1.85,pitch:.012,yaw:-1.47021},
   'holy-sepulchre':{range:132,lift:14,pitch:.48}
 }
 export function stops(sites:Anchor[]):Destination[]{
