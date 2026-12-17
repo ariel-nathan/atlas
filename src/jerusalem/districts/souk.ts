@@ -359,7 +359,7 @@ function westernDoor(m: MeshBuilder) {
 
 function easternCanopy(m: MeshBuilder) {
   const band = [0x975947,chalk,0x655c54,stone[1]]
-  m.box(0,7.67,-1.195,7.126,7.38,.31,stone[0])
+  m.box(0,7.68,-4.078,7.122,7.36,.31,stone[0])
   for (let i = 0; i < 11; i++) {
     for (const s of [-1,1])
       m.box(s*3.397,.329+i*.659,-.518,.364,.659,1.036,band[i%4])
@@ -368,13 +368,34 @@ function easternCanopy(m: MeshBuilder) {
   const left: Arc = [[-2.061,4.185],[-2.122,4.69],[-1.893,5.174],[-1.509,5.411],
     [-1.136,5.4],[-1.082,5.786],[-.856,6.143],[-.501,6.483]]
   const lobes: Arc = [...left,[0,6.795],...left.toReversed().map(([x,y]): [number,number] => [-x,y])]
-  m.push(0,0,-.772)
+  m.push(0,0,-3.678)
   arch(m,lobes,lobes.map(([x,y]) => [x*1.138,y+.192]),.282,band)
+  // Three relieving courses and the seven pale and dark wedge stones
+  // above the rectangular opening. Use no conjectural inscriptions.
+  const old=m.material
+  m.material=0
+  const palette=[0x66534b,0xdfd2b8,0x584942,0xcebb9c]
+  for(let i=0;i<3;i++)ledge(m,(i-1)*1.131,4.244,-.052,1.126,.244,.45,stone[i])
+  for(let i=-3;i<=3;i++){
+    const x=i*.438
+    m.quad([x-.218,4.246,-.061],[x+.218,4.246,-.061],
+      [x*1.081+.235,4.481,-.084],[x*1.081-.235,4.481,-.084],i%2?palette[0]:palette[1])
+  }
+  for(let i=0;i<4;i++)panel(m,0,4.579+i*.193,-.159,3.714,.193,palette[(i+2)%4])
+  panel(m,0,5.58,-.191,.858,.625,0x392f26)
+  for(let i=-2;i<=2;i++)panel(m,i*.154,5.58,-.18,.029,.615,0x907754)
+  for(const h of [5.39,5.76])panel(m,0,h,-.171,.85,.022,0x997d56)
+  for(const side of [-1,1]){
+    panel(m,side*1.948,4.57,-.13,.148,.824,stone[3])
+    panel(m,side*.549,5.58,-.167,.196,.67,stone[1])
+  }
+  m.material=old
   m.pop()
   // Five tiers of folded stone cells below a shallow half dome.
   const rim = (i: number, n: number, level: number): V3 => {
     const t = (i/n-.5)*Math.PI
-    return [(3.206-.121*level)*Math.sin(t),7.023+level*.451,-1.032+(.21+level*.119)*Math.cos(t)]
+    const r=3.206-.121*level
+    return [r*Math.sin(t),7.023+level*.451,-.612-r*Math.cos(t)]
   }
   for (let level = 0; level < 5; level++) {
     const n = 13-level
@@ -385,7 +406,14 @@ function easternCanopy(m: MeshBuilder) {
       p[1] -= .284
       p[2] += .144
       m.tri(a,b,p,aged).tri(b,c,p,stone[2]).tri(c,d,p,chalk).tri(d,a,p,stone[1])
-      if (level===4) m.tri(d,c,[0,10.82,-1.03],stone[i%5])
+      if (level!==4) continue
+      // The half dome curves back towards the visitor over the cells.
+      const shell=(k:number,j:number):V3=>{
+        const angle=(k/n-.5)*Math.PI,s=j*Math.PI/10,r=2.601*Math.cos(s)
+        return [r*Math.sin(angle),9.278+1.72*Math.sin(s),-.612-r*Math.cos(angle)]
+      }
+      for(let j=0;j<4;j++)m.quad(shell(i,j),shell(i+1,j),shell(i+1,j+1),shell(i,j+1),stone[(i+j)%5])
+      m.tri(shell(i,4),shell(i+1,4),[0,10.998,-.612],stone[i%5])
     }
   }
 }

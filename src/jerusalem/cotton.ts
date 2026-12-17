@@ -60,8 +60,11 @@ export function passageSupport(dx:number,dz:number,base:number){
 /** The camera follows the finished surfaces rather than the recessed bed.
  * Return the step top at the eye and at the focus of the lens. */
 export function passageWalk(dx:number,dz:number,base:number){
-  if(dx< -52||dx>71||Math.abs(dz)>22)return base
+  if(dx< -52||dx>74||dz< -140||dz>29)return base
   const {u,v,d,w}=passageFrame(dx,dz)
+  // The vaulted western portico is above the same recessed stair bed.
+  if(d>=length-7.49&&d<length&&((w>=7.86&&w<125.35)||(w<=-7.86&&w> -21.64)))return court+.045
+  if(Math.abs(dz)>22)return base
   if(d>=length&&d<outer+6.8&&Math.abs(w)<outerHalf+6.56){
     const progress=Math.max((d-landing)/run,(Math.abs(w)-wing)/sideRun)
     return progress>9?court+.021:sill+rise*clamp(Math.ceil(progress),0,9)
@@ -150,12 +153,12 @@ export function inclineHall(m:MeshBuilder){
 function portalShutters(m:MeshBuilder){
   for(const side of [-1,1]){
     // Paired shutters are swung back into the vestibule.
-    m.push(side*1.91,0,1.41,side*.035)
-    m.box(0,1.98,0,.117,3.94,1.8,0x2f6451)
-    for(let i=0;i<=6;i++)m.box(-side*.068,1.98,-.78+i*.26,.02,3.9,.033,0x28503f)
+    m.push(side*1.431,0,2.089,side*.035)
+    m.box(0,1.994,0,.117,3.958,1.25,0x2f6451)
+    for(let i=0;i<=6;i++)m.box(-side*.068,1.99,-.552+i*.184,.02,3.9,.033,0x28503f)
     for(const y of [.36,1.74,3.39]){
-      m.box(-side*.086,y,0,.039,.132,1.81,0x213d35)
-      for(const z of [-.77,-.33,.14,.52,.78])
+      m.box(-side*.086,y,0,.039,.132,1.24,0x213d35)
+      for(const z of [-.528,-.282,.046,.31,.528])
         m.box(-side*.111,y,z,.037,.046,.046,0xb09252)
     }
     m.pop()
@@ -207,15 +210,15 @@ export function cottonEntrance(m:MeshBuilder,canopy:(mesh:MeshBuilder)=>void){
     slab(m,side*5.73,4.3,2.9,length,-2.43,10.36,ash)
     slab(m,side*5.73,4.3,2.9,length+.13,10.36,10.63,lime)
     // Broad piers flanking the door and a bench on each return.
-    slab(m,side*2.72,1.72,2.56,3.35,-.04,4.02,face)
+    slab(m,side*2.415,2.33,2.56,3.35,-.04,4.02,face)
     slab(m,side*3.09,.86,3.28,length-.24,0,.386,shade)
     slab(m,side*3.05,.99,3.28,length-.2,.386,.478,lime)
     slab(m,side*5.86,4.54,length-.19,length+.11,3.86,4.04,lime)
     slab(m,side*5.86,4.54,length-.19,length+.12,9.78,10.03,lime)
   }
   slab(m,0,5.08,-.8,3.48,6.74,8.5,shade)
-  slab(m,0,4.6,2.46,3.46,3.98,6.76,ash)
-  slab(m,0,3.84,3.39,3.54,3.97,4.22,dark)
+  slab(m,0,4.6,2.46,3.46,4,6.76,ash)
+  slab(m,0,2.86,3.22,3.58,4,4.19,dark)
   m.material=0
   portalShutters(m)
   m.material=14
@@ -230,7 +233,7 @@ export function cottonEntrance(m:MeshBuilder,canopy:(mesh:MeshBuilder)=>void){
     slab(m,side*3.405,.355,3.35,length-1.037,-.06,7.356,ash)
     slab(m,side*3.57,.71,2.8,length-.82,7.23,11.64,face)
   }
-  slab(m,0,6.55,2.74,length-1.12,7.28,11.582,ash)
+  slab(m,0,6.55,2.74,length-4.1,7.28,11.582,ash)
   m.pop()
   m.push(gx,0,gz,gateYaw)
   returnStair(m)

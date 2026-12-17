@@ -50,6 +50,8 @@ export function planting(plan:Plan,sites:Footprint[],ground:Ground,historical=fa
   // vertical building mask. Only clear generated trees, not surveyed ones.
   if(!historical&&sites.some(s=>s.id==='suq-al-qattanin')){
     paint([[301,-126],[334,-132],[339,-102],[306,-94]],cleared)
+    paint([[272,-235],[293,-239],[324,-75],[303,-70]],cleared)
+    paint([[304,-152],[316,-156],[324,-124],[309,-121]],cleared)
   }
   const out:number[]=[]
   function add(x:number,z:number,type:number,seed:number,observed=false,shrink=1){

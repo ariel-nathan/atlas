@@ -1,3 +1,4 @@
+import {renderRiwaq} from './riwaq'
 import {renderApproach} from './approach'
 import {canopy} from './canopy'
 import {inFrame} from './visibility'
@@ -29,11 +30,13 @@ export function createUrban(device:GPUDevice,bytes:ArrayBuffer,rings:ReturnType<
   const showing:RenderItem[]=[]
   const landmarks=sites.map(site=>{
     const m=new MeshBuilder()
-    const y=site.id==='suq-al-qattanin'?site.y:ground(site.x,site.z)
+    const hall=site.id==='suq-al-qattanin'
+    const y=hall?site.y:ground(site.x,site.z)
     m.push(site.x,y,site.z).append(site.mesh).pop()
     const wall=site.id==='western-wall'
     if(wall)renderApproach(m)
-    return {mesh:new Batch(device,m.build(),site.name),site,reach:wall?135:site.reach,show:false,cast:false}
+    if(hall)renderRiwaq(m,site.x,site.z)
+    return {mesh:new Batch(device,m.build(),site.name),site,reach:wall?135:hall?145:site.reach,show:false,cast:false}
   })
   worker.onerror=e=>{status.error=e.message;console.error('City worker',e.message)}
   worker.onmessage=({data}:{data:CellInfo[]|Result|Grove})=>{

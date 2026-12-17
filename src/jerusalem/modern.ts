@@ -78,6 +78,20 @@ export function stops(sites:Anchor[]):Destination[]{
     x:307.11,z:-110.54,range:33,yaw:1.75,pitch:.22,lift:5.8,
     note:'Look for the red, black and pale arch above the three-sided steps. The gate turns slightly from the covered street. The rise follows measurements from 1865. Individual steps and colours are approximate.'
   },{
+    id:'western-portico',owner:'integration',area:'Western arcade',name:'Western portico',ar:'الرواق الغربي',
+    alias:'Western arcade · Riwaq · Bab al-Hadid · Iron Gate',
+    x:296.841,z:-145.269,range:20,yaw:.17904,pitch:.03,lift:1.89,
+    note:'The vaults turn in two directions. Each opens toward the court on the right and into the next bay ahead. The Iron Gate is on the left farther along. The pier spacing follows the 1865 survey. The vault profiles and upper rooms are estimates.'
+  },{
+    id:'iron-gate',owner:'integration',area:'Western arcade',name:'Iron Gate and western arcade',
+    alias:'Bab al-Hadid',ar:'باب الحديد',he:'שער הברזל',
+    x:299,z:-156,range:66,yaw:1.225,pitch:.273,lift:4.8,
+    note:'Through the arcade, the Iron Gate opens under a horseshoe arch. The arched passage divides two runs of stone piers. The gallery follows the footprint of the western wall. Earlier views show this frontage at varying levels of detail.'
+  },{
+    id:'al-wad-portal',owner:'souk',area:'Al-Wad',name:'West entrance to the Cotton Market',
+    x:205.98,z:-99.55,range:2.52,yaw:-1.47,pitch:.034,lift:2.15,
+    note:'Four steps lead up from the narrow street. The seven stones in the lintel interlock. The floor slopes east under thirty bays. Compare the earlier frontage using the 1865 view.'
+  },{
     id:'beit-haliba',owner:'integration',area:'Western Wall plaza',name:'Beit HaLiba',he:'בית הליבה',
     x:221.98,z:24.09,range:79,yaw:1.26,pitch:.44,lift:7,
     note:'The heritage building rests on a steel frame above the excavations. Its recessed lower storey faces the plaza. The footprint and window spacing are approximate.'

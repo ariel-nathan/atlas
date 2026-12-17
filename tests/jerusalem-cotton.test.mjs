@@ -81,3 +81,17 @@ test('The real terrain stays below the street, gate and three flights of return 
     }
   }
 })
+
+test('A 2.5 by 4 m rectangular opening separates the shop walk from the court',()=>{
+  for(const x of [-1.239,-.49,.49,1.239]){
+    const h=hits(gate(2.93,x)).filter(a=>a>top+.02)
+    close(Math.min(...h),top+4)
+  }
+  for(const x of [-1.261,1.261]){
+    const h=hits(gate(2.93,x))
+    // Both the top and base of the jamb intersect. The lintel also
+    // overlaps its upper face by two centimetres.
+    assert.ok(h.some(v=>Math.abs(v-(top+4.02))<.002))
+    assert.ok(h.some(v=>Math.abs(v-(top-.04))<.002))
+  }
+})
