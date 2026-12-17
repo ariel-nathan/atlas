@@ -121,16 +121,33 @@ export const journeys:Journey[]=[
       'Trace the barrier across the outlet of the valley. Its lower courses date back to the Iron Age. Both views show the hollow before the broad stone steps of the later pool. The extent of open water in either year is uncertain.',
       ['ruins','The exposed dam'],['hasmonean','Water behind the barrier'])
   ]},
-  {id:'damascus',place:'Damascus Gate',anchor:{x:-48,z:-506,range:150,yaw:.28,pitch:.7,lift:7},chapters:[
+  {id:'damascus',place:'Damascus Gate',anchor:{x:-57.25,z:-522,range:168,yaw:.46,pitch:.62,lift:1},chapters:[
     pair(200,570,.49,'The column in the square',
       'Two routes lead south from the northern entrance. The Madaba mosaic shows a column between them. The Roman view uses the later mosaic to suggest one layout. Its exact height and date are uncertain.',
       ['aelia','The Roman entrance'],['byzantine','The mosaic and streets']),
     pair(1490,1541,.52,'A new gatehouse',
       'Fragments mark the older approach to the city in 1490. Their height is unknown. In the Ottoman view a fortified gateway spans the same route. Follow the fork in the streets just inside it.',
       ['mamluk','The approach from Nablus'],['ottoman','The northern entrance']),
-    pair(1541,2026,.48,'The northern entrance today',
-      'The modern approach descends toward the gate. The two towers still frame an entry that turns before reaching the streets inside. Look at the changing ground level outside the wall.',
-      ['ottoman','The Ottoman gate'],['damascus','The northern walls today'])
+    {...pair(1541,2026,.48,'The northern entrance today',
+      'Look down the slope between the two towers. The approach now descends in steps to a bridge. Beyond the opening, a turn to the left and another to the right lead into the city.',
+      ['ottoman','The Ottoman gate'],['damascus','The northern walls today']),
+      framing:{range:110,yaw:-2.23,pitch:.48,lift:2}},
+    {...pair(1935,1945,.53,'The shops outside the gate',
+      'Find the two rows of shops under the towers. Photographs from September 1937 show workers taking them down. By 1945 the cleared ground opened up the view of the walls. The colours of the shades and the shape of the steps are estimates.',
+      ['thirties','Shops on the 1935 survey'],['mandate','Photographs of the clearance']),
+      framing:{range:85,yaw:-2.46,pitch:.44,lift:2.2}},
+    {...pair(1980,1995,.53,'A place to sit',
+      'Follow the curve of the steps outside the gate. Work on the square was under way in 1980. The first phase finished in 1981, with seating cut into the slope. The exact extent of the works in the earlier view is uncertain.',
+      ['eighties','The square under construction'],['nineties','The stepped approach']),
+      framing:{range:126,yaw:-2.94,pitch:.7,lift:0}},
+    {...pair(1865,2026,.36,'The arch below the bridge',
+      'Look to the left of the main doorway, close to the ground. In 1865 rubble reached the curve of the older arch. Today a stair leads down beside the bridge to the Roman passage. The depth of the cutting is approximate.',
+      ['wilson','A survey and two photographs'],['damascus','The eastern arch'],['integration','The two levels']),
+      framing:{range:30,yaw:-2.5,pitch:.38,lift:.4}},
+    {...pair(1865,1865,.5,'Two turns in the wall',
+      'Trace the entrance on the survey. The street disappears under the wall and emerges farther east. The turn and the descent explain why the two doors face different parts of the street. The vaults hide most of the route from above.',
+      ['atlas1865','The city sheet'],['wilson','The gate passage'],['integration','Street levels']),
+      framing:{range:148,yaw:0,pitch:1.565,lift:0}}
   ]},
   {id:'mamilla',place:'Mamilla Pool',sheet:'wide',anchor:{x:-983.5,z:-108,range:320,yaw:0,pitch:1.52,lift:0},chapters:[
     {...pair(1865,1945,.47,'One pool, two names',
