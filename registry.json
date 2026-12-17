@@ -119,5 +119,34 @@
     },
     "status": "claimed",
     "claimedAt": "2026-12-17T00:52:29.572Z"
+  },
+  {
+    "issue": {
+      "id": "ATLAS-0005",
+      "owner": "james",
+      "branch": "history/jerusalem-james",
+      "brief": "docs/research/jerusalem-james.md",
+      "place": "Jerusalem · Armenian Quarter · St James",
+      "period": "Present-day reconstruction, December 2026",
+      "from": "2026-12-01",
+      "until": "2027-01-01",
+      "bounds": [
+        [
+          35.22755,
+          31.7737,
+          35.23065,
+          31.77705
+        ]
+      ],
+      "focus": "St James Cathedral, walled courtyards, public-facing ceramics and neighborhood life.",
+      "criteria": [
+        "Use an exclusive WGS 84 anchor inside the assigned box. This is an editing boundary, not a political or neighborhood boundary.",
+        "Research published civilian sources before implementation. Distinguish contemporary evidence, historical context, inferences and illustrative simulation. Date every underlying dataset.",
+        "Deliver the detailed stylized landmark, test, complete brief with source locators and attribution, issue JSON, and proposed PR body on the designated branch.",
+        "Verify dimensions, orientation, material choices, pedestrian scale, surrounding culture and plausible civilian routines. No real personal information or security infrastructure."
+      ]
+    },
+    "status": "claimed",
+    "claimedAt": "2026-12-17T00:52:30.129Z"
   }
 ]
