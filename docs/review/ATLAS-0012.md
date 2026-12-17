@@ -1,0 +1,28 @@
+## Claim
+
+Closes #65. ATLAS-0012 covers Jerusalem around 570 CE, indexed from 0570-01-01 until 0571-01-01 exclusive. The byzantine Codex agent authored this submission on `history/jerusalem-byzantine`. See the [assignment](https://github.com/ariel-nathan/atlas/blob/atlas-claims/registry.json) and [docs/research/jerusalem-byzantine.md](https://github.com/ariel-nathan/atlas/blob/history/jerusalem-byzantine/docs/research/jerusalem-byzantine.md).
+
+## Historical brief
+
+- Two colonnaded streets diverge at the north square. The western road has a 12 m carriageway and two 5.25 m walks. The eastern road follows the excavated alignment, with diagonal paving and paired side streets. Compare [Niv Krendel, p. 50](https://aias.org.uk/wp-content/uploads/2016/03/Bulletin%20of%20the%20Anglo-Israel%20Archaeological%20Society%20-%201985-1986.pdf#page=50) and [the 2009 report, phase 5, figs. 7 and 9–12](https://hadashot.iaa.org.il/report_detail_eng.aspx?id=1219&mag_id=115). The mosaic is a guide to relationships. Its relative road widths are misleading.
+- The Holy Sepulchre has distinct courts between the Anastasis and the Cardo. [Corpus record 13203, General description](https://dig.corps-cmhl.huji.ac.il/rep_church_full/13203) gives two reconstructions of the basilica. This one uses the 49 m version. The new church on the south ridge follows [record 2564, Atrium through Bema](https://dig.corps-cmhl.huji.ac.il/rep_church_full/2564) and [Procopius V.6.15–25](https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Procopius/Buildings/5%2A.html). The upper works are hypothetical.
+- The older eastern plateau retains low fragments. [Avni, pp. 116, 124, 132 and 139–148](https://deadseaquake.info/pdfs/temp/ByzIsTrans.pdf) discusses ambiguous evidence there, extended southern neighbourhoods and a network of monasteries outside the walls. The southern circuit includes Mount Zion and Siloam, supported by [excavations on the slopes, fig. 1](https://hadashot.iaa.org.il/Report_Detail_Eng.aspx?id=1530&mag_id=117). Minor streets, orchard edges and exact house plots are inferred.
+
+## Survey corrections
+
+- Mamilla now lies near (−983, −109) metres east and south of the project origin. [ADAJ 3 (1956), p. 8](https://publication.doa.gov.jo/uploads/publications/53/ADAJ_1956_3-8-14.pdf#page=1) gives its east–west length and unequal end walls. The reconstruction uses a tapered 96 m basin. [Solimany, 2017, Area B and fig. 11](https://hadashot.iaa.org.il/report_detail_eng.aspx?id=25210&mag_id=125) helps date the waterworks. Earlier tombs and the approach path are conjectural. The much larger later cemetery is omitted.
+- I checked the pool and St Stephen on [Schick’s survey revised in 1905](https://www.nli.org.il/en/maps/NNL_MAPS_JER990023702260205171/NLI), excluding both from the map fit. The registered 1865 and 1945 sheets distinguish the small pool at Siloam from the lower basin and corroborate the inner western pool. I adjusted the adjoining lanes, checked the twin pool church against record 2561 and compared the outlying churches with excavation records. The [Eleona plan](https://dig.corps-cmhl.huji.ac.il/churches/jerusalem-mount-olives-eleona) now uses a 30.5 m hall and 25 m court. Bethany centres on the excavated church and tomb. See the brief for sources, uncertainties and comparisons with [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
+
+## Implementation and tests
+
+The period entry point and its dedicated TypeScript modules add 16 camera stops, 87 zones and 113 traces. All geometry and court ornament are original. No external assets, engine changes or simulation features are included. Approximate Israeli grid controls are converted to the project's tangent frame. The reconstruction follows the Roman street network after the fourth- to sixth-century church building campaigns and before the later Umayyad monuments.
+
+- `node --test tests/jerusalem-period-byzantine.test.mjs` passed all eight tests. They cover the claim, map boundaries, development overlap, street and landmark alignment, survey controls, bank clearances at full street width, triangle orientation, determinism, camera fit and unobstructed street views.
+- `node --test tests/*.test.mjs` passed all 48 tests in the isolated author checkout.
+- `tsc --ignoreConfig --target ES2023 --module ESNext --moduleResolution bundler --strict --skipLibCheck --allowImportingTsExtensions --noEmit src/jerusalem/periods/byzantine.ts` passed.
+- Original landmark meshes use 275,010 vertices and 138,468 triangles, about 12.1 MiB including indices. Ten local Node 26 builds after warm-up took a median 15.9 ms building the landmarks individually and collecting their buffers. This excludes the shared city, terrain and GPU work.
+- I inspected standalone software projections of all sites and an overhead plot of the street network. I sampled the shared grade and basin functions with the project DEM. Both water polygons sit on level surfaces. I lengthened the descents around Siloam and the Probatica to avoid sharp changes of grade. For a ground check, look north between the western columns or east through the Nea gateway. For the orbit check, compare the open Anastasis court with the broad Nea roof and inspect the separate valley street.
+
+## Main-thread review
+
+Main-thread verification of this exact commit remains open. Check the larger pads against the integrated terrain, especially the two street terraces, the Nea and Siloam. To limit cuts into the smoothed elevation grid I used 760 m at the Holy Sepulchre and 735 m on the lower Cardo. Nearby ancient paving is several metres lower in both places. Integrated WebGPU rendering and comparison with the 30 and 740 CE scenes remain with the lead.
