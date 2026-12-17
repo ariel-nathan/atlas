@@ -1,0 +1,25 @@
+{
+  "id": "ATLAS-0025",
+  "owner": "ruins",
+  "branch": "history/jerusalem-ruins",
+  "brief": "docs/research/jerusalem-ruins.md",
+  "place": "Jerusalem · After the Babylonian conquest",
+  "period": "Circa 580 BCE",
+  "from": "-0580-01-01",
+  "until": "-0579-01-01",
+  "bounds": [
+    [
+      35.146,
+      31.705,
+      35.316,
+      31.849
+    ]
+  ],
+  "focus": "Study the city around 580 BCE after the late seventh and early sixth century occupation. Show the evidence for destruction, abandonment, survival and occupation rather than assuming uniform ruin. Locate excavated buildings and the water systems. Describe the competing archaeological chronologies.",
+  "criteria": [
+    "One original Jerusalem reconstruction anchored in a dated archaeological or survey horizon. Map the extent of settlement and surrounding land, streets and public architecture in metres.",
+    "No demographic modeling, people, economics, weapons or operational security details. A model represents the fabric of a place.",
+    "Provide thorough primary and scholarly research, precise source locators, chronological comparisons, a geographic control table, explicit uncertainty, original code and tests, attribution and a pull request.",
+    "Use only the project’s native geometry writer and period schema. Keep historical assumptions visible."
+  ]
+}
