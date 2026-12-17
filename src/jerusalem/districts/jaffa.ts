@@ -1435,11 +1435,539 @@ function notreDame(m:MeshBuilder) {
   m.material=material
 }
 
+// Mamilla Pool. The terrain cut follows the mapped rim in this rotated frame.
+// Centre the 1.8 m masonry band on that line so no ground is visible inside.
+const poolYaw=-.0807, cutX=43.82, cutZ=30.75, rim=.9, bed=-6.6
+const earth=2, water=3
+const poolStone=[0xb5a383,0xc2b194,0xbfae8c,0xaea18a,0xcab89b,0xcebf9e,0xa99579]
+const waterMarks=[0x736b54,0x877957,0x918468,0x948364,0x857a63]
+const weeds=[0x69703d,0x817b47,0x626135,0x82804c,0x6f7340]
+
+// Viewed from the bed, +Z points inwards. Sloping abutments widen near
+// ground level. The coping above continues uninterrupted past each one.
+function poolButtress(m:MeshBuilder,x:number,seed:number) {
+  const rng=random(seed)
+  m.push(x,0,0)
+  const radius=.71+.24*rng(), projection=.94+.32*rng()
+  const edge=(h:number,s:number,z:number):V3=>[s*(radius-h*.024),h,z]
+  const depth=(h:number)=>projection*(.51-h*.094)
+  m.material=course
+  for(let j=0;j<4;j++) {
+    const a=bed+j*1.64,b=a+1.64
+    const l=edge(a,-1,depth(a)),r=edge(a,1,depth(a))
+    const u=edge(b,-1,depth(b)),v=edge(b,1,depth(b))
+    m.quad(l,r,v,u,j===0?waterMarks[2]:poolStone[(seed+j)%7])
+    m.quad(edge(a,-1,-.035),l,u,edge(b,-1,-.035),j===0?waterMarks[1]:0xaa997c)
+    m.quad(r,edge(a,1,-.035),edge(b,1,-.035),v,j===0?waterMarks[0]:0x99886e)
+  }
+  m.material=0
+  m.box(0,-.01,.29,radius*2+.18,.24,.76,trim)
+  m.box(0,-.185,.276,radius*2+.07,.117,.661,poolStone[2])
+  m.pop()
+}
+
+function poolWall(m:MeshBuilder,length:number,seed:number,buttresses:number[]) {
+  const rng=random(seed)
+  m.material=course
+  m.box(0,(bed+.056)/2,-rim,length,.056-bed,rim*2,0xb7a78e)
+  // Dark weathering below the plaster and broken bands of the stone lining.
+  let x=-length/2
+  while(x<length/2) {
+    const end=Math.min(x+1.28+2.8*rng(),length/2)
+    const h=bed+1.03+.28*Math.sin(x*.46)+.29*rng()
+    m.quad([x,bed,.015],[end,bed,.015],[end,h+.19*rng(),.015],[x,h,.015],
+      waterMarks[Math.floor(rng()*waterMarks.length)])
+    x=end
+  }
+  m.material=0
+  for(let row=0;row<12;row++) {
+    let left=-length/2
+    while(left<length/2-.005) {
+      let right=left+.67+1.18*rng()
+      if(length/2-right<.29) right=length/2
+      const y=bed+row*.55, d=.017+rng()*.048
+      const weather=Math.sin(left*.36+row*.43)+.7*Math.sin(left*.92-row*.24)
+      if(row===11 || rng()<.25+.17*weather) {
+        const c=(row<2?waterMarks:poolStone)
+        const colour=c[Math.floor(rng()*c.length)]
+        const a:V3=[left+.014,y+.022,d], b:V3=[right-.007,y+.022,d]
+        const e:V3=[left+.04,y+.52,d], f:V3=[right-.018,y+.49,d]
+        m.quad(a,b,f,e,colour)
+        if(d>.041) m.quad(e,f,[right-.016,y+.53,0],[left+.047,y+.54,0],trim)
+      } else if(weather<-.2 && row>2) {
+        const c=poolStone[Math.floor(rng()*poolStone.length)]
+        m.tri([left,y+.07,.011],[left+.27,y+.04,.011],[left+.071,y+.42,.011],c)
+      }
+      left=right
+    }
+  }
+  // Capstones are hand-set, with a shallow bevel on the inner edge.
+  x=-length/2
+  while(x<length/2-.001) {
+    let end=x+1.03+rng()*.88
+    if(length/2-end<.34) end=length/2
+    const y=.137+rng()*.082, a=x+.012, b=end-.012
+    const stone=poolStone[Math.floor(rng()*poolStone.length)]
+    m.quad([a,.025,.054],[b,.025,.054],[b,y-.05,.054],[a,y-.05,.054],stone)
+    m.quad([a,y-.05,.054],[b,y-.05,.054],[b,y,-.018],[a,y,-.018],trim)
+    flag(m,(a+b)/2,y,-rim-.009,b-a,2*rim-.018,stone)
+    m.quad([b,.042,-2*rim],[a,.042,-2*rim],[a,y,-2*rim],[b,y,-2*rim],joint)
+    if(rng()<.42) {
+      const w=.12+.16*rng(), h=.53+.66*rng()
+      m.tri([a,y-.079,.071],[a+w,y-.14,.071],[a+.11,-h,.071],0x726f46)
+      m.tri([a+.09,-h,.074],[a+w,y-.14,.074],[a+w+.14,y-.24,.074],0x535d34)
+    }
+    x=end
+  }
+  for(const x of buttresses) poolButtress(m,x,seed+Math.round(x)+50)
+}
+
+function westStair(m:MeshBuilder) {
+  const rng=random(273)
+  const steps=36, rise=(.155-bed)/steps, run=.372, width=2.36
+  // Looking north from the head of the stair, the long edge abuts the west
+  // wall. The worn nosings and joints vary independently of the rise.
+  m.push(-cutX+rim+width/2,.155,21.07)
+  for(let i=0;i<steps;i++) {
+    const y=-rise*i,z=-run*(i+.5), near=z+run/2, far=z-run/2
+    const left=-width/2, right=width/2, bottom=bed-.155
+    m.material=course
+    m.quad([right,bottom,near],[right,bottom,far],
+      [right,y-.08,far],[right,y-.08,near],0xa99476)
+    m.quad([right,y-rise,far],[left,y-rise,far],[left,y-.08,far],[right,y-.08,far],0x917f64)
+    if(i===0) {
+      m.box(0,bottom/2,.58,width,-bottom,1.16,0xb5a184)
+      m.box(0,.019,.58,width+.02,.038,1.16,trim)
+    }
+    m.material=0
+    const mid=(rng()-.5)*.71
+    flag(m,mid,y-.005,z-.019,.022,run+.038,shade)
+    m.quad([mid+.012,y-.099,far-.029],[mid-.012,y-.099,far-.029],
+      [mid-.012,y-.005,far-.029],[mid+.012,y-.005,far-.029],shade)
+    for(const s of [-1,1]) {
+      const a=s<0?left:mid+.007, b=s<0?mid-.007:right
+      const c=poolStone[(i+3*s+7)%7]
+      flag(m,(a+b)/2,y,z-.019,b-a,run+.038,c)
+      m.quad([b,y-.098,far-.038],[a,y-.098,far-.038],
+        [a,y,far-.038],[b,y,far-.038],c)
+      if(s>0) m.quad([b,y-.098,near],[b,y-.098,far-.038],
+        [b,y,far-.038],[b,y,near],c)
+      if(rng()>.46) flag(m,mid+s*.38,y+.004,z,.19+rng()*.4,.08,0x95896f)
+    }
+  }
+  m.pop()
+}
+
+// Ragged, flat patches fit into cracks in the exposed bed. The larger pools
+// have an outer damp margin and a separate, low reflective surface.
+function patch(m:MeshBuilder,x:number,z:number,y:number,w:number,d:number,n:number,seed:number,
+  colour:number) {
+  const rng=random(seed)
+  const p:V3[]=[]
+  for(let i=0;i<n;i++) {
+    const a=2*halfTurn*i/n
+    const t=.35+rng()*.65
+    p.push([x+Math.sin(a)*w*t,y,z+Math.cos(a)*d*t])
+  }
+  for(let i=0;i<n;i++) m.tri([x,y,z],p[i],p[(i+1)%n],colour)
+}
+
+function rainwater(m:MeshBuilder,x:number,z:number,w:number,d:number,n:number,seed:number) {
+  const rng=random(seed)
+  const shore:V3[]=[],wet:V3[]=[],edge:V3[]=[],centre:V3[]=[]
+  for(let i=0;i<n;i++) {
+    const a=i*halfTurn*2/n
+    const f=1+.077*Math.sin(5*a)+.146*Math.cos(3*a)+.056*rng()
+    const u=w*Math.sin(a)*f,v=d*Math.cos(a)*f
+    const p=(t:number,y:number):V3=>[x+t*u,bed+y,z+t*v]
+    shore.push(p(1.01+.07*rng(),.029))
+    wet.push(p(1,.033))
+    edge.push(p(.976,.073))
+    centre.push(p(.91+.059*rng(),.073))
+  }
+  for(let i=0;i<n;i++) {
+    const j=(i+1)%n
+    m.material=earth
+    m.quad(wet[i],shore[i],shore[j],wet[j],0x887959)
+    m.quad(edge[i],wet[i],wet[j],edge[j],0x777048)
+    m.material=water
+    m.quad(centre[i],edge[i],edge[j],centre[j],0x757249)
+    m.tri([x,bed+.073,z],centre[i],centre[j],0x5a6254)
+    if(w>10 && i%5===0) {
+      const [u,,v]=edge[i]
+      reedClump(m,u,v,.51+rng()*.74,seed+i)
+      reedClump(m,u+.32,v+.37,.36+rng()*.88,seed+97-i)
+    }
+  }
+  m.material=0
+}
+
+function reedClump(m:MeshBuilder,x:number,z:number,size:number,seed:number) {
+  const rng=random(seed)
+  m.material=0
+  m.push(x,bed,z)
+  const reeds=[0x998048,0xad9158,0xc2aa69,0x937f46,0xa19155]
+  for(let i=0;i<7;i++) {
+    const a=i*2.4
+    const w=size*(.11+.5*rng()), h=size*(.31+.74*rng())
+    const dx=Math.cos(a),dz=Math.sin(a)
+    const l:V3=[w*.47*dx-.067*dz,0,w*.47*dz+.067*dx]
+    const r:V3=[w*.47*dx+.067*dz,0,w*.47*dz-.067*dx]
+    const tip:V3=[w*dx,h,w*dz]
+    m.tri(l,r,tip,reeds[i%5])
+    m.tri(r,l,tip,reeds[(i+3)%5])
+  }
+  m.pop()
+}
+
+function basinBed(m:MeshBuilder) {
+  const rng=random(4928)
+  const sx=(cutX-rim)/9, sz=(cutZ-rim)/7
+  m.material=earth
+  m.box(0,bed-.104,0,cutX*2,.2,cutZ*2,0x998e78)
+  const tiles=[0xc4b79c,0xb6a98e,0xb8ab92,0xc3b697,0xbcae95,0xc0b39a]
+  for(let i=-9;i<9;i++) {
+    for(let j=-7;j<7;j++) {
+      const x=(i+.5)*sx,z=(j+.5)*sz
+      flag(m,x,bed,z,sx-.033,sz-.037,tiles[Math.floor(rng()*tiles.length)])
+      if(Math.hypot(x-19.4,z-1.28)<13) continue
+      if(rng()<.35) {
+        const u=x+(rng()-.5)*4, v=z+(rng()-.5)*3
+        patch(m,u,v,bed+.006,1.1+rng()*1.39,.59+rng()*.92,9,100+i*14+j,0xac9e7b)
+      }
+      if(i>-9 && rng()<.42) {
+        patch(m,x-sx/2,z+2*rng()-1,bed+.014,.24+rng()*.73,1.61+rng()*2.45,10,242+i*14+j,
+          weeds[Math.floor(rng()*weeds.length)])
+      }
+      if(j>-7 && rng()<.38) {
+        patch(m,x+2*rng()-1,z-sz/2,bed+.019,1.27+2.44*rng(),.18+rng()*.82,10,456+i*14+j,
+          weeds[Math.floor(rng()*weeds.length)])
+      }
+    }
+  }
+  rainwater(m,19.4,1.28,18.59,20.3,104,451)
+  rainwater(m,-3.21,11.14,4.51,3.94,32,731)
+  rainwater(m,-8.87,6.43,2.96,1.73,19,52)
+  for(let i=0;i<88;i++) {
+    const x=-37.12+76.7*rng(),z=-27.26+54.52*rng()
+    const h=.31+1.06*rng()
+    const onBank=x>=3 && Math.hypot(x-19.4,z)>11.81
+    reedClump(m,x,z,onBank?h:h*.61,i+4)
+  }
+  for(const [x,z] of [[4.87,15.2],[34.22,-13.82],[35.14,-13.31],[1.19,-7.29]]) {
+    for(let i=0;i<5;i++) reedClump(m,x+rng(),z+rng(),1.46+rng()*.29,72+i)
+  }
+}
+
+function poolTree(m:MeshBuilder,x:number,z:number,h:number,seed:number) {
+  const rng=random(seed), bark=0x725b43
+  m.push(x,0,z)
+  m.cylinder(0,h*.228,0,.16,.36,h*.488,7,bark)
+  const canopy=[0x55633b,0x647244,0x455939,0x6d7943,0x5d6e41]
+  for(let j=0;j<5;j++) {
+    const a=j*2.4+rng()*.55
+    const p:V3=[1.17*Math.sin(a),h*(.44+.18*rng()),1.17*Math.cos(a)]
+    const q:V3=[p[0]*1.66,p[1]+h*.17,p[2]*1.66]
+    m.beam([0,h*.29,0],p,.24,bark)
+    m.beam(p,q,.127,bark)
+    m.sphere(...q,1.74,h*(.19+.074*rng()),1.97,canopy[j],6)
+    m.sphere(p[0],q[1]+.84,p[2],1.69,1.64,1.51,canopy[(j+2)%5],5)
+  }
+  m.sphere(0,h*.82,0,2.13,h*.18,2.36,0x58693a,6)
+  m.pop()
+}
+
+function cemeteryEdge(m:MeshBuilder) {
+  // A few uninscribed stepped markers suggest the group north of the basin.
+  // Positions are illustrative and do not identify individual graves.
+  for(const [x,z,h] of [[-13.8,-39.36,.81],[-11.81,-36.94,.44],[-9.25,-42.16,.71],
+    [-4.32,-38.26,1.05],[1.21,-43.24,.47],[3.63,-37.44,.68]]) {
+    m.push(x,0,z,-.28)
+    m.material=course
+    m.box(0,.051,0,2.36,.26,1.28,0xb8ab93)
+    m.box(0,.226,0,2.16,.16,1.09,trim)
+    m.box(0,.394,0,1.91,.22,.86,0xc5b599)
+    m.material=0
+    m.box(-.71,.43+h/2,0,.38,h,.721,0xcbbb9f)
+    m.box(-.71,.43+h,0,.47,.117,.82,trim)
+    for(const s of [-1,1]) {
+      m.box(-.71,.535+h,-.198*s,.46,.1,.421,joint,0,s*.17)
+    }
+    m.pop()
+  }
+  for(const [x,z,h] of [[-33.71,-35.7,8.29],[-25.63,-37.18,6.09],[14.71,-35.02,9.16],
+    [28.22,-36.13,7.23],[45.95,-21.29,8.49],[47.07,-3,7.11],[46.81,16.14,9.36],
+    [-46.27,10.39,6.57],[-43.02,32.91,8.43]]) {
+    poolTree(m,x,z,h,Math.round(10*h))
+  }
+  const rng=random(712)
+  for(let i=0;i<43;i++) {
+    const x=(rng()-.5)*75
+    const z=(i%4===0?1:-1)*(cutZ+1.88+rng()*1.49)
+    m.sphere(x,.29,z,.42+rng()*.43,.38+rng()*.4,.61,weeds[i%5],5)
+  }
+}
+
+function pumpHouse(m:MeshBuilder) {
+  // Modest mass on the southeast rim. The location is documented, the
+  // dimensions of this interpretation are estimated.
+  m.push(36.31,0,33.64)
+  block(m,0,0,6.07,3.82,3.2,0xbaa888)
+  roof(m,0,0,6.07,3.82,3.32)
+  for(const s of [-1,1]) {
+    m.push(0,0,s*1.91,s>0?0:halfTurn)
+    rectangle(m,-1.5,.071,.027,1.24,2.14,shade)
+    rectangle(m,-1.5,.097,.045,1.05,2.02,0x474e43)
+    m.box(-1.5,2.29,.069,1.65,.22,.2,trim)
+    lightBay(m,1,1.14,1.31,1.03,7,false,trim,true)
+    m.pop()
+    m.push(s*3.035,0,0,s*right)
+    lightBay(m,0,1.17,1.06,1,5,false,trim,true)
+    m.pop()
+  }
+  m.pop()
+}
+
+function mamillaPool(m:MeshBuilder) {
+  const material=m.material
+  m.push(0,0,0,poolYaw)
+  basinBed(m)
+  for(const side of [-1,1]) {
+    m.push(0,0,side*(cutZ-rim),side>0?halfTurn:0)
+    poolWall(m,2*(cutX+rim),405+side,[-34,-23,-12,0,11,22,33])
+    m.pop()
+    m.push(side*(cutX-rim),0,0,-side*right)
+    poolWall(m,2*(cutZ-rim),511+side,side<0?[-25,1.54,13.3,24.2]:[-24,-12,0,12,24])
+    m.pop()
+  }
+  westStair(m)
+  cemeteryEdge(m)
+  pumpHouse(m)
+  m.pop()
+  m.material=material
+}
+
+// The northwest elevation of al-Kubakiyya faces local +Z. Keep the façade
+// within the mapped corner of the next building and the path to the west.
+const kubakiyyaYaw=-2.52
+const tombStone=[0xc4b394,0xc7b79e,0xbeab8e,0xb3a185,0xc9bca1,0xc5b8a1,0xbaab94]
+const domeStone=[0xa99c84,0xb1a68f,0xafa086,0xa29782,0x928776,0x978e78]
+
+function carvedBracket(m:MeshBuilder,x:number) {
+  m.push(x,1.15,0)
+  m.cylinder(0,.075,.176,.145,.065,.15,9,0xab9876)
+  m.cylinder(0,.187,.176,.153,.133,.105,10,joint)
+  m.cylinder(0,.328,.163,.237,.134,.207,10,0xb5a385)
+  for(let i=-2;i<=2;i++) {
+    m.push(0,0,.167,i*.58)
+    m.quad([0,.224,.146],[.061,.35,.202],[0,.441,.264],[-.061,.35,.202],trim)
+    m.sphere(0,.443,.254,.048,.041,.056,0xbea885,5)
+    m.pop()
+  }
+  m.box(0,.482,.165,.487,.089,.497,joint)
+  m.box(0,.558,.166,.55,.091,.528,0xc2ac8c)
+  m.box(0,.641,.161,.593,.088,.591,trim)
+  m.pop()
+}
+
+// A three-lobed recess within the wider pointed moulding. Each spring and
+// return is modelled in depth down to the inset tympanum.
+function trefoil(m:MeshBuilder) {
+  const mortars=[0x96846d,0x9d8d75,0x84745c]
+  const curve=(a:number,z:number):V3=>{
+    if(Math.abs(a)<=1) {
+      return [.409*Math.sin(a*right),2.38+.432*Math.cos(a*right),z]
+    }
+    const t=(Math.abs(a)-1)*right
+    return [Math.sign(a)*(.409+.397*Math.sin(t)),1.735+.645*Math.cos(t),z]
+  }
+  for(let j=0;j<36;j++) {
+    const a=j/9-2, b=(j+1)/9-2
+    const l=curve(a,0), r=curve(b,0)
+    const p=curve(a,-.199), q=curve(b,-.199)
+    m.quad(l,p,q,r,mortars[j%3])
+    // The lobes meet the surrounding stone at the underside of the archivolt.
+    const border=(v:V3):V3=>{
+      const t=Math.asin(v[0]/1.083)
+      return [1.083*Math.sin(t),1.737+1.278*Math.cos(t),0]
+    }
+    m.quad(l,r,border(r),border(l),tombStone[Math.floor(j/3)%7])
+    m.tri([0,1.558,-.198],q,p,0xac9d83)
+  }
+  for(const s of [-1,1]) {
+    m.box(s*.862,.883,-.049,.121,1.747,.114,0xac9b80)
+    m.box(s*.879,2.31,-.127,.181,1.17,.227,0xab9b81)
+    m.box(s*.761,.873,-.146,.096,1.741,.092,joint)
+    m.box(s*.612,.792,-.221,.202,1.49,.211,0xa99b85)
+    m.box(s*.662,.22,-.005,.261,.451,.508,0xbcaa8f)
+    m.box(s*.664,.474,-.005,.308,.076,.55,trim)
+  }
+  m.box(0,1.604,-.13,1.36,.207,.174,0xb3a08a)
+  for(let i=-2;i<=2;i++) {
+    const dx=i*.281
+    m.quad([dx*.887-.118,1.712,-.182],[dx*.887+.118,1.712,-.182],
+      [dx+.137,1.968,-.182],[dx-.137,1.968,-.182],tombStone[i+2])
+  }
+  rectangle(m,0,.026,-.204,.944,1.481,0x2e332d)
+  rectangle(m,0,.117,-.194,.831,1.328,0x40544b)
+  for(const s of [-1,1]) {
+    rectangle(m,s*.368,.162,-.184,.048,1.217,0x364338)
+    rectangle(m,0,.779+s*.578,-.178,.756,.054,0x364338)
+  }
+  m.box(0,.057,-.048,1.013,.114,.48,0xb3a891)
+  m.push(0,0,-.19)
+  panel(m,0,2.539,.044,.501,.322,4)
+  m.pop()
+}
+
+function mausoleumPortal(m:MeshBuilder) {
+  const opening={width:2.19,spring:1.819,rise:1.35}
+  // Side benches, wall cheeks, recessed centre and projecting imposts.
+  for(const s of [-1,1]) {
+    m.box(s*1.967,1.553,-.17,2.066,3.62,.34,joint)
+    const l=s<0?-2.99:.93
+    stonework(m,l,l+2.065,.028,3.352,35+s,tombStone)
+    m.box(s*.929,1.818,-.007,.171,.148,.206,trim)
+    carvedBracket(m,s*1.39)
+  }
+  m.box(0,2.509,-.293,1.91,1.715,.144,0xb6a88f)
+  m.box(0,1.544,-.302,1.92,3.67,.128,0x8c7964)
+  trefoil(m)
+  moulding(m,opening,0,.044,.016,.151,[shade,joint],28)
+  moulding(m,opening,.044,.112,.151,.185,tombStone,28)
+  moulding(m,opening,.112,.231,.185,.266,[trim,0xc6b69a,0xc9b69a],28)
+  moulding(m,opening,.231,.262,.266,.159,[joint],28)
+  moulding(m,opening,.262,.356,.159,.225,tombStone,28)
+  moulding(m,opening,.356,.414,.225,.245,[0xcbb796,0xd7c5a9],28)
+  moulding(m,opening,.414,.478,.245,.108,domeStone,28)
+  moulding(m,opening,.478,.49,.108,-.002,[shade],28)
+  // Masonry closes the gap behind the arch where it breaks the roofline.
+  for(let i=0;i<28;i++) {
+    const a=arc(opening,i/14-1,.48,-.01), b=arc(opening,(i+1)/14-1,.48,-.01)
+    const c:V3=[b[0],b[1],-.21],d:V3=[a[0],a[1],-.21]
+    m.quad(a,b,c,d,0xb1a487)
+    if(Math.min(a[1],b[1])>3.08) {
+      m.quad([a[0],3.08,-.01],[b[0],3.08,-.01],b,a,tombStone[i%7])
+    }
+    m.quad([b[0],1.71,-.21],[a[0],1.71,-.21],d,c,0xa4977e)
+  }
+}
+
+// Block joints follow successive rings on the dome, with a slight stagger
+// between adjacent courses. The base of the cap sits on a stone drum.
+function masonryCupola(m:MeshBuilder) {
+  m.material=course
+  m.cylinder(0,3.707,0,2.08,2.08,.746,32,0xb2a38a)
+  m.material=0
+  m.cylinder(0,4.096,0,2.135,2.12,.123,32,0xb7a78d)
+  m.cylinder(0,4.18,0,2.143,2.146,.076,32,0xc9b695)
+  cap(m,4.195,1.839,1.687,32,0x817962)
+  for(let i=0;i<32;i++) {
+    m.push(0,0,0,i*halfTurn/16)
+    m.box(0,3.964,2.047,.143,.214,.185,domeStone[i%6],0,.192)
+    for(let j=0;j<3;j++) {
+      m.push(0,0,0,(j%2)*halfTurn/32)
+      rectangle(m,0,3.37+j*.239,2.079,.396,.223,domeStone[(i*7+j*3)%6])
+      m.pop()
+    }
+    m.pop()
+  }
+  const point=(i:number,j:number,n:number,phase:number,depth:number):V3=>{
+    const a=(i+phase)*halfTurn*2/n,b=j*right/10
+    const r=(1.846+depth)*Math.cos(b)
+    return [r*Math.sin(a),4.211+(1.695+depth)*Math.sin(b),r*Math.cos(a)]
+  }
+  for(let j=0;j<10;j++) {
+    const n=j<6?24:16
+    for(let i=0;i<n;i++) {
+      const phase=(j%2)*.5
+      const a=point(i,j,n,phase,0), b=point(i+1,j,n,phase,0)
+      const u=point(i,j+1,n,phase,0), v=point(i+1,j+1,n,phase,0)
+      const colour=domeStone[(i*13+j*5+Math.floor(i/4))%6]
+      if(j===9) m.tri(a,b,[0,5.906,0],colour)
+      else m.quad(a,b,v,u,colour)
+      const l=point(i,j,n,phase+.032,.019),r=point(i+1,j,n,phase-.032,.019)
+      const p=point(i,j+.945,n,phase+.032,.018)
+      const q=point(i+1,j+.945,n,phase-.032,.018)
+      m.quad(l,r,q,p,colour)
+      m.quad(a,l,p,u,0x736756)
+      if(j===9) m.tri(p,q,[0,5.906,0],0x857661)
+      else m.quad(p,q,v,u,0x857661)
+    }
+  }
+  m.cylinder(0,5.937,0,.046,.076,.138,10,0x938977)
+}
+
+function mausoleumWindow(m:MeshBuilder,x:number) {
+  m.push(x,0,0)
+  const y=.504
+  const arch={width:.86,spring:1.865,rise:.418}
+  rectangle(m,0,y,-.138,.86,1.37,0x36372e)
+  for(let i=0;i<14;i++) {
+    const a=arc(arch,i/7-1,0,-.138), b=arc(arch,(i+1)/7-1,0,-.138)
+    m.tri([0,1.865,-.138],b,a,0x383629)
+  }
+  moulding(m,arch,0,0,-.138,.032,[shade],14)
+  moulding(m,arch,0,.192,.032,.065,tombStone,14)
+  m.box(0,1.767,-.007,1.224,.208,.235,0xc4b497)
+  m.box(0,y,-.061,1.18,.153,.417,trim)
+  for(const s of [-1,1]) m.box(s*.49,1.146,-.103,.121,1.259,.252,0xb6a68d)
+  for(let i=-2;i<=2;i++) m.box(i*.151,1.104,-.014,.027,1.146,.03,iron)
+  for(const h of [.839,1.292]) m.box(0,h,-.021,.876,.035,.027,iron)
+  m.pop()
+}
+
+function mausoleumSide(m:MeshBuilder,double:boolean,seed:number) {
+  const spans=double?[[-2.996,-1.799],[-.762,.762],[1.799,2.996]]:[[-2.996,-.513],[.513,2.996]]
+  for(const [left,right] of spans) {
+    m.box((left+right)/2,1.571,-.136,right-left,3.586,.272,joint)
+    stonework(m,left,right,.041,3.343,seed+Math.floor(left*5),tombStone)
+  }
+  const windows=double?[-1.284,1.284]:[0]
+  for(const x of windows) {
+    m.box(x,.167,-.146,1.042,.526,.294,joint)
+    m.box(x,2.832,-.156,1.041,1.055,.294,0xb0a08a)
+    stonework(m,x-.513,x+.513,2.315,3.33,seed,tombStone)
+    mausoleumWindow(m,x)
+  }
+}
+
+function alKubakiyya(m:MeshBuilder) {
+  const material=m.material
+  m.push(0,0,0,kubakiyyaYaw)
+  block(m,0,0,5.454,5.35,3.33,0xb6a285)
+  m.box(0,.014,0,6.015,.23,6.014,0xa6937e)
+  m.box(0,3.32,0,6.018,.094,6.024,0xbaad92)
+  for(let side=0;side<4;side++) {
+    m.push(0,0,0,side*right)
+    m.push(0,0,3)
+    if(side===0) mausoleumPortal(m)
+    else mausoleumSide(m,side===2,881+13*side)
+    // Small dark repairs and isolated tufts at the parapet.
+    const rng=random(447+13*side)
+    for(let i=0;i<12;i++) {
+      const x=rng()*5.8-2.9
+      if(side===0 && Math.abs(x)<1.18) continue
+      for(let k=0;k<4;k++) {
+        const b=x+.19*rng()-.095
+        const y=3.36-.172*rng()
+        m.tri([b-.046,3.355,.041],[b+.028,y,.041],[b+.064,3.357,.042],0x897958)
+      }
+      m.sphere(x,3.366,-.018,.042+.138*rng(),.013+.044*rng(),.093,weeds[i%5],5)
+    }
+    m.pop()
+    m.pop()
+  }
+  masonryCupola(m)
+  m.pop()
+  m.material=material
+}
+
 const district:District={
   id:'jaffa',
   issue:'ATLAS-0006',
   name:'Mamilla and Jaffa Gate',
-  summary:'The pedestrian street through Mamilla leads to the bent passage at Jaffa Gate. Farther west the YMCA tower faces the King David Hotel, and twin towers frame the chapel at Notre Dame.',
+  summary:'The pedestrian street through Mamilla leads to the bent passage at Jaffa Gate. Farther west, a seasonal pool lies in the historic Muslim cemetery. The YMCA tower faces the King David Hotel, and twin towers frame Notre Dame’s chapel.',
   activities:[
     'A pointed recess frames the lower arch at Jaffa Gate.',
     'A bridge spans the glazed shopfronts of Mamilla Avenue.',
@@ -1475,6 +2003,18 @@ const district:District={
       lon:35.2259506,lat:31.7800022,clear:55,range:101,yaw:2.101,
       note:'The six-metre sculpture above the chapel dates to 1904. Round towers rise on either side of it. Their proportions and the garden beds are estimates from photographs.',
       build:notreDame
+    },
+    {
+      id:'mamilla-pool', name:'Mamilla Pool · بركة مأمن الله · בריכת ממילא',
+      lon:35.2206217,lat:31.7779825,clear:58,range:114,yaw:2.84,
+      note:'Stone buttresses line this former reservoir in Mamilla Cemetery. Winter rain can gather on the bed. The water level and state of restoration in December 2026 are uncertain.',
+      build:mamillaPool
+    },
+    {
+      id:'al-kubakiyya', name:'Al-Kubakiyya Mausoleum · القبة الكبكية',
+      lon:35.2216082,lat:31.7784723,clear:4.5,range:15,yaw:-2.24,
+      note:'The inscription above the northwest doorway records a death in 1289. A stone dome rises over a square room. The sealed doorway and weathering follow later photographs.',
+      build:alKubakiyya
     }
   ]
 }
