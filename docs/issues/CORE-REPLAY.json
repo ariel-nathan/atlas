@@ -1,0 +1,8 @@
+{
+  "id": "CORE-REPLAY",
+  "owner": "replay",
+  "branch": "core/replay",
+  "brief": "docs/research/core-replay.md",
+  "title": "Simulation and camera bookmarks",
+  "focus": "Design portable local bookmarks for the Jerusalem simulation with exact replay state and bounds."
+}
