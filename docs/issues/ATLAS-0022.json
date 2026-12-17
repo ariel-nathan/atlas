@@ -1,0 +1,25 @@
+{
+  "id": "ATLAS-0022",
+  "owner": "aelia",
+  "branch": "history/jerusalem-aelia",
+  "brief": "docs/research/jerusalem-aelia.md",
+  "place": "Jerusalem · Roman Aelia Capitolina",
+  "period": "Circa 200 CE",
+  "from": "0200-01-01",
+  "until": "0201-01-01",
+  "bounds": [
+    [
+      35.146,
+      31.705,
+      35.316,
+      31.849
+    ]
+  ],
+  "focus": "Research and model Roman Aelia Capitolina around 200 CE. Cover the street grid, civic plazas, the northern column and gate, water and civic infrastructure, and the quarry and eastern precinct as supported. Distinguish disputed temple and street chronologies. Avoid the later Christian basilicas.",
+  "criteria": [
+    "One original Jerusalem reconstruction anchored in a dated archaeological or survey horizon. Map the extent of settlement and surrounding land, streets and public architecture in metres.",
+    "No demographic modeling, people, economics, weapons or operational security details. A model represents the fabric of a place.",
+    "Provide thorough primary and scholarly research, precise source locators, chronological comparisons, a geographic control table, explicit uncertainty, original code and tests, attribution and a pull request.",
+    "Use only the project’s native geometry writer and period schema. Keep historical assumptions visible."
+  ]
+}
