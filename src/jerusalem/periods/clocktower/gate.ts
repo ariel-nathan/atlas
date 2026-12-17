@@ -212,7 +212,12 @@ function hotel(m:M){
     m.push(s*w/2,0,0,s*pi/2)
     for(let k=0;k<4;k++){
       const x=(k-1.5)*3.43
-      windowBay(m,x,.12,0,2.23,2.62,.69,.16,cedar)
+      // The side shop thresholds climb with the lanes. The cornice
+      // and upper windows stay level with those on the main façade.
+      const sill=(s<0?[1.09,.64,.29,.12]:[.12,.32,.94,1.19])[k]
+      windowBay(m,x,sill,0,2.23,2.76-sill*.65,.69,.16,cedar)
+      m.box(x,sill-.23,.18,2.61,.46,.39,buff)
+      m.box(x,sill,.18,2.64,.085,.44,bone)
       for(const y of [4.78,9.07]){
         panel(m,x,y,.013,1.52,2.51,chalk)
         panel(m,x,y+.14,.027,1.23,2.23,glass)
