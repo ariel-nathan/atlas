@@ -1,0 +1,8 @@
+{
+  "id": "CORE-MINIMAP",
+  "owner": "minimap",
+  "branch": "core/minimap",
+  "brief": "docs/research/core-minimap.md",
+  "title": "Street-scale locator map",
+  "focus": "Render the immediate neighborhood for a pedestrian using the licensed survey data and direct vector paths, with proper credit."
+}
