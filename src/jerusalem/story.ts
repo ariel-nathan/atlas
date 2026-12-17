@@ -5,7 +5,7 @@ import {project} from './projection.ts'
 
 export type Entry=Pick<Period,'id'|'year'|'name'|'summary'|'changes'|'evidence'>&{
   stops:Destination[]
-  period?:Period
+  period?:boolean
   plate?:{name:string,accuracy:string,credit:string,source:string,environs?:{name:string,accuracy:string,source:string}}
   paperOnly?:boolean
 }
@@ -39,7 +39,7 @@ const archive:Record<number,NonNullable<Entry['plate']>>={
   }
 }
 
-function passage(p:Period):Entry{
+export function passage(p:Period):Entry{
   const stops=p.landmarks.map(a=>{
     const [x,,z]=project(a.lon,a.lat)
     return {x,z,id:a.id,alias:a.name.split(' · ').slice(1).join(' · '),owner:p.id,area:p.name,name:a.id==='iron-summit'?'Possible summit sanctuary':a.name.split(' · ')[0],note:a.note,yaw:a.yaw,
@@ -47,11 +47,14 @@ function passage(p:Period):Entry{
       ...(a.id==='clocktower-montefiore'?{range:54,lift:6}:{}),
       ...(a.id==='clocktower-jaffa'?{range:71,yaw:-1.84,lift:12,pitch:.41}:{})}
   })
-  return {...p,period:p,stops,plate:archive[p.year]}
+  // Keep all builder functions, route arrays and architectural geometry
+  // on the worker. Send only what the timeline, search and notes display.
+  const {id,year,name,changes,summary,evidence}=p
+  return {id,year,name,changes,summary,evidence,period:true,stops,plate:archive[year]}
 }
 
-export function catalogue(places:Destination[],periods:Period[]):Entry[]{
-  const list=periods.map(passage)
+export function catalogue(places:Destination[],periods:(Period|Entry)[]):Entry[]{
+  const list=periods.map(p=>'landmarks' in p?passage(p):p)
   for(const [year,plate] of Object.entries(archive)){
     if(list.some(item=>item.year===+year))continue
     list.push({year:+year,plate,id:'atlas'+year,name:year==='1865'?'The Wilson survey':'The Old City survey',

@@ -1,4 +1,5 @@
 import {periods} from './registry'
+import {passage} from './story'
 import {decodeEdition} from './edition'
 import {loadElevation} from './elevation'
 import {createSpatial} from './spatial'
@@ -6,6 +7,8 @@ import {reconstruct,buildGroup,type Group,type Block,type Snapshot} from './reco
 
 export type Work={year:number,ids?:number[],drop?:boolean}
 export type Finished={year:number,scene?:Snapshot,error?:string,detail?:Block[]}
+// The first message is the entire lightweight, cloneable index.
+self.postMessage(periods.map(passage))
 const resources=()=>Promise.all([loadElevation(),createSpatial()])
 let shared:ReturnType<typeof resources>|undefined
 const stored=new Map<number,(index:number)=>Group>()

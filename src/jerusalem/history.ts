@@ -133,10 +133,22 @@ async function graphic(device:GPUDevice,renderer:Renderer,s:Snapshot,ask:(ids:nu
   return {scene,consume,prune}
 }
 
-/** One geometry worker shares a single deterministic WASM context across
- * dates. It receives only the requested year or a small list of visible cells. */
-export function historyWorker(device:GPUDevice,renderer:Renderer){
+/** Start authors' modules alongside the initial survey fetch. Only the
+ * worker imports the historical models. UI entries are plain data. */
+export function openLibrary(){
   const worker=new Worker(new URL('./history.worker.ts',import.meta.url),{type:'module'})
+  return new Promise<{worker:Worker,entries:Entry[]}>((resolve,reject)=>{
+    worker.onerror=e=>{worker.terminate();reject(new Error(e.message||'Unable to open the historical library'))}
+    worker.onmessage=({data:entries}:{data:Entry[]})=>{
+      worker.onmessage=null
+      resolve({worker,entries})
+    }
+  })
+}
+
+/** One deterministic WASM context per worker. Geometry requests contain
+ * only the requested year or a small list of visible cells. */
+export function historyWorker(worker:Worker,device:GPUDevice,renderer:Renderer){
   const scenes=new Map<number,Awaited<ReturnType<typeof graphic>>>()
   const pending=new Map<number,{resolve:(s:Scene)=>void,reject:(e:Error)=>void}>()
   function request(work:Work){worker.postMessage(work)}

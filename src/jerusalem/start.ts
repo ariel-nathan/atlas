@@ -13,8 +13,7 @@ import {loadElevation} from './elevation'
 import {Navigator} from './navigator'
 import {makeTerrain,terrainGround} from './terrain'
 import {makeRenderer} from './renderer'
-import {periods} from './registry'
-import {historyWorker} from './history'
+import {historyWorker,openLibrary} from './history'
 import {createReader} from './reader'
 import {catalogue} from './story'
 import {configure} from './viewlink'
@@ -23,9 +22,9 @@ import {viewer} from './viewer'
 type NavigatorWithMemory=typeof navigator & {deviceMemory?:number}
 
 export async function startJerusalem(params:URLSearchParams){
-  const [engine,raw,map,names]=await Promise.all([
+  const [engine,raw,map,names,library]=await Promise.all([
     connect(),loadElevation(),fetch('/survey/jerusalem/map.bin').then(r=>r.arrayBuffer()),
-    fetch('/survey/jerusalem/names.json').then(r=>r.json()).then(data=>data.labels).catch(()=>({}))
+    fetch('/survey/jerusalem/names.json').then(r=>r.json()).then(data=>data.labels).catch(()=>({})),openLibrary()
   ])
   const sites=buildAnchors(modern,raw)
   const points=stops(sites)
@@ -45,8 +44,8 @@ export async function startJerusalem(params:URLSearchParams){
   if(cut)renderer.today.recess(cut)
   const urban=createUrban(engine.device,map,rings,sites,base)
   const clock={elapsed:0}
-  const list=catalogue(points,periods)
-  const builder=historyWorker(engine.device,renderer)
+  const list=catalogue(points,library.entries)
+  const builder=historyWorker(library.worker,engine.device,renderer)
   const ram=(navigator as NavigatorWithMemory).deviceMemory
   const limited=engine.adapter.info.isFallbackAdapter||ram!==undefined&&ram<=4
   const budget=(limited?224:544)*1024*1024

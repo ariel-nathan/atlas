@@ -94,3 +94,13 @@ test('The Mamilla cemetery tomb stays within five metres across dated plans and 
   const pool=paths.get('mamilla')
   for(const year of [1490,1865,1912,1980,2026])assert.ok(pool.some(q=>q.year===year))
 })
+
+test('The UI receives a cloneable index and never imports a scene to show date notes',()=>{
+  const pages=structuredClone(list).filter(e=>e.period)
+  assert.equal(pages.length,periods.length)
+  assert.deepEqual(catalogue(list.at(-1).stops,pages),list)
+  for(const entry of pages){
+    for(const key of ['landmarks','routes','buildings','zones','pads'])assert.ok(!(key in entry))
+    assert.ok(entry.stops.every(p=>!('build' in p)&&!('footing' in p)))
+  }
+})
