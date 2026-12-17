@@ -2,6 +2,7 @@ import {raisedFloor} from './approach'
 import {modernCover} from './cover'
 import {decodePlan} from './map'
 import {inside,mark as buildAnchors,level} from './registration'
+import {poolCut,lower} from './recess'
 import {courtHeight} from './districts/dome'
 import {plaza,plazaAltitude,plazaRise} from './districts/hurva'
 import {ORIGIN,type Ground} from './types'
@@ -32,13 +33,16 @@ export async function startJerusalem(params:URLSearchParams){
   const camera=new Navigator(engine.canvas)
   const base=terrainGround(rings)
   const rock=sites.find(s=>s.id==='dome-of-the-rock')!
-  const ground:Ground=(x,z)=>{
+  const pool=sites.find(s=>s.id==='mamilla-pool'),cut=pool&&poolCut(pool)
+  const walk:Ground=(x,z)=>{
     if(x>230&&x<335&&z>0&&z<127&&inside(x,z,plaza))return plazaAltitude-ORIGIN.height+plazaRise(x,z)
     return raisedFloor(x,z,base(x,z))+courtHeight(x-rock.x,z-rock.z)
   }
+  const ground=cut?lower(cut,walk):walk
   camera.flat=ground
   const plan=decodePlan(map)
   const renderer=await makeRenderer(engine,rings,modernCover(plan))
+  if(cut)renderer.today.recess(cut)
   const urban=createUrban(engine.device,map,rings,sites,base)
   const clock={elapsed:0}
   const list=catalogue(points,periods)

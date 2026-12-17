@@ -1,4 +1,5 @@
 import {MeshBuilder,type MeshData} from '../mesh.ts'
+import {poolCut,margin} from './recess.ts'
 import {plazaCut} from './approach.ts'
 import {mix,smooth} from '../math.ts'
 import {project} from './projection.ts'
@@ -86,6 +87,7 @@ export function edgeDistance(x:number,z:number,poly:Point[]){
   return Math.sqrt(d)
 }
 export function level(anchors:Anchor[],raw:Ground,plaza?:Point[]):Ground{
+  const pool=anchors.find(a=>a.id==='mamilla-pool'),cut=pool&&poolCut(pool)
   // Targets are model support, never corrections to the source DEM.
   return (x,z)=>{
     const base=raw(x,z)
@@ -113,6 +115,7 @@ export function level(anchors:Anchor[],raw:Ground,plaza?:Point[]):Ground{
       const dx=x-a.x,dz=z-a.z
       if(Math.max(Math.abs(dx),Math.abs(dz))>a.reach+38)continue
       let distance=Math.sqrt(dx*dx+dz*dz)-a.clear
+      if(a===pool&&cut)distance=Math.min(distance,-margin(cut,x,z)-14.2)
       if(distance>0&&a.hull.length>2){
         distance=inside(x,z,a.hull)?0:Math.min(distance,edgeDistance(x,z,a.hull))
       }
@@ -124,7 +127,11 @@ export function level(anchors:Anchor[],raw:Ground,plaza?:Point[]):Ground{
 }
 
 export type Footprint=Pick<Anchor,'x'|'z'|'clear'|'reach'|'hull'>
+// These small extensions share party walls with the northern row. Their
+// floors sit on the raised terrace, above the base topography.
+export const upperCourt=(id:number)=>id===748953242||id===748953247
 export function covered(b:Building,sites:Footprint[],cx:number,cz:number){
+  if(upperCourt(b.id))return false
   // The plaza extension supplies these four mapped masses.
   if(b.id===499210296||b.id===291836691||b.id===394161626||b.id===394161625)return true
   if(b.id===161058989||b.id===744676490||b.id===1393158495||b.id===126812003)return false

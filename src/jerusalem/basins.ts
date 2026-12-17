@@ -51,11 +51,11 @@ export function basins(p:Period,base:Ground){
 
 /** A slender lip gives the pool edge a visible profile against paving.
  * It is an illustration, with no attempt to infer submerged structure. */
-export function water(mesh:MeshBuilder,q:Basin){
+export function water(mesh:MeshBuilder,q:Basin,lip=q.masonry){
   const previous=mesh.material
   mesh.material=15
   horizontalFace(mesh,q.points,q.y+.071,q.masonry?0x395d57:0x55634f)
-  if(q.masonry){
+  if(lip){
     mesh.material=14
     for(let i=0,j=q.points.length-1;i<q.points.length;j=i++){
       const [x,z]=q.points[j],[a,b]=q.points[i]

@@ -1,3 +1,4 @@
+import type {Cut} from './recess'
 import {ORIGIN} from './types'
 import {Batch} from '../surface'
 import {gridCoordinates,type Relief} from './relief'
@@ -25,8 +26,9 @@ export function geography(device:GPUDevice,layout:GPUBindGroupLayout,year:number
     grade.unmap()
     return {inner,outer,grade}
   })
-  const info=device.createBuffer({size:64,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST})
-  const data=new Float32Array([year,0,ORIGIN.lon,ORIGIN.lat,0,0,1,1,2,2,1,1,0,0,0,0])
+  const info=device.createBuffer({size:96,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST})
+  const data=new Float32Array(24)
+  data.set([year,0,ORIGIN.lon,ORIGIN.lat,0,0,1,1,2,2,1,1])
   device.queue.writeBuffer(info,0,data)
   const texture=(w:number,h:number)=>device.createTexture({label:'Land use · '+year,size:[w,h],format:'rgba8unorm',
     usage:GPUTextureUsage.COPY_DST|GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.RENDER_ATTACHMENT})
@@ -92,7 +94,11 @@ export function geography(device:GPUDevice,layout:GPUBindGroupLayout,year:number
     data[13]=wide
     device.queue.writeBuffer(info,0,data)
   }
-  return {year,surface,archive,opacity,get bind(){return bind},get record(){return record},get bytes(){return bytes},
+  function recess(r:Cut){
+    data.set([r.x,r.z,r.c,r.s,r.w,r.d],16)
+    device.queue.writeBuffer(info,0,data)
+  }
+  return {year,surface,archive,opacity,recess,get bind(){return bind},get record(){return record},get bytes(){return bytes},
     dispose(){
       surface.forEach(s=>s.grade.destroy());cover.destroy();empty.destroy();info.destroy()
       for(const image of sheets)image.destroy()

@@ -1,6 +1,6 @@
 import {MeshBuilder,type MeshData} from '../mesh.ts'
 import {type Building,type Ground,type Point,type Road} from './types.ts'
-import {alignMarket,covered,center,type Footprint} from './registration.ts'
+import {alignMarket,covered,center,upperCourt,type Footprint} from './registration.ts'
 import {emitBuilding} from './architecture.ts'
 import {emitRoad} from './paving.ts'
 import {raisedFloor} from './approach.ts'
@@ -61,7 +61,10 @@ function init(input:Start){
 function generate({id,level}:Request){
   const block=blocks[id]
   const m=new MeshBuilder()
-  for(const b of block.buildings)emitBuilding(m,b,ground,level)
+  for(const b of block.buildings){
+    if(upperCourt(b.id))emitBuilding(m,b,(x,z)=>ground(x,z)+4,0)
+    else emitBuilding(m,b,ground,level)
+  }
   const paving=m.indexCount
   for(const r of block.roads)emitRoad(m,r,ground,level?1:0,openings)
   const mesh=m.build()
