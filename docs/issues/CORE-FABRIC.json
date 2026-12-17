@@ -1,0 +1,8 @@
+{
+  "id": "CORE-FABRIC",
+  "owner": "fabric",
+  "branch": "core/fabric",
+  "brief": "docs/research/core-fabric.md",
+  "title": "Period stone architecture kit",
+  "focus": "Reusable stylized building generator for period urban fabrics in Jerusalem from antiquity to 1965. No geographic placement."
+}
