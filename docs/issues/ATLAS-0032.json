@@ -1,0 +1,25 @@
+{
+  "id": "ATLAS-0032",
+  "owner": "thirties",
+  "branch": "history/jerusalem-thirties",
+  "brief": "docs/research/jerusalem-thirties.md",
+  "place": "Jerusalem · Jerusalem in the 1930s",
+  "period": "Circa 1935 CE",
+  "from": "1935-01-01",
+  "until": "1936-01-01",
+  "bounds": [
+    [
+      35.146,
+      31.705,
+      35.316,
+      31.849
+    ]
+  ],
+  "focus": "Reconstruct Jerusalem in 1935, accounting for the dated expansion of housing, civic and cultural architecture and rail connections. Study the old and new city with contemporary plans and photographs. Distinguish works in progress and later additions.",
+  "criteria": [
+    "One original Jerusalem reconstruction anchored in a dated archaeological or survey horizon. Map the extent of settlement and surrounding land, streets and public architecture in metres.",
+    "No demographic modeling, people, economics, weapons or operational security details. A model represents the fabric of a place.",
+    "Provide thorough primary and scholarly research, precise source locators, chronological comparisons, a geographic control table, explicit uncertainty, original code and tests, attribution and a pull request.",
+    "Use only the project’s native geometry writer and period schema. Keep historical assumptions visible."
+  ]
+}
