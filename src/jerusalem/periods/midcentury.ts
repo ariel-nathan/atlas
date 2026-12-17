@@ -10,7 +10,8 @@ import {aqsa,dome,walk} from './midcentury/court.ts'
 import {hurva,maghrebi} from './midcentury/lower.ts'
 import {sepulchre,redeemer,dormition} from './midcentury/churches.ts'
 import {david,jaffa} from './midcentury/west.ts'
-import {galleries,hotel,nayot,shrine} from './midcentury/modern.ts'
+import {hotel,nayot} from './midcentury/modern.ts'
+import {galleries,galleryFooting,shrine} from './midcentury/campus.ts'
 import {ascension,damascus,magdalene,rockefeller,terminus,ymca} from './midcentury/skyline.ts'
 
 function site(id:string,name:string,[x,z]:Point,clear:number,range:number,yaw:number,
@@ -18,7 +19,7 @@ function site(id:string,name:string,[x,z]:Point,clear:number,range:number,yaw:nu
   return {id,name,lon:35.231+x/94735,lat:31.777-z/110896,clear,range,yaw,build,note}
 }
 
-const museum=ll(35.20415,31.77215), book=ll(35.20295,31.7734)
+const museum=ll(35.20415,31.77215), book=ll(35.2029114,31.7734431)
 const mount=ll(35.24382,31.77586), terrace=ll(35.20183,31.76758)
 const eastMuseum=ll(35.23568,31.78439), westTower=ll(35.22136,31.77424)
 
@@ -39,10 +40,11 @@ const landmarks:Landmark[]=[
     'The tall Ottoman minaret and the broad stone tower frame a much lower court. The galleries of today’s museum came later.'),
   site('damascus','Damascus Gate',[-56,-513],19,66,-2.47,damascus,
     'A photograph from 1965 shows an open square in front of the carved stone gate at the head of the old market streets.'),
-  site('shrine','Shrine of the Book',book,32,86,-.31,shrine,
+  site('shrine','Shrine of the Book',book,24,86,-.38,shrine,
     'The museum opened in 1965. The white porcelain roof echoes a jar lid, facing a black basalt wall across the paved court.'),
-  site('museum','Israel Museum galleries',museum,77,186,.81,galleries,
-    'Twelve-metre modules step up the hill. The curved retaining walls below suggest the early sculpture garden. Individual works are omitted.'),
+  Object.assign(site('museum','Israel Museum galleries',museum,43,252,-1.14,galleries,
+    'The first galleries opened in May 1965. Square concrete roofs step up the hill between the archaeology and art wings. Curved walls support Noguchi’s garden.'),
+    {footing:galleryFooting}),
   site('intercontinental','Hotel Inter-Continental',mount,58,206,-1.96,hotel,
     'The long, low wings of this hotel opened on the Mount of Olives in 1964. Their lengths and arrangement are approximate.'),
   site('nayot','Nayot hillside housing',terrace,43,99,-.65,nayot,
@@ -87,8 +89,20 @@ const midcentury:Period={
   buildings:blocks,
   pads:[
     ...pads,
-    {outline:around(...museum,118,105,.225),altitude:785},
-    {outline:around(...book,84,53,.225),altitude:780},
+    // Main court and lower terrace. The 20 m terrain grid beneath the
+    // sunken patio must clear the bronze doorway and lowest tread.
+    {outline:around(-2549,553,34,74),altitude:784.9},
+    {outline:around(-2672,398,48,61),altitude:779},
+    {outline:around(-2629,390,32,32),altitude:774.51},
+    {outline:around(-2592,398,39,61),altitude:779},
+    {outline:around(-2629,420,32,14),altitude:779},
+    {outline:around(-2630,440,126,16),altitude:779},
+    // The rising promenade alternates short flights with long landings.
+    // Place supports below the lowest exposed tread in each terrain row.
+    {outline:around(-2588,460,42,16),altitude:779.62},
+    {outline:around(-2588,480,42,16),altitude:780.62},
+    {outline:around(-2588,500,42,16),altitude:781.95},
+    {outline:around(-2588,520,42,16),altitude:783.05},
     {outline:around(...terrace,87,28,-.194),altitude:729},
     {outline:around(...mount,194,42,-1.73),altitude:789},
     {outline:around(...eastMuseum,88,55,-.27),altitude:762},
