@@ -14,7 +14,7 @@ const lines:Record<string,string>={
   'south-hall':'aqsa medieval-aqsa mamluk-qibli ottoman-qibli wilson-aqsa clocktower-aqsa mandate-aqsa al-qibli',
   damascus:'aelia-north byzantine-column north-gate medieval-stephen mamluk-damascus ottoman-damascus wilson-damascus clocktower-damascus mandate-damascus damascus damascus-gate',
   nea:'byzantine-nea nea',
-  gihon:'bronze-gihon iron-gihon',
+  gihon:'bronze-gihon iron-gihon temple-gihon',
   siloam:'iron-dam temple-siloam byzantine-siloam',
   tombs:'temple-kidron zechariah-benei-hezir',
   bethesda:'temple-bethesda aelia-bethesda byzantine-probatica probatica',

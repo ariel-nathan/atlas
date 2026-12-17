@@ -93,8 +93,8 @@ export const journeys:Journey[]=[
       'Follow the two walls down the slope to the water. A later view shows large stones enclosing the spring. Excavators disagree on when the enclosure was first built. Both its absence in the earlier scene and its broken upper courses in the later one are interpretations.',
       ['bronze','The paired walls'],['iron','The enclosure']),
     pair(-701,30,.56,'What survives on the slope',
-      'Look uphill from the outlet. Wall fragments and terraces help locate the Iron Age buildings. The later view places the slope within a much larger city. It has no separate model of the spring works, so their disappearance here cannot date their loss.',
-      ['iron','The slope above the spring'],['temple','The lower city'])
+      'Look for the large stones around the spring in the Iron Age view. In the later scene a retaining wall supports the slope above the fallen masonry. The small hollow may have been a lime pit. Its date is uncertain and it may be later than 30 CE.',
+      ['iron','The slope above the spring'],['temple','The bank above the spring'])
   ]},
   {id:'siloam',place:'The pools of Siloam',anchor:{x:368,z:730,range:238,yaw:1.39,pitch:.83,lift:2},chapters:[
     pair(-701,30,.57,'At the foot of the valley',
