@@ -1,7 +1,8 @@
 import type { Period } from '../period.ts'
-import { rock, portico, palace, bethesda, siloam, quarry, houses, kidron, gihon } from './temple/controls.ts'
+import { rock, portico, palace, bethesda, siloam, quarry, houses, kidron, gihon, southernSill } from './temple/controls.ts'
 import { sanctuary } from './temple/sanctuary.ts'
 import { springBank, springGrade } from './temple/gihon.ts'
+import { mountZionStreet, streetGrade } from './temple/sill.ts'
 import { enclosure, porticoGrade } from './temple/platform.ts'
 import { gardens } from './temple/palace.ts'
 import { twins, lowerWater } from './temple/basins.ts'
@@ -79,6 +80,11 @@ const temple: Period = {
       id: 'temple-gihon', name: 'The slope above Gihon', ...gihon, clear: 19, range: 50, yaw: .96,
       note: 'A retaining wall lined the Kidron. Excavators found a probable lime pit in rubble west of it. The layout of farm plots and whether the pit was in use by 30 CE are uncertain.',
       ...{ footing: springGrade }, build: springBank
+    },
+    {
+      id: 'temple-zion', name: 'Mount Zion street', ...southernSill, clear: 19, range: 71, yaw: 2.36,
+      note: 'The earliest gate sill opens onto a stone street 6.7 m wide. A stepped basin was found nearby. The arch, houses and extent of paving by 30 CE remain uncertain.',
+      ...{ footing: streetGrade }, build: mountZionStreet
     }
   ],
   zones, routes, pads, buildings

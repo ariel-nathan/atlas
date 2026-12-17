@@ -32,3 +32,9 @@ export const plateau: Point[] = [[-138,-214],[177,-199],[162,271],[-118,271]]
 export const stoaAt: Point = [22,252]
 const [x,z] = mount(...stoaAt)
 export const portico = { lon: 35.231+x/94735, lat: 31.777-z/110896 }
+
+// General excavation area on the southwest face of Mount Zion.
+// The pavement runs northeast into the town, across the fall of the ridge.
+export const southernSill = { lon: 35.228477, lat: 31.770102 }
+export const streetAxis = -.63
+export const southwest = frame(southernSill,streetAxis)
