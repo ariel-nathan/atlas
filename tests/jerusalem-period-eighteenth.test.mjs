@@ -318,9 +318,29 @@ test('the 95 m vaulted street descends to the lower portal without burying its d
   assert.ok(floorPoints > 0)
 })
 
+test('the al-Wad junction stays level with the western sill and rises into the approach lane', () => {
+  const [x,z] = center(site('cotton'))
+  const point = run => [x-run*Math.cos(.158),z+run*Math.sin(.158)]
+  const platform = period.pads.find(p => inside(p.outline,[x,z]))
+  const landing = period.pads.find(p => inside(p.outline,point(100)))
+  const approach = period.pads.find(p => inside(p.outline,point(110)))
+  const [u,v] = point(100)
+  assert.equal(landing.altitude,platform.altitude + site('cotton').footing(u-x,v-z))
+  assert.ok(Math.abs(approach.altitude-landing.altitude-1) < .05)
+  // A short terrace at the crossing, confined to the vicinity of al-Wad.
+  const street = period.routes.find(r => r.name === 'Street of the cotton merchants')
+  const valley = period.routes.find(r => r.name === 'Al-Wad valley street')
+  const [fork] = street.points
+  assert.ok(inside(landing.outline,fork))
+  assert.ok(segments(valley.points).some(([a,b]) => pointSegmentDistance(fork,a,b) < .05))
+  for (const pad of [landing,approach]) {
+    assert.ok(pad.outline.every(q => distance(q,point(95)) < 24))
+  }
+})
+
 // Intersect the mesh at a representative height. A covered street is free
 // to pass under a high arch. A wall at waist level should stop at the verge.
-function sections(l) {
+function sections(l,height=1.4) {
   const [x,z] = center(l)
   const {vertices:v,indices:f} = build(l)
   const out = []
@@ -330,8 +350,8 @@ function sections(l) {
       const a = f[i+j]*stride, b = f[i+(j+1)%3]*stride
       const h = n => v[n+1]-(l.footing?.(v[n],v[n+2])??0)
       const lo = h(a), hi = h(b)
-      if ((lo > 1.4) === (hi > 1.4)) continue
-      const t = (1.4-lo)/(hi-lo)
+      if ((lo > height) === (hi > height)) continue
+      const t = (height-lo)/(hi-lo)
       hits.push([x+v[a]+t*(v[b]-v[a]),z+v[a+2]+t*(v[b+2]-v[a+2])])
     }
     if (hits.length === 2 && distance(...hits) > .001) out.push(hits)
@@ -343,6 +363,7 @@ test('street surfaces clear raised masonry, including the three new fountains', 
   const ways = period.routes.filter(r => ['street','path','lane'].includes(r.kind))
   for (const l of sites.values()) {
     const [x,z] = center(l), lines = sections(l)
+    if (l === site('cotton')) lines.push(...sections(l,4.1))
     const extent = lines.reduce((d,[a,b]) => Math.max(d,distance([x,z],a),distance([x,z],b)),0)
     for (const r of ways) {
       for (const [a,b] of segments(r.points)) {

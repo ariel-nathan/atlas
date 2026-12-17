@@ -106,7 +106,24 @@ Coordinates identify model anchors. The last decimal helps reproduce placement a
 | Monastery of the Cross | 35.208180, 31.772040 | −2161.9, 550.0 | Precinct about 47 × 40, estimated, apses east |
 | Mar Elias | 35.211120, 31.734720 | −1883.3, 4688.7 | Church about 20 along east–west axis, estimated |
 
-Near the Cotton Merchants’ street, Wilson’s city sheet shows about 2,399 ft at al-Wad and 2,420 ft near the upper court, around pixels (1804, 2173) and (1935, 2158). The difference is 6.40 m. This gives a check on the descent without requiring identical height datums. A model slope of 0.064 over the 95 m covered run takes the street from the shared 739 m level to about 732.92 m at (212.3, −96.1). The first few metres blend into the court. Neither the exact gradient nor the 1800 sill levels are known. The raised platform around the octagon stands another 4 m above the court. The bridge over the head of Sultan’s Pool gets a local level of 731.6 m to carry its foundations clear of the seasonal cut. Its level and silt depth are estimates.
+### Through the Cotton Merchants’ street
+
+A valley street meets the lower portal. Extending the 739 m eastern court under the full roof would bury the approach. On [Wilson’s 12,000 × 17,474 city sheet](https://commons.wikimedia.org/wiki/File:1865_Ordnance_Survey_of_Jerusalem_Old_City_full_map.jpg), I read the following spot levels. Pixel coordinates start at the upper left of the original scan. The hatching obscures parts of the numerals. These are approximate readings near the portals.
+
+| Vicinity | Pixels right, down | Feet | Interpretation |
+| --- | --- | --- | --- |
+| Eastern court | 8108, 9136 | 2420 | Near the eastern end |
+| Al-Wad | 7521, 9183 | 2399 | Junction by the lower arch |
+| Al-Wad farther north | 7496, 9025 | 2400 | Small change along the valley |
+| Lane to the west | 7281, 9216 | 2412 | Rise of about 4 m in 39 m |
+
+The first two readings differ by about 6.40 m. The reconstruction uses that relative check and the project datum, with a slope of 0.064 over the 95 m covered run. The two modeled sill heights are 739 m at (306.1, −111.0) and 732.92 m at (212.35, −96.10), in east and south metres. The court softens the slope over the first few bays. The model draws a central 3.81 m strip of paving between the two portals. The valley junction stands level with the western sill. A second small terrace at 733.9 m begins the climb about 10 m west of the junction. All corners of these two local grade controls lie within 24 m of the lower portal. The shared terrain blends back into the regional elevation grid beyond them. Its slope can become steep. The absolute heights, the local landing and the precise gradient in 1800 are estimates.
+
+In a software projection of the integrated ground, the western threshold is visible from (197.24, −93.70), looking about 9° north of east from 1.64 m above the approach. The view passes between the rows of arches to the higher court. The sightline and the street sections provide a check on the model, independent of the assumed historical state.
+
+### Additional levels and water
+
+The raised platform around the octagon stands another 4 m above the court. The bridge over the head of Sultan’s Pool gets a local level of 731.6 m to carry its foundations clear of the seasonal cut. Its level and silt depth are estimates.
 
 The four water surfaces have centers near (−188.9, −21.5) at the Patriarch’s Pool, (−447.7, 537.6) at Sultan’s Pool, (340.2, 684.7) at the upper Siloam tank and (−981, −111) at Mamilla. The northern end of the seasonal water is kept south of the bridge. The wall trace including entrances measures 4,137 m in plan and encloses about 0.862 square kilometres.
 

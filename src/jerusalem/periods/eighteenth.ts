@@ -25,7 +25,12 @@ const eighteenth: Period = {
   pads: [
     { outline: podium, altitude: 739 },
     // The seasonal pool is several metres lower than the bridge apron.
-    { outline: [survey(598,2815),survey(694,2780),survey(702,2800),survey(606,2836)], altitude: 731.6 }
+    { outline: [survey(598,2815),survey(694,2780),survey(702,2800),survey(606,2836)], altitude: 731.6 },
+    // Al-Wad meets the lower gate 6.08 m beneath the eastern court.
+    // The crossing lane begins its climb to the west. See the Wilson
+    // street levels in the brief. Keep the terraces close to the junction.
+    { outline: [[199,-114],[208,-115],[212,-99],[212,-80],[203,-79],[201,-97]], altitude: 732.92 },
+    { outline: [[193,-96],[198,-97],[199,-89],[194,-88]], altitude: 733.9 }
   ],
   routes, zones,
   landmarks: [
