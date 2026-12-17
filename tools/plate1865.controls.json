@@ -1,0 +1,30 @@
+{
+  "attribution": "© OpenStreetMap contributors",
+  "license": "https://opendatacommons.org/licenses/odbl/1-0/",
+  "credit": "https://www.openstreetmap.org/copyright",
+  "extract": "https://download.geofabrik.de/asia/israel-and-palestine/israel-and-palestine-261215.osm.pbf",
+  "timestamp": "2026-12-15T21:21:14Z",
+  "sha256": "0630a7d4e06b855d91036ec5b9f8e0ff5b7db36a051fa4a74a54895ce3734002",
+  "points": [
+    {"role": "fit", "name": "NW wall, western salient", "pixel": [3109, 8764], "lonLat": [35.2256897, 31.7784139], "osm": "way/391433919/history/25", "pick": 36},
+    {"role": "fit", "name": "NE wall, outer corner", "pixel": [9599, 5193], "lonLat": [35.2367594, 31.7837524], "osm": "way/137726904/history/27", "pick": 27},
+    {"role": "fit", "name": "SE precinct, outer corner", "pixel": [10085, 10288], "lonLat": [35.2375555, 31.7760818], "osm": "way/391433907/history/20", "pick": 0},
+    {"role": "fit", "name": "SW wall, outer corner", "pixel": [4334, 12487], "lonLat": [35.2277425, 31.772911], "osm": "way/511655207/history/16", "pick": 25},
+    {"role": "fit", "name": "Dome of the Rock, octagon", "pixel": [8777, 9038], "lonLat": [35.2352969, 31.7780175], "osm": "way/4709536/history/103", "pick": "centroid"},
+    {"role": "fit", "name": "Trinity cathedral, SW corner", "pixel": [1398, 6806], "lonLat": [35.2227367, 31.7813694], "osm": "way/29881867/history/23", "pick": 16},
+    {"role": "fit", "name": "Montefiore mill, centre", "pixel": [2233, 13424], "lonLat": [35.2242095, 31.7715324], "osm": "node/343653197/history/15", "pick": 0},
+    {"role": "fit", "name": "North wall, stepped turn", "pixel": [7094, 5918], "lonLat": [35.232487, 31.7826833], "osm": "way/137726904/history/27", "pick": 58},
+    {"role": "fit", "name": "South wall, projecting corner", "pixel": [7028, 12180], "lonLat": [35.2323399, 31.773362], "osm": "way/391433911/history/20", "pick": 8},
+    {"role": "check", "name": "Jaffa Gate, entrance axis", "pixel": [4210, 9960], "lonLat": [35.2275435, 31.7766282], "osm": "way/391433915/history/20", "pick": 1},
+    {"role": "check", "name": "Damascus Gate, entrance axis", "pixel": [5853, 6576], "lonLat": [35.2303931, 31.7816946], "osm": "way/137726904/history/27", "pick": 80},
+    {"role": "check", "name": "Zion Gate, entrance axis", "pixel": [5460, 12516], "lonLat": [35.2296377, 31.7728568], "osm": "way/511655207/history/16", "pick": 29},
+    {"role": "check", "name": "Holy Sepulchre, rotunda", "pixel": [5384, 8731], "lonLat": [35.2295233, 31.7784622], "osm": "way/1022663528/history/2", "pick": "centroid"},
+    {"role": "check", "name": "Saint Anne’s, plan centre", "pixel": [9413, 6802], "lonLat": [35.2364423, 31.7813781], "osm": "way/126864879/history/29", "pick": "centroid"},
+    {"role": "check", "name": "Absalom’s monument, centre", "pixel": [10883, 9531], "lonLat": [35.2388946, 31.7772535], "osm": "way/137729556/history/21", "pick": "centroid"},
+    {"role": "check", "name": "Al-Aqsa Mosque, NW corner", "pixel": [8750, 10020], "lonLat": [35.2352588, 31.776504], "osm": "way/280309331/history/55", "pick": 0},
+    {"role": "check", "name": "Hezekiah’s Pool, plan centre", "pixel": [5060, 9605], "lonLat": [35.2290062, 31.7771768], "osm": "way/126086870/history/27", "pick": "centroid"},
+    {"role": "check", "name": "Golden Gate, NE corner", "pixel": [9874, 8347], "lonLat": [35.2372175, 31.7790432], "osm": "way/291836693/history/26", "pick": 4},
+    {"role": "check", "name": "NW wall, re-entrant", "pixel": [4294, 7939], "lonLat": [35.2277498, 31.7796611], "osm": "way/391433919/history/25", "pick": 22},
+    {"role": "check", "name": "Zacharias monument, centre", "pixel": [10946, 9941], "lonLat": [35.2389912, 31.776633], "osm": "way/288284733/history/9", "pick": "centroid"}
+  ]
+}
