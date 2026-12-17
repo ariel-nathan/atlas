@@ -8,6 +8,7 @@ import { courts, western, southCourt, qibli, cotton, cottonHall, cottonFooting, 
 import { aqueductBridge, nazir, southernFountain } from './ottoman/water.ts'
 import { church, muristan } from './ottoman/church.ts'
 import { damascus } from './ottoman/damascus.ts'
+import { entrance, lodge, lodgeFooting } from './ottoman/lodge.ts'
 import { threshold, bearing, gateFooting, valleyGrade } from './ottoman/north.ts'
 import { eastern, jaffa, sahira, southOpening, westCourt, zion } from './ottoman/gates.ts'
 import { ascent, james, kidron, mary, nabiDaud, prayerHall, salahiyya } from './ottoman/town.ts'
@@ -54,6 +55,9 @@ const ottoman: Period & { grade: (base: Ground) => Ground } = {
     Object.assign(place('damascus','Bab al-Amud • Damascus Gate',threshold,21.2,63,-2.25,
       'Beyond the newly carved façade of 1537–38, two turns lead down to a fork in the street. The paving levels follow a later survey.',
       damascus,bearing), { footing: gateFooting }),
+    Object.assign(place('lulu','Lu’lu’iyya lodge',entrance,4.5,38,-1.27,
+      'The Lu’lu’iyya lodge already stood by the older gate. Five steps lead past a small vaulted chamber. The far wing is an estimate before repairs in 1543–44.',
+      lodge), { footing: lodgeFooting }),
     Object.assign(place('cotton','Cotton Merchants’ street',cotton,10,51,1.24,
       'Two flights descend from the court to thirty skylit bays. A new fountain stands by the four steps up from the valley street. The exact step heights are estimates.',
       cottonHall), { footing: cottonFooting }),
