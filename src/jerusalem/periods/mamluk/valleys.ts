@@ -1,7 +1,7 @@
 import type {MeshBuilder as M} from '../../../mesh.ts'
 import {
-  pi,ink,almond,sand,amber,chalk,cream,stone,rose,
-  block,panel,rooms,arch,arcade,shaft,dome,door,course,grille,lathe
+  pi,ink,almond,sand,amber,cream,rose,
+  block,panel,arcade,shaft,course,lathe
 } from './stone.ts'
 
 export function bridge(m:M) {
@@ -25,40 +25,6 @@ export function bridge(m:M) {
       panel(m,0,3.172,.069,.307,.363,sand)
       m.pop()
     }
-  }
-}
-
-export function kubakiyya(m:M) {
-  // The northwestern entrance faces away from the paired windows.
-  rooms(m,0,0,8.125,8.133,6.721,almond)
-  course(m,0,5.886,0,8.119,8.144,.257,sand)
-  for(const s of [-1,1]){
-    grille(m,s*1.749,1.027,4.102,1.734,2.082,5)
-    block(m,s*1.749,3.101,4.149,2.241,.384,.423,cream)
-    arch(m,s*1.749,3.472,4.159,2.091,1.06,.183,.134,stone)
-    m.push(0,0,0,s*pi/2)
-    grille(m,0,1.131,4.098,2.078,2.113,6)
-    arch(m,0,3.471,4.239,2.217,1.184,.266,.193,stone)
-    m.pop()
-  }
-  m.push(0,0,0,pi)
-  door(m,0,.058,4.113,1.709,2.46)
-  block(m,0,2.517,4.212,2.334,.364,.522,chalk)
-  for(const s of [-1,1])block(m,s*1.255,0,4.189,.358,3.296,.476,cream)
-  arch(m,0,3.283,4.414,2.222,1.462,.329,.417,[almond,chalk])
-  panel(m,0,3.277,4.116,1.756,.617,sand)
-  panel(m,0,3.381,4.149,1.573,.427,cream)
-  m.pop()
-  m.cylinder(0,7.371,0,3.894,3.894,1.382,8,sand,pi/8)
-  m.cylinder(0,8.085,0,3.963,3.981,.253,8,cream,pi/8)
-  dome(m,0,8.186,0,3.643,3.737,almond,20,6,cream)
-  for(const [x,z,yaw] of [[-9.136,4.651,.14],[-7.27,-3.729,.02],[6.077,8.716,-.037],
-                           [9.391,-1.283,.137],[9.593,4.698,.06],[-4.873,9.796,.082]]){
-    m.push(x,0,z,yaw)
-    block(m,0,-.31,0,1.96,.538,.869,sand)
-    block(m,0,.226,0,1.722,.53,.649,cream)
-    block(m,.834,.238,0,.193,1.012,.529,almond)
-    m.pop()
   }
 }
 
