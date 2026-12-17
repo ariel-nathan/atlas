@@ -1,0 +1,8 @@
+{
+  "id": "CORE-GEODATA",
+  "owner": "geodata",
+  "branch": "core/geodata",
+  "brief": "docs/research/core-geodata.md",
+  "title": "Jerusalem metropolitan cartography",
+  "focus": "Acquire and compact openly licensed real civilian building footprints, paths, public roads, trees, parks and heritage walls across metropolitan Jerusalem. Publish documented reusable data."
+}
