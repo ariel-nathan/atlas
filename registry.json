@@ -884,5 +884,34 @@
     },
     "status": "claimed",
     "claimedAt": "2026-12-17T05:24:52.626Z"
+  },
+  {
+    "issue": {
+      "id": "ATLAS-0029",
+      "owner": "ayyubid",
+      "branch": "history/jerusalem-ayyubid",
+      "brief": "docs/research/jerusalem-ayyubid.md",
+      "place": "Jerusalem · Jerusalem around 1250",
+      "period": "Circa 1250 CE",
+      "from": "1250-01-01",
+      "until": "1251-01-01",
+      "bounds": [
+        [
+          35.146,
+          31.705,
+          35.316,
+          31.849
+        ]
+      ],
+      "focus": "Reconstruct the city around 1250, including the physical consequences of the thirteenth century dismantling and partial rebuilding of the walls. Date surviving Ayyubid architecture carefully and exclude later Mamluk landmarks.",
+      "criteria": [
+        "One original Jerusalem reconstruction anchored in a dated archaeological or survey horizon. Map the extent of settlement and surrounding land, streets and public architecture in metres.",
+        "No demographic modeling, people, economics, weapons or operational security details. A model represents the fabric of a place.",
+        "Provide thorough primary and scholarly research, precise source locators, chronological comparisons, a geographic control table, explicit uncertainty, original code and tests, attribution and a pull request.",
+        "Use only the project’s native geometry writer and period schema. Keep historical assumptions visible."
+      ]
+    },
+    "status": "claimed",
+    "claimedAt": "2026-12-17T05:24:53.706Z"
   }
 ]
