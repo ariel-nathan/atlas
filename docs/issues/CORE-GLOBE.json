@@ -1,0 +1,8 @@
+{
+  "id": "CORE-GLOBE",
+  "owner": "globe",
+  "branch": "core/globe",
+  "brief": "docs/research/core-globe.md",
+  "title": "Continuous clouds and orbital rendering",
+  "focus": "Refine the raw WGSL orbital renderer, clouds, shadows, atmospheric scattering, temporal precision and higher resolution imagery. Preserve the existing Amboise scene."
+}

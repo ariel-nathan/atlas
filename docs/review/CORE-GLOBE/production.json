@@ -1,0 +1,47 @@
+{
+  "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
+  "adapter": "nvidia lovelace",
+  "resolution": [
+    1440,
+    900
+  ],
+  "frames": 2095,
+  "spanMs": 12723,
+  "medianMs": 6.1,
+  "p95Ms": 6.1,
+  "maxMs": 18.2,
+  "gapsOver25ms": 0,
+  "slowest": [
+    {
+      "ms": 18.2,
+      "elapsed": 5859,
+      "scale": "500 m"
+    }
+  ],
+  "scales": [
+    "1000 km",
+    "500 km",
+    "200 km",
+    "100 km",
+    "50 km",
+    "20 km",
+    "10 km",
+    "5 km",
+    "2 km",
+    "1 km",
+    "500 m",
+    "200 m",
+    "100 m",
+    "50 m",
+    "20 m",
+    "10 m",
+    "5 m",
+    "2 m",
+    "1 m",
+    "0.5 m"
+  ],
+  "boot": false,
+  "blank": false,
+  "developmentGlobal": false,
+  "errors": []
+}

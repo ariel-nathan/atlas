@@ -201,7 +201,8 @@ export async function createRenderer(engine:Engine,plan?:AmboiseLayout){
     // Preflight uses these same terrain, light and weather passes. Never
     // present its texture, even if the browser composites between calls.
     if(offscreen){device.queue.submit([cmd.finish()]);return}
-    exposureData.set([blend,seconds%256,at.daylight,aspect,geo?.near??clamp(distance*.004,.065,1.5),geo?.far??2600,distance,h])
+    // The sandbox's transition mist follows the same display clock as orbit.
+    exposureData.set([blend,globe.cloudSeconds,at.daylight,aspect,geo?.near??clamp(distance*.004,.065,1.5),geo?.far??2600,distance,h])
     device.queue.writeBuffer(exposure,0,exposureData)
     const output=background(context.getCurrentTexture().createView())
     output.setPipeline(post);output.setBindGroup(0,screen);output.draw(3);output.end()
