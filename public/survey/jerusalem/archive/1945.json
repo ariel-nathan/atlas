@@ -1,0 +1,26 @@
+{
+  "year": 1945,
+  "file": "1945.jpg",
+  "west": 35.2247464102,
+  "south": 31.7687898908,
+  "east": 35.2399744177,
+  "north": 31.7845032079,
+  "width": 3392,
+  "height": 4096,
+  "source": "https://www.nli.org.il/en/maps/NNL_ALEPH990023669910205171//NLI",
+  "title": "Jerusalem. The Old City · 1936, revised 1945",
+  "attribution": "Survey of Palestine · Eran Laor Cartographic Collection, National Library of Israel · Public domain",
+  "errorMetres": 0.398,
+  "registration": {
+    "sourceGrid": "EPSG:28191",
+    "datumOperation": "EPSG:1074",
+    "datumAccuracyMetres": 2,
+    "controls": 177,
+    "heldOut": 55,
+    "maximumMetres": 1.094,
+    "note": "RMS at withheld printed grid crossings. Survey and datum uncertainty are additional.",
+    "landmarkRmsMetres": 5.6,
+    "landmarkCount": 8,
+    "landmarkCredit": "2026 comparison only · © OpenStreetMap contributors · https://www.openstreetmap.org/copyright"
+  }
+}
