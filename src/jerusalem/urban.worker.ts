@@ -3,6 +3,7 @@ import {type Building,type Ground,type Point,type Road} from './types.ts'
 import {alignMarket,covered,center,type Footprint} from './registration.ts'
 import {emitBuilding} from './architecture.ts'
 import {emitRoad} from './paving.ts'
+import {raisedFloor} from './approach.ts'
 import {terrainGround} from './terrain.ts'
 import {planting} from './planting.ts'
 import {compressed} from './pack.ts'
@@ -22,7 +23,8 @@ const emit=(message:unknown,transfers:Transferable[]=[])=>self.postMessage(messa
 
 function init(input:Start){
   const plan=decodePlan(input.map)
-  ground=terrainGround(input.heights.map(vertices=>({vertices,indices:new Uint32Array(),inner:0,outer:0})))
+  const base=terrainGround(input.heights.map(vertices=>({vertices,indices:new Uint32Array(),inner:0,outer:0})))
+  ground=(x,z)=>raisedFloor(x,z,base(x,z))
   openings=input.gates
   alignMarket(plan.roads)
   const groups=new Map<number,Block>()
@@ -45,6 +47,8 @@ function init(input:Start){
     if(!covered(b,input.sites,cx,cz))cell(cx,cz,b.points).buildings.push(b)
   }
   for(const way of plan.roads){
+    // Separate geometry for the elevated route. The short plaza path runs across finished paving.
+    if(way.id===277508271||way.id===748953237||way.id===394161636)continue
     const points=way.points
     const p=points[points.length>>1]
     cell(p[0],p[1],points).roads.push(way)

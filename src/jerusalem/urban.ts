@@ -1,3 +1,4 @@
+import {renderApproach} from './approach'
 import {canopy} from './canopy'
 import {inFrame} from './visibility'
 import type {Grove} from './planting'
@@ -29,7 +30,9 @@ export function createUrban(device:GPUDevice,bytes:ArrayBuffer,rings:ReturnType<
   const landmarks=sites.map(site=>{
     const m=new MeshBuilder()
     m.push(site.x,ground(site.x,site.z),site.z).append(site.mesh).pop()
-    return {mesh:new Batch(device,m.build(),site.name),site,show:false,cast:false}
+    const wall=site.id==='western-wall'
+    if(wall)renderApproach(m)
+    return {mesh:new Batch(device,m.build(),site.name),site,reach:wall?135:site.reach,show:false,cast:false}
   })
   worker.onerror=e=>{status.error=e.message;console.error('City worker',e.message)}
   worker.onmessage=({data}:{data:CellInfo[]|Result|Grove})=>{
@@ -100,8 +103,8 @@ export function createUrban(device:GPUDevice,bytes:ArrayBuffer,rings:ReturnType<
     const shadowRadius=Math.min(1670,Math.max(75,view.d*1.55))
     for(const item of landmarks){
       const a=item.site
-      item.show=inFrame(view,a.x,a.y+16,a.z,Math.max(59,a.reach+19))
-      item.cast=Math.hypot(a.x-tx,a.z-tz)<shadowRadius+a.reach+65
+      item.show=inFrame(view,a.x,a.y+16,a.z,Math.max(59,item.reach+19))
+      item.cast=Math.hypot(a.x-tx,a.z-tz)<shadowRadius+item.reach+65
     }
     const maxRange=Math.min(15100,Math.max(1850,view.d*2.45))
     for(const c of blocks){

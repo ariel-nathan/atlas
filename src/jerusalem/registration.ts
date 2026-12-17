@@ -1,4 +1,5 @@
 import {MeshBuilder,type MeshData} from '../mesh.ts'
+import {plazaCut} from './approach.ts'
 import {mix,smooth} from '../math.ts'
 import {project} from './projection.ts'
 import type {Point,District,Ground,Landmark,Building,Road} from './types.ts'
@@ -90,7 +91,9 @@ export function level(anchors:Anchor[],raw:Ground,plaza?:Point[]):Ground{
     const base=raw(x,z)
     if(x< -1200||x>1600||z< -1300||z>1400)return base
     let best=0,height=base
-    if(plaza&&x>202&&x<375&&z> -30&&z<157){
+    if(plaza&&x>191&&x<375&&z> -39&&z<168){
+      const cut=plazaCut(x,z,base)
+      if(cut!==undefined)return cut
       // The ground grid is 5 m wide at the east edge. Keep the full
       // diagonal of any intersected triangle below the masonry.
       const d=inside(x,z,plaza)?0:edgeDistance(x,z,plaza)
@@ -122,6 +125,8 @@ export function level(anchors:Anchor[],raw:Ground,plaza?:Point[]):Ground{
 
 export type Footprint=Pick<Anchor,'x'|'z'|'clear'|'reach'|'hull'>
 export function covered(b:Building,sites:Footprint[],cx:number,cz:number){
+  // The plaza extension supplies these four mapped masses.
+  if(b.id===499210296||b.id===291836691||b.id===394161626||b.id===394161625)return true
   if(b.id===161058989||b.id===744676490||b.id===1393158495||b.id===126812003)return false
   if(b.id===-136164||b.id===1392276721||b.id===1393158496||
     b.id===44169052||b.id===546089880||b.id===38548747||b.id===55496091)return true

@@ -47,6 +47,15 @@ export function stops(sites:Anchor[]):Destination[]{
     x:a.x,z:a.z,range:a.range,yaw:a.yaw,
     lift:Math.min(13,a.range*.14),pitch:.53,...framing[a.id],
   }))
+  points.push({
+    id:'beit-haliba',owner:'integration',area:'Western Wall plaza',name:'Beit HaLiba',he:'בית הליבה',
+    x:221.98,z:24.09,range:79,yaw:1.26,pitch:.44,lift:7,
+    note:'The heritage building rests on a steel frame above the excavations. Its recessed lower storey faces the plaza. The footprint and window spacing are approximate.'
+  },{
+    id:'mughrabi-ascent',owner:'integration',area:'Western Wall plaza',name:'Mughrabi ascent',
+    x:308.24,z:62.22,range:77,yaw:-.59,pitch:.46,lift:5.4,
+    note:'The wooden bridge rises beside the remnant of an older approach. It leads to the gate at the southwest of the raised precinct. Heights and timber details are illustrative.'
+  })
   for(const place of places){
     const [x,,z]=project(place.lon,place.lat)
     points.push({...place,owner:'gazetteer',area:'Metropolitan Jerusalem',x,z,pitch:.83})

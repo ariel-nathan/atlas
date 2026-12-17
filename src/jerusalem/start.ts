@@ -1,3 +1,4 @@
+import {raisedFloor} from './approach'
 import {modernCover} from './cover'
 import {decodePlan} from './map'
 import {inside,mark as buildAnchors,level} from './registration'
@@ -30,7 +31,7 @@ export async function startJerusalem(params:URLSearchParams){
   const rock=sites.find(s=>s.id==='dome-of-the-rock')!
   const ground:Ground=(x,z)=>{
     if(x>230&&x<335&&z>0&&z<127&&inside(x,z,plaza))return plazaAltitude-ORIGIN.height+plazaRise(x,z)
-    return base(x,z)+courtHeight(x-rock.x,z-rock.z)
+    return raisedFloor(x,z,base(x,z))+courtHeight(x-rock.x,z-rock.z)
   }
   camera.flat=ground
   const plan=decodePlan(map)
