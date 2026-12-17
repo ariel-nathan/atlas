@@ -114,7 +114,7 @@ function jaffa(m:M){
   lantern(m,18,-.8)
 }
 
-// Five principal bays and a cut corner in the prewar Matson views.
+// Five principal bays and a cut corner in matpc.06539 (1900–1907).
 // The central lintel spans a passage between the two rear wings.
 function hotel(m:M){
   const chalk=0xe9dbbd,shutter=0xc6c1a8,rail=0x746752
