@@ -1,5 +1,6 @@
 import type {Period, Trace, Use, Zone} from '../../period.ts'
 import type {Point} from '../../types.ts'
+import {cottonPads, cottonPoint} from './cotton.ts'
 
 /** Hand-registered in local metres on the city sheet. The developed
  * polygons meet at street centres. Hatching gives a block, not a census
@@ -84,6 +85,8 @@ export const zones:Zone[]=[
   lot('Beside the inner corner of the wall','garden',[[-211,215],[-181,218],[-181,255],[-219,256]]),
   lot('Hospital garden','garden',[[-136,78],[-111,75],[-95,85],[-107,101],[-129,98]]),
   lot('Hurva and its western court','open',[[10,169],[43,171],[43,196],[8,195]]),
+  lot('Covered cotton market','open',[cottonPoint(-99.5,-8.1),cottonPoint(-5.9,-8.1),
+    cottonPoint(-5.9,8.1),cottonPoint(-99.5,8.1)]),
   lot('The narrow lane at the Western Wall','square',[[314,17],[321,13],[326,39],[320,40]]),
   lot('Maghrebi houses on the lower terrace','open',[[281,4],[319,-4],[330,55],[307,66],[289,52]]),
   lot('The eastern precinct','open',[[260,-336],[425,-356],[567,-370],[618,94],[347,143],[316,-33]]),
@@ -192,7 +195,7 @@ export const routes:Trace[]=[
   lane('West side of the Muristan',[[-164,-80],[-134,-81]]),
   // The turn below Damascus Gate divides into the central and valley streets.
   street('Damascus Gate',5.01,[[-76,-538],[-63,-523],[-58,-517],[-50,-508],[-38,-495],[-29,-473],[-24,-455]]),
-  street('Valley street',4.47,[[-24,-455],[-11,-454],[12,-428],[48,-389],[84,-351],[113,-316],[144,-287],[168,-257],[185,-225],[196,-163],[207,-89],[216,-40],[226,-11]]),
+  street('Valley street',4.47,[[-24,-455],[-11,-454],[12,-428],[48,-389],[84,-351],[113,-316],[144,-287],[168,-257],[185,-225],[196,-163],[203.55,-114.6],cottonPoint(-102.1),[207,-89],[216,-40],[226,-11]]),
   street('North–south market street',4.32,[[-24,-455],[-24,-425],[-21,-377],[-18,-306],[-17,-253],[-14,-185],[-12,-128],[-8,-71],[-6,-21],[-4,22]]),
   lane('Covered street by the Muristan',[[-14,-185],[-5,-185],[2,-113],[6,-6],[9,20]]),
   lane('Upper split in the covered streets',[[-12,-128],[-23,-124],[-18,-66],[-14,4],[-13,20]]),
@@ -209,7 +212,7 @@ export const routes:Trace[]=[
   lane('Street by Bab al-Ghawanima',[[113,-316],[142,-325],[173,-300],[209,-297],[246,-307],[266,-310]]),
   lane('The inspector’s gate',[[-15,-196],[46,-200],[81,-206],[135,-217],[185,-225],[230,-232],[276,-234]]),
   lane('Street to the Iron Gate',[[-14,-153],[33,-156],[89,-157],[143,-161],[196,-163],[221,-161],[250,-153],[289,-160]]),
-  lane('The cotton portal',[[207,-89],[207,-99],[239,-104],[297,-110]]),
+  lane('The cotton portal',[-102.1,-99.2,-50.7,-35.2,-15.29,-8.04,0].map(u=>cottonPoint(u)),2.84),
   lane('Eaves above the valley',[[76,-270],[81,-206],[89,-157],[89,-67],[96,-58],[109,-59],[115,10]]),
   lane('East of the central streets',[[135,-217],[149,-192],[151,-161],[168,-111],[172,-82]]),
   lane('Street in the valley',[[89,-67],[121,-72],[172,-82],[207,-89]]),
@@ -262,7 +265,11 @@ export const routes:Trace[]=[
 ]
 
 export const pads:NonNullable<Period['pads']>=[
-  {altitude:738,outline:[[262,-337],[432,-360],[568,-369],[586,-200],[620,94],[347,143],[316,-33]]},
+  // Recess the west edge beneath the stair so terrain triangles stay
+  // behind the portal masonry. The upper paving returns to court grade.
+  {altitude:738,outline:[[262,-337],[432,-360],[568,-369],[586,-200],[620,94],[347,143],[316,-33],
+    cottonPoint(-4.65,10.3),cottonPoint(7.35,10.3),cottonPoint(7.35,-10.3),cottonPoint(-4.65,-10.3)]},
+  ...cottonPads,
   {altitude:729.4,outline:[[279,7],[319,1],[327,49],[311,75],[287,89]]},
   {altitude:770,outline:[[-325,47],[-251,32],[-214,82],[-239,150],[-320,157],[-325,129]]},
   {altitude:769.3,outline:[[-341,21],[-315,13],[-305,32],[-330,45]]},

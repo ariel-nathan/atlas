@@ -314,3 +314,104 @@ test('the other open gates agree with their approach streets',()=>{
     }
   }
 })
+
+// Cut vertical lines through the actual faces, using the surveyed route
+// for direction and the two independent grade anchors for elevation.
+function cottonSection(){
+  const road=period.routes.find(r=>r.name==='The cotton portal')
+  const [x,z]=road.points.at(-1),[a,b]=road.points[0]
+  const length=Math.hypot(x-a,z-b),c=(x-a)/length,s=(b-z)/length
+  assert.ok(Math.hypot(x-307.11,z+110.54)<.05)
+  assert.ok(Math.abs(length-102.1)<.03)
+  const faces=[]
+  for(const key of ['cotton','cotton-market']){
+    const siteModel=site(key),[dx,dz]=anchor(siteModel)
+    const base=period.pads.find(p=>inside([dx,dz],p.outline)).altitude
+    const {vertices:v,indices}=mesh(siteModel)
+    for(let i=0;i<indices.length;i+=3){
+      const p=[]
+      for(let j=0;j<3;j++){
+        const k=indices[i+j]*VERTEX_STRIDE,u=dx+v[k]-x,w=dz+v[k+2]-z
+        p.push([u*c-w*s,u*s+w*c,base+v[k+1]])
+      }
+      const [[u,w,y],[r,t,h],[f,g,l]]=p
+      const d=orientation(...p)
+      if(Math.abs(d)<1e-7||Math.min(u,r,f)>11||Math.max(u,r,f)<-100||
+        Math.min(w,t,g)>8.2||Math.max(w,t,g)<-8.2)continue
+      faces.push({d,p,y,h,l,up:v[indices[i]*VERTEX_STRIDE+4]>.99,
+        lo:Math.min(u,r,f),hi:Math.max(u,r,f),left:Math.min(w,t,g),right:Math.max(w,t,g)})
+    }
+  }
+  return (u,w)=>{
+    const found=[]
+    for(const {d,p,y,h,l,up,lo,hi,left,right} of faces){
+      if(u<lo||u>hi||w<left||w>right)continue
+      const a=orientation(p[0],[u,w],p[2])/d,b=orientation(p[0],p[1],[u,w])/d
+      if(a>=-1e-6&&b>=-1e-6&&a+b<=1.000001)found.push({y:y+a*(h-y)+b*(l-y),up})
+    }
+    return found
+  }
+}
+
+test('the covered cotton market climbs in four, ten and ten steps through two open portals',()=>{
+  const cut=cottonSection(),datum=feet=>738+(feet-2420.4)*.3048
+  const floor=(u,v,y)=>{
+    const hits=cut(u,v)
+    const feet=hits.filter(h=>h.up&&Math.abs(h.y-y)<.05)
+    assert.ok(feet.length,'Missing pavement at '+[u,v])
+    assert.ok(!hits.some(h=>h.y>y+.075&&h.y<y+2.3),'Blocked passage at '+[u,v])
+    return feet[0].y
+  }
+  const road=period.routes.find(r=>r.name==='The cotton portal')
+  const valley=period.routes.find(r=>r.name==='Valley street')
+  assert.ok(valley.points.some(([x,z])=>Math.hypot(x-road.points[0][0],z-road.points[0][1])<.01))
+  const west=datum(2399.4),foot=datum(2406.9),sill=(foot+738)*.5
+  const anchors=[[-97.76,west+.72],[-50.7,datum(2406.3)],[-35.2,datum(2406.2)],[-15.29,foot]]
+  for(const v of [-road.width/2,0,road.width/2]){
+    for(let i=0;i<4;i++)floor(-99.02+i*.36,v,west+.18*(i+1))
+    for(let i=1;i<anchors.length;i++){
+      const [a,y]=anchors[i-1],[b,h]=anchors[i]
+      for(let j=0;j<80;j++)floor(a+(b-a)*j/80,v,y+(h-y)*j/80)
+    }
+    for(let i=0;i<10;i++)floor(-15.025+i*.53,v,foot+(sill-foot)*(i+1)/10)
+    for(let j=0;j<110;j++)floor(-10.39+j*.104,v,sill)
+    for(let i=0;i<10;i++)floor(1.38+i*.435,v,sill+(738-sill)*(i+1)/10)
+  }
+  for(const sign of [-1,1])for(let i=0;i<10;i++){
+    floor(.62,sign*(4.02+i*.383),sill+(738-sill)*(i+1)/10)
+  }
+  // Ground-level openings have stone lintels and a roof pierced by light wells.
+  assert.ok(cut(-6.5,0).some(h=>h.y>sill+5&&h.y<sill+5.6))
+  assert.ok(cut(-98.12,0).some(h=>h.y>west+4&&h.y<west+6))
+  let open=0,covered=0
+  for(let u=-93;u<-18;u+=.2){
+    if(cut(u,0).some(h=>h.y>737))covered++
+    else open++
+  }
+  assert.ok(covered>250&&open>25)
+})
+
+
+test('the al-Wad approaches retain the fall to the market and no wall blocks either doorway',()=>{
+  for(const [x,z,feet] of [[185,-225,2406.8],[196,-163,2402.3],[203.55,-114.6,2400],
+    [207,-89,2399.4],[216,-40,2403]]){
+    const pad=period.pads.find(p=>inside([x,z],p.outline))
+    assert.ok(pad&&Math.abs(pad.altitude-738-(feet-2420.4)*.3048)<.16,String([x,z]))
+  }
+  const road=period.routes.find(r=>r.name==='The cotton portal')
+  const [x,z]=road.points.at(-1),[a,b]=road.points[0],len=Math.hypot(x-a,z-b)
+  const c=(x-a)/len,s=(b-z)/len
+  const point=(u,v)=>[x+c*u+s*v,z-s*u+c*v]
+  for(const [key,h,start,end] of [
+    ['cotton-market',2.53,-100,-93],
+    ['cotton',-.35,-8.2,1.1],
+  ]){
+    const walls=section(site(key),h)
+    for(const v of [-1.36,0,1.36]){
+      const line=[point(start,v),point(end,v)]
+      assert.ok(!walls.some(edge=>crosses(line,edge)),key+' at '+v)
+    }
+    const across=[point((start+end)/2,-4.8),point((start+end)/2,4.8)]
+    assert.ok(walls.filter(edge=>crosses(across,edge)).length>=2,key)
+  }
+})

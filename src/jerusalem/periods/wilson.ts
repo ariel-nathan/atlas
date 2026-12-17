@@ -1,6 +1,7 @@
 import type {Period} from '../period.ts'
 import {ORIGIN, type Landmark} from '../types.ts'
 import {alAqsa, cottonGate, goldenGate} from './wilson/aqsa.ts'
+import {cottonMarket, courtStop, marketStop} from './wilson/cotton.ts'
 import {citadel, customsArcade, jaffaGate} from './wilson/jaffa.ts'
 import {kubakiyya,kubakiyyaStop,mamilla,mamillaStop} from './wilson/mamilla.ts'
 import {anne, christChurch, damascus, dung, lions, zion} from './wilson/north.ts'
@@ -42,8 +43,10 @@ export default {
       'Arcades rise above the stairs on the raised platform. The dome has a lead covering, with a small gilded finial.'),
     site('aqsa','Al-Aqsa Mosque',438.8,86.5,42,151,2.86,alAqsa,
       'Seven arched bays face the court. Six lower aisles flank the taller nave that leads to the southern dome.'),
-    site('cotton','Gate of the Cotton Merchants',310,-111,11,64,1.76,cottonGate,
-      'Alternating bands of stone frame the portal at the west arcade. Rooms above the arches break the long roofline.'),
+    site('cotton','Gate of the Cotton Merchants',...courtStop,5.6,39,2.09,cottonGate,
+      'Ten steps wrap around the entrance below the striped arch and carved stone cells. A second flight descends through the gate to the covered market.'),
+    site('cotton-market','Cotton market on al-Wad',...marketStop,5.65,29,-.87,cottonMarket,
+      'A low arch within a pointed one opens onto the rising street. Pierotti described neglected shop bays here in 1864. The shutters and roof lights are estimates.'),
     site('golden','Golden Gate',574,-216,14,65,1.94,goldenGate,
       'A pair of filled arches faces the Kidron Valley. Low domes sit behind the eastern parapet.'),
     site('western-lane','Western Wall and Maghrebi houses',315,28,15,56,-.81,westernLane,
