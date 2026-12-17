@@ -1,0 +1,186 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {MeshBuilder,VERTEX_STRIDE as stride} from '../src/mesh.ts'
+import {ll} from '../src/jerusalem/period.ts'
+import scene from '../src/jerusalem/periods/clocktower.ts'
+
+const issue=JSON.parse(readFileSync(new URL('../docs/issues/ATLAS-0017.json',import.meta.url),'utf8'))
+const site=id=>scene.landmarks.find(l=>l.id==='clocktower-'+id)
+const route=name=>scene.routes.find(t=>t.name===name)
+const zone=name=>scene.zones.find(z=>z.name===name)
+const development=scene.zones.filter(z=>['dense','residential','suburb','village','ruin'].includes(z.use))
+const anchor=l=>ll(l.lon,l.lat)
+function mesh(l){
+  const m=new MeshBuilder()
+  l.build(m)
+  assert.equal(m.material,0,l.id)
+  assert.throws(()=>m.pop(),RangeError,l.id)
+  return m.build()
+}
+function orient([x,y],[u,v],[a,b]){
+  return (u-x)*(b-y)-(v-y)*(a-x)
+}
+// Touching edges shared between neighboring blocks are intentional.
+function contains(point,P){
+  let inside=false
+  for(let i=0;i<P.length;i++){
+    const a=P[i],b=P[(i+1)%P.length],o=orient(a,b,point)
+    if(Math.abs(o)<1e-8&&point.every((v,j)=>(v-a[j])*(v-b[j])<=0))return false
+    if((a[1]>point[1])!==(b[1]>point[1])&&(o>0)===(b[1]>a[1]))inside=!inside
+  }
+  return inside
+}
+function crosses(a,b,c,d){
+  return orient(a,b,c)*orient(a,b,d)<0&&orient(c,d,a)*orient(c,d,b)<0
+}
+const edges=P=>P.map((p,i)=>[p,P[(i+1)%P.length]])
+const intersect=(P,Q)=>edges(P).some(([a,b])=>edges(Q).some(([c,d])=>crosses(a,b,c,d)))
+function distance([x,y],[a,b],[c,d]){
+  const u=c-a,v=d-b
+  const t=Math.max(0,Math.min(1,((x-a)*u+(y-b)*v)/(u*u+v*v)))
+  return Math.hypot(x-a-u*t,y-b-v*t)
+}
+
+test('1912 is an independent Jerusalem record within its registered bounds',()=>{
+  assert.equal(scene.id,issue.owner)
+  assert.equal(scene.issue,issue.id)
+  assert.equal(scene.year,1912)
+  assert.equal(issue.from,'1912-01-01')
+  assert.equal(issue.until,'1913-01-01')
+  assert.equal(scene.style,'late-ottoman')
+  assert.equal(scene.changes.length,3)
+  assert.ok(scene.name.length<=30)
+  const [w,s,e,n]=issue.bounds[0],[x0,z0]=ll(w,n),[x1,z1]=ll(e,s)
+  const points=[...scene.landmarks.map(anchor),...scene.pads.flatMap(p=>p.outline),
+    ...[...scene.routes,...scene.zones,...scene.buildings].flatMap(f=>f.points)]
+  for(const [x,z] of points)assert.ok(x>=x0&&x<x1&&z>z0&&z<=z1)
+  for(const group of [scene.zones,scene.routes,scene.landmarks]){
+    assert.equal(new Set(group.map(f=>f.name)).size,group.length)
+  }
+  assert.equal(new Set(scene.landmarks.map(l=>l.id)).size,scene.landmarks.length)
+  for(const t of scene.routes){
+    assert.ok(t.points.length>=2&&t.width>0,t.name)
+    for(let i=1;i<t.points.length;i++)assert.notDeepEqual(t.points[i-1],t.points[i],t.name)
+    if(t.kind==='wall')assert.ok(t.height>0,t.name)
+  }
+})
+
+test('developed blocks and individual footprints share boundaries without overlapping',()=>{
+  for(const z of [...scene.zones,...scene.buildings]){
+    assert.ok(z.points.length>=3&&!intersect(z.points,z.points),z.name)
+    for(const [a,b] of edges(z.points))assert.notDeepEqual(a,b,z.name)
+  }
+  for(const z of development)assert.ok(z.density>0&&z.density<=1&&z.floors>=1,z.name)
+  for(const b of scene.buildings)assert.ok(b.height>0&&['tiled','stone'].includes(b.kind))
+  const parcels=[...development,...scene.buildings]
+  for(let i=0;i<parcels.length;i++)for(let j=0;j<i;j++){
+    const A=parcels[i].points,B=parcels[j].points
+    const overlap=A.some(p=>contains(p,B))||B.some(p=>contains(p,A))||intersect(A,B)
+    assert.ok(!overlap,(parcels[i].name??i)+' and '+(parcels[j].name??j))
+  }
+})
+
+test('street widths, tracks and wall traces clear all individually planned building footprints',()=>{
+  for(const {points} of scene.buildings)for(const t of scene.routes){
+    for(let i=1;i<t.points.length;i++){
+      const a=t.points[i-1],b=t.points[i]
+      assert.ok(!contains(a,points)&&!contains(b,points),t.name)
+      for(const [c,d] of edges(points)){
+        assert.ok(!crosses(a,b,c,d),t.name)
+        const separation=Math.min(distance(a,c,d),distance(b,c,d),distance(c,a,b),distance(d,a,b))
+        assert.ok(separation>=t.width/2,t.name)
+      }
+    }
+  }
+})
+
+test('the gateways, station, ridge roads and agricultural settlements occupy different parts of the plan',()=>{
+  const wall=scene.routes.filter(t=>t.kind==='wall')
+  for(const gate of ['new','flower','lions','zion','damascus','dung']){
+    const [x,z]=anchor(site(gate))
+    const adjacent=wall.flatMap(t=>[t.points[0],t.points.at(-1)]).filter(([a,b])=>Math.hypot(a-x,b-z)<23)
+    assert.equal(adjacent.length,2,gate)
+  }
+  const arch=route('Bab al-Khalil'),opening=route('The 1898 opening')
+  assert.ok(arch.points.some(([x,z])=>x===-313&&z===52))
+  assert.ok(opening.width>2*arch.width)
+  const gap=opening.points.filter(([x])=>x>=-324&&x<=-307)
+  assert.ok(gap.length===2&&gap.every(([,z])=>z>=64&&z<70))
+  const rail=route('Jaffa railway'),station=anchor(site('station'))
+  assert.ok(rail.points[0][1]<station[1]&&rail.points[1][0]<station[0])
+  assert.ok(rail.points.at(-1)[0]<-7000&&rail.points.at(-1)[1]>4000)
+  assert.ok(scene.pads.some(p=>p.altitude===747&&contains(station,p.outline)))
+  const court=zone('Haram al-Sharif')
+  assert.deepEqual(scene.pads.find(p=>p.altitude===739)?.outline,court.points)
+  for(const id of ['rock','aqsa','porticoes'])assert.ok(contains(anchor(site(id)),court.points))
+  assert.ok(contains([273,36],zone('Maghrebi Quarter').points))
+  assert.equal(zone('Maghrebi Quarter').use,'dense')
+  for(const s of ['hurva','tiferet'])assert.ok(contains(anchor(site(s)),zone('Houses around the synagogues').points))
+  for(const name of ['Bukharan courtyards','Mea Shearim rows','Yemin Moshe','Sheikh Jarrah','Rephaim colony']){
+    assert.ok(development.includes(zone(name)),name)
+  }
+  assert.ok(development.filter(z=>z.use==='village').length>=15)
+  assert.ok(contains(anchor(site('plots')),zone('First Givat Shaul plots').points))
+  assert.ok(zone('Bukharan courtyards').density<zone('Mea Shearim rows').density)
+})
+
+test('each landmark builds repeatable indexed surfaces with stone, a skirt and balanced transforms',t=>{
+  let count=0,triangles=0,bytes=0
+  for(const l of scene.landmarks){
+    const data=mesh(l),{vertices:v,indices:f}=data,n=v.length/stride
+    assert.deepEqual(data,mesh(l),l.id)
+    assert.ok(n>500&&n<=45000&&f.length%3===0,l.id)
+    assert.ok(v.every(Number.isFinite)&&f.every(i=>i<n),l.id)
+    let stone=false,bottom=Infinity,top=-Infinity
+    for(let i=0;i<v.length;i+=stride){
+      bottom=Math.min(bottom,v[i+1])
+      top=Math.max(top,v[i+1])
+      if(v[i+9]===14)stone=true
+      for(let j=6;j<9;j++)assert.ok(v[i+j]>=0&&v[i+j]<=1,l.id)
+      assert.ok(Math.abs(Math.hypot(v[i+3],v[i+4],v[i+5])-1)<1e-5,l.id)
+    }
+    for(let i=0;i<f.length;i+=3){
+      const a=f[i]*stride,b=f[i+1]*stride,c=f[i+2]*stride
+      const ux=v[b]-v[a],uy=v[b+1]-v[a+1],uz=v[b+2]-v[a+2]
+      const vx=v[c]-v[a],vy=v[c+1]-v[a+1],vz=v[c+2]-v[a+2]
+      const area=Math.hypot(uy*vz-uz*vy,uz*vx-ux*vz,ux*vy-uy*vx)
+      assert.ok(area>1e-9,l.id+' triangle '+(i/3))
+    }
+    assert.ok(stone&&bottom<0&&top>5&&l.range>top*2&&l.clear>0,l.id)
+    triangles+=f.length/3
+    count+=n
+    bytes+=v.byteLength+f.byteLength
+  }
+  assert.ok(count<300000)
+  t.diagnostic(scene.landmarks.length+' landmarks, '+count+' vertices, '+triangles+' triangles, '+bytes+' bytes')
+})
+
+test('the four raised clock faces, lead dome and early station roof are present',()=>{
+  const v=mesh(site('jaffa')).vertices
+  const faces=new Set()
+  let top=0
+  for(let i=0;i<v.length;i+=stride){
+    top=Math.max(top,v[i+1])
+    const dial=Math.round(v[i+6]*255)===230&&Math.round(v[i+7]*255)===216&&Math.round(v[i+8]*255)===183
+    if(dial&&v[i+1]>18&&v[i+1]<20.1){
+      const x=v[i]+3.24,z=v[i+2]-2.81
+      faces.add(Math.abs(x)>Math.abs(z) ? (x>0?'E':'W') : (z>0?'S':'N'))
+    }
+  }
+  assert.ok(top>24&&top<26)
+  assert.deepEqual(faces,new Set(['E','W','S','N']))
+  const drum=mesh(site('rock')).vertices
+  let grey=0
+  for(let i=0;i<drum.length;i+=stride){
+    if(drum[i+1]>26&&drum[i+1]<34&&drum[i+6]<drum[i+7]&&drum[i+7]<drum[i+8])grey++
+  }
+  assert.ok(grey>200)
+  const roof=mesh(site('station')).vertices
+  let flat=0
+  for(let i=0;i<roof.length;i+=stride){
+    assert.ok(roof[i+1]<11)
+    if(roof[i+1]>10.58&&roof[i+4]>.9999)flat++
+  }
+  assert.ok(flat>=4)
+})
