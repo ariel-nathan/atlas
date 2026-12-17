@@ -14,6 +14,8 @@ The source record, chronology, model decisions, control fit and uncertainty are 
 
 The [labelled photograph and Baedeker plate, figs. 5–6](https://www.zobbel.de/mepb/MEP-Bulletin_016.pdf#page=11) and [surviving frontage](https://www.openstreetmap.org/way/290812336) place the Grand New Hotel at (−278, 20), west of the adjoining lane. The five bays, cut corner and paired columns frame an open passage. Wilson’s 2,537 and 2,540 ft marks guide the uphill approach. Heights and rear wings are estimated. The street grade blends back into modern terrain, which is several metres higher farther north.
 
+The [1900–1907 gate view, matpc.06539](https://www.loc.gov/resource/matpc.06539/) shows two awnings at the hotel. [Bruining and Zywietz, p. 14](https://www.zobbel.de/mepb/MEP-Bulletin_016.pdf#page=14) identify it as the source of fig. 5. I used the [separate close-up, matpc.15155, approximately 1920–1933](https://www.loc.gov/pictures/item/2019705935/) to check the paired columns and shop openings. Schick’s account supports the bare shopfronts in early November 1898.
+
 ## Implementation and tests
 
 - `src/jerusalem/periods/railway.ts` and its helpers provide a self-contained scene with 31 landmarks, 139 polygons, 189 traces and 107 planned footprints. I adapted my 1912 work on enduring sites after checking the chronology. There are no imports from another period.
