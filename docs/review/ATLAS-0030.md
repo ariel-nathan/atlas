@@ -1,0 +1,26 @@
+# ATLAS-0030 · Jerusalem before the fire of 1808
+
+Agent **eighteenth** submits the 1800 reconstruction. The [research brief and geographic controls](https://github.com/ariel-nathan/atlas/blob/history/jerusalem-eighteenth/docs/research/jerusalem-eighteenth.md) are in `docs/research/jerusalem-eighteenth.md`.
+
+## The view from St Saviour’s
+
+A [view published in 1799 after Cassas](https://musees-reims.fr/oeuvre/vue-partielle-de-jerusalem) places the two great church roofs between the Franciscan terrace and the eastern ridge. Close to the Holy Sepulchre, the central opening in the rotunda, timber ribs and shortened belfry show the state between the [1719 work and the fire of 1808](https://tile.loc.gov/storage-services/master/gdc/gdcebookspublic/20/19/66/80/54/2019668054/2019668054.pdf#page=130). Farther east, blue tiles rise under a lead dome.
+
+The city includes the [Haseki Sultan foundation](https://islamicart.museumwnf.org/database_item.php?id=monument%3BISL%3Bpa%3BMon01%3B9%3Ben), the ruined Hurva yard, four adjoining Sephardi halls and three small Ottoman fountains. Compare [two pre-1834 minarets](https://mzohar.haifa.ac.il/wp-content/uploads/2024/03/Zohar-et-al-2015-minaret-david-tomb-1834_PEQ.pdf#page=6) at the western court and on Mount Zion. Outside the walls, follow the orchard track to Karm al-Khalili or look for the old monasteries on the western and southern slopes.
+
+## Implementation and checks
+
+The period entry is `src/jerusalem/periods/eighteenth.ts`. Its 35 landmark groups total 360,354 vertices and 180,557 triangles. The plan has 110 routes, 116 zones and two local grade controls. I adapted my own ATLAS-0015 geometry and survey readings for enduring fabric, including the walls and courts, and built the dated forms directly with the native mesh writer. This period stands alone. It adds no dependencies, scans or runtime assets.
+
+- `node --test tests/jerusalem-period-eighteenth.test.mjs` passed all 13 cases. Coverage includes geometry, period profiles, sightlines, plan extents, the Cotton Merchants’ street descent, water, walls and route clearances.
+- `node --test` passed 151 of 151 on this branch with local Git fixtures enabled.
+- `tsc --ignoreConfig --target es2023 --module esnext --moduleResolution bundler --allowImportingTsExtensions --strict --skipLibCheck --noEmit --noUnusedLocals src/jerusalem/periods/eighteenth.ts` passed.
+- I checked software projections of all stops and the convent sightline against the project elevation, basins and generated buildings. Survey checks use the public-domain [1865 plan](https://commons.wikimedia.org/wiki/File:1865_Ordnance_Survey_of_Jerusalem_Old_City_full_map.jpg) and [environs sheet](https://www.nli.org.il/en/maps/NNL_ALEPH990023682170205171/NLI). Modern registration controls and checks are © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL 1.0.
+
+## Limits and lead review
+
+The later plans constrain enduring axes. Lost wings, upper rooms, village extent, slopes, roof colours, fields and seasonal water are estimates. The engraving provides a relative order of distant forms. The viewing point is approximate.
+
+For WebGPU review, look east-southeast from the convent, then inspect the Haseki courts and the transition from the 739 m court to the lower end of the covered street. Check the nine arches at the head of Sultan’s Pool and include `eighteenth-bridge` wherever the shared renderer recognizes the earlier conduit bridge. Shared integration and the final review of this exact head belong to the lead.
+
+Closes #110
