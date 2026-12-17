@@ -121,7 +121,11 @@ async function graphic(device:GPUDevice,renderer:Renderer,s:Snapshot,ask:(ids:nu
     }
     grove.draw(pass,pipes,depth)
   }
-  const scene:Scene={layer,draw,ground,get plan(){return unpackPlan(plan)},update,stats,dispose(){
+  // Keep one immutable plan per loaded scene once its local map has been
+  // opened. Repeated opens can reuse both the arrays and their spatial index.
+  let decoded:ReturnType<typeof unpackPlan>|undefined
+  const scene:Scene={layer,draw,ground,get plan(){return decoded??=unpackPlan(plan)},update,stats,dispose(){
+    decoded=undefined
     prune(true)
     cells.forEach(c=>c.simple.data.destroy())
     grove.dispose();layer.dispose()

@@ -67,11 +67,11 @@ const lines:Record<string,string>={
 }
 // A repeated short ID (e.g. 'ascension') can identify a different point
 // at another date. Keep those exceptions explicit.
+const keys=new Map(Object.entries(lines).flatMap(([key,ids])=>ids.split(' ').map(id=>[id,key] as const)))
 export function seriesId(year:number,id:string){
   if((id==='ascension'&&(year===1965||year===1980))||id==='clocktower-ascension')return 'russian-bell'
   if(id==='gethsemane'&&year===2026)return 'olive-garden'
-  for(const [key,line] of Object.entries(lines))if(line.split(' ').includes(id))return key
-  return year+'/'+id
+  return keys.get(id)??year+'/'+id
 }
 export function fold(text:string){
   return text.toLowerCase().normalize('NFKD')

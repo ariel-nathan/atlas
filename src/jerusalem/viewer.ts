@@ -54,8 +54,9 @@ export function viewer(camera:Navigator,reader:Reader,initial?:Destination,guide
   }
 
   function insertPlan(){
+    if(locator)return
     const plan=state.scenes[state.selected.active]?.plan
-    if(plan&&!locator){
+    if(plan){
       locator=createLocator(plan,(x,z)=>{
         fly({x,z,range:clamp(camera.goal.range,120,960),yaw:camera.goal.yaw,pitch:.93})
         mark=undefined
