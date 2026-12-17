@@ -68,6 +68,7 @@ test('New west court stonework replaces its mapped buildings and preserves adjac
 
 test('Outlying models clear only their own footprints and preserve mapped approaches',()=>{
   const expected=new Map([
+    ['karem',[227867312,227990949,254153415,254157058,550508378]],
     ['library',[]], // absent from this extract
     ['station',[44718669,44718669]], // two parts share one way
     ['cross',[20216954]],
@@ -82,6 +83,6 @@ test('Outlying models clear only their own footprints and preserve mapped approa
     const actual=original.filter(b=>covered(b,targets,...center(b.points))).map(b=>b.id)
     assert.deepEqual(actual.sort((a,b)=>a-b),wanted,owner)
   }
-  for(const id of [1431819630,161067731,161036227,216664148,216664421])assert.ok(ids.has(id),String(id))
-  for(const id of [88825675,1176522526,157294877,44307892])assert.ok(roads.some(r=>r.id===id),String(id))
+  for(const id of [1431819630,161067731,161036227,216664148,216664421,253613069,254156502,254156494])assert.ok(ids.has(id),String(id))
+  for(const id of [88825675,1176522526,157294877,44307892,253462729])assert.ok(roads.some(r=>r.id===id),String(id))
 })

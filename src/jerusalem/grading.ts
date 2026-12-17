@@ -53,7 +53,7 @@ export function gradePeriod(p:Period,source:Ground){
     const targets=lookup.get(grid(x)+512*grid(z))
     if(!targets)return raw(x,z)
     if(lane&&x>280&&x<359&&z>lane.north&&z<lane.south){
-      const boundary=(p.year===1945?316.45+.181*z:321+.155*z)
+      const boundary=(p.year===1945||p.year===1935?316.45+.181*z:321+.155*z)
       if(x>boundary-24&&x<boundary+7.2&&z>lane.north+12&&z<lane.south-12)return lane.y
     }
     let weighted=0,weight=0,taper=0

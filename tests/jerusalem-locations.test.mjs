@@ -24,7 +24,9 @@ test('Site links point at one location per year and retain a meaningful distance
     assert.equal(new Set(rows.map(e=>e.year)).size,rows.length,rows[0].key)
     for(const a of rows)for(const b of rows){
       const distance=Math.hypot(a.site.x-b.site.x,a.site.z-b.site.z)
-      const limit=a.key==='ein-karem'?205:a.key==='ascension'?110:85
+      // At Siloam the southern dam and structures by the upper spring
+      // belong to different parts of a 96 m complex, not the same pool.
+      const limit=a.key==='siloam'?100:a.key==='ascension'?110:85
       assert.ok(distance<limit,a.key+' '+distance)
     }
   }
@@ -71,13 +73,21 @@ test('Share links preserve the selected point when a different year reuses its i
 })
 
 test('Place series survive the addition of the earlier and later dates',()=>{
-  assert.ok(sites.size>=322)
-  assert.ok([...paths.values()].filter(rows=>rows.length>1).length>=60)
+  assert.ok(sites.size>=458)
+  assert.ok([...paths.values()].filter(rows=>rows.length>1).length>=78)
   const years=k=>paths.get(k).map(e=>e.year)
-  assert.deepEqual(years('russian-bell'),[1912,1965,1980])
-  assert.deepEqual(years('ascension'),[570,740,1149,1490,1541])
-  assert.deepEqual(years('siloam'),[-701,30,570])
-  assert.deepEqual(years('qaytbay'),[1490,1541,1980])
+  for(const [k,known] of Object.entries({
+    'russian-bell':[1912,1965,1980,1995],
+    ascension:[570,740,1055,1149,1490,1541,1800],
+    siloam:[-701,-100,30,570,1055],
+    qaytbay:[1490,1541,1800,1980,1995],
+    'south-courts':[740,1055,1980,1995],
+    cross:[1055,1149,1490,1800,2026],
+    hakawati:[1995,2026],
+    book:[1965,1980,1995,2026]
+  }))assert.deepEqual(years(k).filter(y=>known.includes(y)),known,k)
+  assert.ok(years('russian-bell').every(y=>y>1880))
+  assert.equal(paths.get('ein-karem').at(-1).site.id,'st-john-in-the-mountains')
   assert.ok(years('gihon').includes(-1700)&&years('gihon').includes(-701))
   assert.deepEqual(years('rock'),years('sepulchre'))
   assert.ok(years('rock').includes(200)&&years('rock').includes(1490))

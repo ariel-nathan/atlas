@@ -97,7 +97,7 @@ function way(m:MeshBuilder,g:Ground,s:Point,t:Point,q:Trace,year:number){
  * The nine arches have a level trough. The adjacent way follows an
  * indicative route, with a blend from each rim to the hillside. */
 export function connection(q:Trace,ground:Ground,bridge?:Anchor){
-  if(q.kind!=='aqueduct'||!bridge||bridge.id!=='ottoman-bridge')return {q,ground}
+  if(q.kind!=='aqueduct'||!bridge||(bridge.id!=='ottoman-bridge'&&bridge.id!=='eighteenth-bridge'))return {q,ground}
   const {x,z}=bridge
   const points=q.points.slice()
   for(const end of [0,points.length-1]){

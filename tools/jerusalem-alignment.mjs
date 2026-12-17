@@ -154,7 +154,8 @@ function rasterize(triangle, {cells, step}) {
 function profile(landmark, control, grid) {
   const {id, lon, lat, clear} = landmark
   const origin = ground(lon,lat)
-  if (!Number.isFinite(clear) || clear < 0 || Math.hypot(...origin) > 4000)
+  // The outlying village sites use the same 16 km square as the renderer.
+  if (!Number.isFinite(clear) || clear < 0 || origin.some(m => !Number.isFinite(m) || Math.abs(m)>8000))
     throw new RangeError(`Invalid anchor or clearance for ${id}`)
   const builder = new MeshBuilder()
   landmark.build(builder)

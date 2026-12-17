@@ -18,10 +18,15 @@ import theatre from './districts/theatre.ts'
 import museum from './districts/museum.ts'
 import hakawati from './districts/hakawati.ts'
 import library from './districts/library.ts'
+import karem from './districts/karem.ts'
 
-export const modern:District[]=[dome,jaffa,sepulchre,souk,hurva,james,damascus,zion,kidron,station,cross,theatre,museum,hakawati,library]
+export const modern:District[]=[dome,jaffa,sepulchre,souk,hurva,james,damascus,zion,kidron,station,cross,theatre,museum,hakawati,library,karem]
 export type Destination=Stop&{id:string,name:string,owner:string,area:string,note:string,he?:string,ar?:string,observations?:string[],alias?:string}
 const framing:Record<string,Partial<Stop>>={
+  'ein-karem':{pitch:.38,lift:4.7},
+  'st-john-in-the-mountains':{pitch:.39,lift:9},
+  'church-of-the-visitation':{pitch:.34,lift:9},
+  'gorny-cathedral':{pitch:.49,lift:13},
   'national-library':{range:192,yaw:-.70,pitch:.48,lift:11},
   'ecce-homo-arch':{range:21,lift:5.5,pitch:.28},
   'sabil-bab-al-nazir':{range:10.2,lift:2.6,pitch:.31},

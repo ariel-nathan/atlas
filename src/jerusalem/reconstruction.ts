@@ -115,7 +115,7 @@ export function reconstruct(p:Period,raw:Ground,spatial:Spatial):Built{
     }
     common(m)
   }
-  const bridge=sites.find(site=>site.id==='ottoman-bridge')
+  const bridge=sites.find(site=>site.id==='ottoman-bridge'||site.id==='eighteenth-bridge')
   for(const q of p.routes){
     const m=new MeshBuilder()
     const route=connection(q,ground,bridge)
