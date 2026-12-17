@@ -235,5 +235,34 @@
     },
     "status": "claimed",
     "claimedAt": "2026-12-17T00:52:31.798Z"
+  },
+  {
+    "issue": {
+      "id": "ATLAS-0009",
+      "owner": "kidron",
+      "branch": "history/jerusalem-kidron",
+      "brief": "docs/research/jerusalem-kidron.md",
+      "place": "Jerusalem · Kidron Valley · Mount of Olives foothills",
+      "period": "Present-day reconstruction, December 2026",
+      "from": "2026-12-01",
+      "until": "2027-01-01",
+      "bounds": [
+        [
+          35.2383,
+          31.7675,
+          35.245,
+          31.7855
+        ]
+      ],
+      "focus": "Church of All Nations with its facade and roof, and the olive grove of Gethsemane or another well documented nearby public landmark.",
+      "criteria": [
+        "Use an exclusive WGS 84 anchor inside the assigned box. This is an editing boundary, not a political or neighborhood boundary.",
+        "Research published civilian sources before implementation. Distinguish contemporary evidence, historical context, inferences and illustrative simulation. Date every underlying dataset.",
+        "Deliver the detailed stylized landmark, test, complete brief with source locators and attribution, issue JSON, and proposed PR body on the designated branch.",
+        "Verify dimensions, orientation, material choices, pedestrian scale, surrounding culture and plausible civilian routines. No real personal information or security infrastructure."
+      ]
+    },
+    "status": "claimed",
+    "claimedAt": "2026-12-17T00:52:32.361Z"
   }
 ]
