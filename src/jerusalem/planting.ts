@@ -18,18 +18,17 @@ function random(seed:number){
  * add deterministic clumps, with spacing reduced away from the detail area.
  * The fill is illustrative. Never use this output to count historical trees. */
 export function planting(plan:Plan,sites:Footprint[],ground:Ground):Grove{
-  const {width,rgba,paint}=field(4096)
-  const grid=new Uint32Array(rgba.buffer)
+  const {width,grid,paint}=field(4096)
   const cell=EXTENT*2/width
   const pixel=(v:number)=>Math.floor(v/cell+width/2)
   for(const area of plan.areas){
     const cover=kind[area.kind]
-    if(cover)paint(area.points,cover,0)
+    if(cover)paint(area.points,cover)
   }
   for(const area of plan.areas){
-    if(!kind[area.kind]&&area.kind!=='field')paint(area.points,0,0)
+    if(!kind[area.kind]&&area.kind!=='field')paint(area.points,0)
   }
-  for(const building of plan.buildings)paint(building.points,0,0)
+  for(const building of plan.buildings)paint(building.points,0)
   function clear(x:number,z:number,r:number){
     const i=pixel(x),j=pixel(z),a=Math.ceil(r/cell-.27)
     if(i<a||j<a||i>=width-a||j>=width-a)return
@@ -43,7 +42,7 @@ export function planting(plan:Plan,sites:Footprint[],ground:Ground):Grove{
       for(let i=0;i<n;i++)clear(x+(u-x)*i/n,z+(v-z)*i/n,road.width/2+.35)
     }
   }
-  for(const s of sites)if(s.hull.length>2)paint(s.hull,0,0)
+  for(const s of sites)if(s.hull.length>2)paint(s.hull,0)
   const out:number[]=[]
   function add(x:number,z:number,type:number,seed:number,observed=false){
     if(!observed&&sites.some(q=>(x-q.x)**2+(z-q.z)**2<(q.clear+1)**2))return

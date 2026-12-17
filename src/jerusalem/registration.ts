@@ -56,6 +56,8 @@ export function mark(districts:District[],raw:Ground):Anchor[]{
   }
   // Use one grade across the adjacent church and garden and across the
   // large platform. The upper stone terrace is a separate modeled surface.
+  const wall=anchors.find(a=>a.id==='western-wall')
+  if(wall)wall.y=-22
   const groups:Record<string,string[]>={
     kidron:['church-of-all-nations','gethsemane'],
     jaffa:['jaffa-gate','mamilla-avenue'],
@@ -70,7 +72,8 @@ export function mark(districts:District[],raw:Ground):Anchor[]{
   }
   return anchors
 }
-const plateau:Point[]=[[268,-298],[562,-343],[597,106],[333,156]]
+// Approximate outer grade. The modeled court is higher than this apron.
+const plateau:Point[]=[[260,-333],[567,-378],[618,95],[347,149],[331.17,63.88],[320.95,5.59]]
 export function edgeDistance(x:number,z:number,poly:Point[]){
   let d=Number.MAX_VALUE
   for(let j=poly.length-1,k=0;k<poly.length;j=k++){
@@ -81,18 +84,29 @@ export function edgeDistance(x:number,z:number,poly:Point[]){
   }
   return Math.sqrt(d)
 }
-export function level(anchors:Anchor[],raw:Ground):Ground{
+export function level(anchors:Anchor[],raw:Ground,plaza?:Point[]):Ground{
   // Targets are model support, never corrections to the source DEM.
   return (x,z)=>{
     const base=raw(x,z)
     if(x< -1200||x>1600||z< -1300||z>1400)return base
     let best=0,height=base
-    if(x>240&&x<640&&z> -390&&z<195){
+    if(plaza&&x>202&&x<375&&z> -30&&z<157){
+      // The ground grid is 5 m wide at the east edge. Keep the full
+      // diagonal of any intersected triangle below the masonry.
+      const d=inside(x,z,plaza)?0:edgeDistance(x,z,plaza)
+      if(d<7.15)return -22
+      if(d<26){
+        const behind=x>317.6+.175*z
+        return mix(-22,behind?-11:base,smooth(7.15,behind?13:26,d))
+      }
+    }
+    if(x>228&&x<655&&z> -418&&z<195){
       if(inside(x,z,plateau))return -11
       best=1-smooth(1,24,edgeDistance(x,z,plateau))
       height=-11
     }
     for(const a of anchors){
+      if(a.id==='western-wall'&&plaza)continue
       const dx=x-a.x,dz=z-a.z
       if(Math.max(Math.abs(dx),Math.abs(dz))>a.reach+38)continue
       let distance=Math.sqrt(dx*dx+dz*dz)-a.clear
@@ -108,7 +122,9 @@ export function level(anchors:Anchor[],raw:Ground):Ground{
 
 export type Footprint=Pick<Anchor,'x'|'z'|'clear'|'reach'|'hull'>
 export function covered(b:Building,sites:Footprint[],cx:number,cz:number){
-  if(b.id===161058989)return false
+  if(b.id===161058989||b.id===744676490||b.id===1393158495||b.id===126812003)return false
+  if(b.id===-136164||b.id===1392276721||b.id===1393158496||
+    b.id===44169052||b.id===546089880||b.id===38548747||b.id===55496091)return true
   // The mall includes a pedestrian passage. Two shop polygons intersect
   // the reconstructed vault edge even though their centroids lie outside.
   if(b.id===158063849||b.id===1393394550||b.id===1393395790)return true
@@ -125,6 +141,12 @@ export function covered(b:Building,sites:Footprint[],cx:number,cz:number){
 /** Keep the survey’s junction topology, including lanes touching the bazaar.
  * The two portal observations define a straight centreline under the vault. */
 export function alignMarket(roads:Road[]){
+  // The first seven segments of the northern part of this way appear
+  // in the detailed museum exterior. Keep the continuation and second part.
+  const court=roads.find(r=>r.id===511655207&&r.points.length>8&&r.points[0][0] < -300)
+  if(court&&Math.hypot(court.points[7][0]+297.75,court.points[7][1]-161.9)<.5){
+    court.points=court.points.slice(7)
+  }
   const way=roads.find(r=>r.id===291837739&&r.points.length>=2)
   if(!way)return
   const [a,b]=way.points[0],[c,d]=way.points.at(-1)!

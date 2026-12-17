@@ -16,6 +16,13 @@ import kidron from './districts/kidron.ts'
 export const modern:District[]=[dome,jaffa,sepulchre,souk,hurva,james,damascus,zion,kidron]
 export type Destination=Stop&{id:string,name:string,owner:string,area:string,note:string,he?:string,ar?:string}
 const framing:Record<string,Partial<Stop>>={
+  'western-wall':{range:79,lift:6,pitch:.38,yaw:-1.19},
+  'ymca-jerusalem':{range:117,lift:18,pitch:.40},
+  'king-david-hotel':{range:128,lift:12,pitch:.40},
+  'notre-dame-centre':{range:120,lift:13,pitch:.40},
+  'montefiore-windmill':{range:43,lift:10.1,pitch:.326},
+  'mishkenot-shaananim':{range:119,lift:4.5,pitch:.35},
+  'tower-of-david':{range:159,lift:11,pitch:.65},
   'dome-of-the-rock':{range:141,lift:17,pitch:.47},
   'al-qibli':{range:155,lift:9,pitch:.55},
   'mamilla-avenue':{range:35,lift:2.9,pitch:.38},

@@ -1,3 +1,4 @@
+import {unpackPlan} from './planindex'
 import {Batch} from '../surface'
 import {smooth} from '../math'
 import {canopy} from './canopy'
@@ -13,25 +14,48 @@ import type {Entry} from './story'
 interface Piece {data:Batch;paving:number;size:number}
 type Cell=Region&{simple:Piece,extra?:Piece,id:number,asked:boolean,ready:number,seen:number}
 type Visible={piece:Piece,shadow:boolean,mask:number}
-function graphic(device:GPUDevice,renderer:Renderer,s:Snapshot,ask:(ids:number[])=>void){
+// Yield after a short upload slice. Large twentieth-century plans can
+// contain over 1,000 GPU buffers. Keep the old date drawing until the
+// entire requested view is ready, including when a tab is in the background.
+function nextSlice(){
+  return new Promise<void>(resolve=>{
+    if(document.hidden){setTimeout(resolve,0);return}
+    const id=setTimeout(resolve,70)
+    requestAnimationFrame(()=>{clearTimeout(id);resolve()})
+  })
+}
+async function graphic(device:GPUDevice,renderer:Renderer,s:Snapshot,ask:(ids:number[])=>void){
+  const {year,plan}=s
   const ground=terrainGround(s.land)
   const layer=renderer.layer(s.year,s.land,s.mask)
+  await nextSlice()
   const grove=canopy(device,s.grove)
   let time=0
-  const stats={houses:s.houses,trees:grove.count,sites:s.sites,visible:0,bytes:s.land.reduce((n,t)=>n+bytes(t),0)+s.mask.rgba.byteLength}
+  const stats={houses:s.houses,trees:grove.count,sites:s.sites,visible:0,bytes:s.land.reduce((n,t)=>n+t.values.byteLength,0)+s.mask.data.byteLength}
   function upload(m:Block):Piece{
     const size=bytes(m)
     stats.bytes+=size
-    return {size,paving:m.paving,data:new Batch(device,m,'Jerusalem '+s.year+' · architecture')}
+    return {size,paving:m.paving,data:new Batch(device,m,'Jerusalem '+year+' · architecture')}
   }
-  const cells:Cell[]=s.blocks.map(({x,y,z,r,details},i)=>({
-    x,y,z,r,id:details,simple:upload(s.blocks[i]),ready:0,asked:false,seen:0
-  }))
+  const cells:Cell[]=[]
+  let started=performance.now()
+  for(const b of s.blocks){
+    const {x,y,z,r,details}=b
+    cells.push({x,y,z,r,id:details,simple:upload(b),ready:0,asked:false,seen:0})
+    if(performance.now()-started>1.7){
+      await nextSlice()
+      started=performance.now()
+    }
+  }
   const groups=new Map(cells.filter(c=>c.id>=0).map(c=>[c.id,c]))
   const showing:Visible[]=[]
   const arrive:Block[]=[]
   function consume(detail:Block[]){arrive.push(...detail)}
   function prune(all=false){
+    if(all){
+      for(const item of arrive)groups.get(item.details)!.asked=false
+      arrive.length=0
+    }
     for(const c of groups.values()){
       if(!c.extra||!all&&time-c.seen<4)continue
       stats.bytes-=c.extra.size
@@ -97,7 +121,7 @@ function graphic(device:GPUDevice,renderer:Renderer,s:Snapshot,ask:(ids:number[]
     }
     grove.draw(pass,pipes,depth)
   }
-  const scene:Scene={layer,draw,ground,plan:s.plan,update,stats,dispose(){
+  const scene:Scene={layer,draw,ground,get plan(){return unpackPlan(plan)},update,stats,dispose(){
     prune(true)
     cells.forEach(c=>c.simple.data.destroy())
     grove.dispose();layer.dispose()
@@ -109,7 +133,7 @@ function graphic(device:GPUDevice,renderer:Renderer,s:Snapshot,ask:(ids:number[]
  * dates. It receives only the requested year or a small list of visible cells. */
 export function historyWorker(device:GPUDevice,renderer:Renderer){
   const worker=new Worker(new URL('./history.worker.ts',import.meta.url),{type:'module'})
-  const scenes=new Map<number,ReturnType<typeof graphic>>()
+  const scenes=new Map<number,Awaited<ReturnType<typeof graphic>>>()
   const pending=new Map<number,{resolve:(s:Scene)=>void,reject:(e:Error)=>void}>()
   function request(work:Work){worker.postMessage(work)}
   function load(entry:Entry){
@@ -124,7 +148,7 @@ export function historyWorker(device:GPUDevice,renderer:Renderer){
     pending.clear()
     console.error('Reconstruction worker',e.message)
   }
-  worker.onmessage=({data}:{data:Finished})=>{
+  worker.onmessage=async({data}:{data:Finished})=>{
     const {year,scene,detail,error}=data
     const req=pending.get(year)
     if(error){
@@ -136,10 +160,10 @@ export function historyWorker(device:GPUDevice,renderer:Renderer){
     if(detail){scenes.get(year)?.consume(detail);return}
     if(!req||!scene)return
     try{
-      const item=graphic(device,renderer,scene,ids=>request({year,ids}))
+      const item=await graphic(device,renderer,scene,ids=>request({year,ids}))
       scenes.set(year,item)
       const dispose=item.scene.dispose
-      item.scene.dispose=()=>{dispose?.();scenes.delete(year)}
+      item.scene.dispose=()=>{dispose?.();scenes.delete(year);request({year,drop:true})}
       req.resolve(item.scene)
     }catch(e){req.reject(e instanceof Error?e:new Error(String(e)))}
     pending.delete(year)

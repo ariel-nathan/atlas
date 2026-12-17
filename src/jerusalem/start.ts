@@ -1,6 +1,9 @@
 import {modernCover} from './cover'
 import {decodePlan} from './map'
-import {mark as buildAnchors,level} from './registration'
+import {inside,mark as buildAnchors,level} from './registration'
+import {courtHeight} from './districts/dome'
+import {plaza,plazaAltitude,plazaRise} from './districts/hurva'
+import {ORIGIN,type Ground} from './types'
 import {modern,stops} from './modern'
 import {createUrban} from './urban'
 import {connect} from '../device'
@@ -19,13 +22,18 @@ export async function startJerusalem(params:URLSearchParams){
   const [engine,raw,map]=await Promise.all([connect(),loadElevation(),fetch('/survey/jerusalem/map.bin').then(r=>r.arrayBuffer())])
   const sites=buildAnchors(modern,raw)
   const points=stops(sites)
-  const rings=makeTerrain(level(sites,raw))
+  const rings=makeTerrain(level(sites,raw,plaza))
   const camera=new Navigator(engine.canvas)
-  const ground=terrainGround(rings)
+  const base=terrainGround(rings)
+  const rock=sites.find(s=>s.id==='dome-of-the-rock')!
+  const ground:Ground=(x,z)=>{
+    if(x>230&&x<335&&z>0&&z<127&&inside(x,z,plaza))return plazaAltitude-ORIGIN.height+plazaRise(x,z)
+    return base(x,z)+courtHeight(x-rock.x,z-rock.z)
+  }
   camera.flat=ground
   const plan=decodePlan(map)
   const renderer=await makeRenderer(engine,rings,modernCover(plan))
-  const urban=createUrban(engine.device,map,rings,sites,ground)
+  const urban=createUrban(engine.device,map,rings,sites,base)
   const clock={elapsed:0}
   const list=catalogue(points,periods)
   const builder=historyWorker(engine.device,renderer)

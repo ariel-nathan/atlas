@@ -161,10 +161,13 @@ export function makeTerrain(ground:Ground,limit=320000):TerrainRing[]{
 
 /** Contact heights on the exact triangle planes. Call before transferring
  * the terrain buffers. Only the elevations need to stay on the CPU. */
-export function terrainGround(rings:TerrainRing[]):Ground{
-  const heights=rings.map(({vertices})=>{
-    const y=new Float32Array(vertices.length/8)
-    for(let i=0;i<y.length;i++)y[i]=vertices[8*i+1]
+export function terrainGround(rings:TerrainRing[]|import('./relief.ts').Relief[]):Ground{
+  const heights=rings.map(ring=>{
+    const packed='values' in ring
+    const vertices=packed?ring.values:ring.vertices
+    const stride=packed?2:8,offset=packed?0:1
+    const y=new Float32Array(vertices.length/stride)
+    for(let i=0;i<y.length;i++)y[i]=vertices[stride*i+offset]
     return y
   })
   return (x,z)=>{

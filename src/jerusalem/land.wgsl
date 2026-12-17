@@ -1,7 +1,7 @@
 // Curved ground surface. Coordinates are WGS84 longitude, latitude in degrees.
 struct MapInfo{ settings:vec4f, bounds:vec4f }
 @group(3) @binding(0) var<uniform> era:MapInfo;
-@group(3) @binding(1) var zoning:texture_2d<f32>;
+@group(3) @binding(1) var zoning:texture_2d_array<f32>;
 @group(3) @binding(2) var plate:texture_2d<f32>;
 struct Coverage { uv: array<vec4f,4> }
 @group(2) @binding(0) var<uniform> cover: Coverage;
@@ -11,14 +11,15 @@ struct Coverage { uv: array<vec4f,4> }
 @group(2) @binding(4) var hills: texture_2d<f32>;
 @group(2) @binding(5) var blocks: texture_2d<f32>;
 struct SurveyVertex {
-  @location(0) p:vec3f, @location(1) n:vec3f, @location(2) ll:vec2f
+  @location(0) coords:vec4f, @location(1) height:f32, @location(2) n:vec4f
 }
 struct Tile {
   @builtin(position) clip:vec4f, @location(0) p:vec3f,
   @location(1) n:vec3f, @location(2) ll:vec2f
 }
 @vertex fn land(v:SurveyVertex) -> Tile{
-  return Tile(g.vp*vec4f(v.p,1),v.p,v.n,v.ll);
+  let p=vec3f(v.coords.x,v.height,v.coords.y);
+  return Tile(g.vp*vec4f(p,1),p,v.n.xyz,v.coords.zw);
 }
 fn mask(uv:vec2f) -> f32{
   let b=abs(uv-.5);
@@ -29,6 +30,16 @@ fn convert(geo:vec2f,i:u32) -> vec2f{
 }
 fn satellite(i:texture_2d<f32>,uv:vec2f) -> vec3f{
   return textureSampleBias(i,imaging,uv,-.32).rgb;
+}
+fn decodeCover(i:u32)->vec3f{
+  return vec3f(vec3u(i&7u,(i>>3u)&7u,i>>6u))/vec3f(7.,7.,3.);
+}
+fn coverageAt(uv:vec2f,slice:i32)->vec3f{
+  let p=vec4u(round(textureGather(0,zoning,imaging,uv,slice)*255.));
+  let f=fract(uv*2048.-.5);
+  let lower=mix(decodeCover(p.w),decodeCover(p.z),f.x);
+  let upper=mix(decodeCover(p.x),decodeCover(p.y),f.x);
+  return mix(lower,upper,f.y);
 }
 @fragment fn landscape(v:Tile) -> @location(0) vec4f{
   let d=g.other.z;
@@ -52,7 +63,9 @@ fn satellite(i:texture_2d<f32>,uv:vec2f) -> vec3f{
   let view=(v.p-g.eye)/max(distance,.001);
   let slope=clamp(dot(n,sun)-sun.y,-.72,.58);
   let groundUV=v.p.xz/16384.+.5;
-  let zones=textureSample(zoning,imaging,groundUV);
+  let coarse=coverageAt(groundUV,0);
+  let street=coverageAt(v.p.xz/2048.+.5,1);
+  let zones=mix(street,coarse,smoothstep(928.,1022.,radial))*(1.-smoothstep(8128.,8192.,radial));
   let past=era.settings.x<2000.;
   let biota=smoothstep(.002,.065,photo.g-photo.r);
   let grass=select(biota*.63,zones.g*.4,past);

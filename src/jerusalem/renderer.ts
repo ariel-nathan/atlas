@@ -1,8 +1,8 @@
-import {geography,levelLayout,type Layer} from './layer'
+import {geography,levelLayout,coordinates,type Layer} from './layer'
 import type {Mask} from './cover'
 import {createGlobe} from '../globe'
 import {createSky,skyHorizonWGSL} from '../sky'
-import {Batch} from '../surface'
+import {profiles,type Relief} from './relief'
 import type {Engine} from '../device'
 import type {V3} from '../mesh'
 import {add,clamp,mul,norm,look,mm,ortho} from '../math'
@@ -19,7 +19,8 @@ const SAMPLES=4
 const loc=(shaderLocation:number,offset:number,format:GPUVertexFormat='float32x3')=>({shaderLocation,offset,format})
 const solid:GPUVertexBufferLayout={arrayStride:40,attributes:[loc(0,0),loc(1,12),loc(2,24),loc(3,36,'float32')]}
 const packed:GPUVertexBufferLayout={arrayStride:24,attributes:[loc(0,0),loc(1,12,'snorm8x4'),loc(2,16,'unorm8x4'),loc(3,20,'float32')]}
-const earth:GPUVertexBufferLayout={arrayStride:32,attributes:[loc(0,0),loc(1,12),loc(2,24,'float32x2')]}
+const earth:GPUVertexBufferLayout={arrayStride:16,attributes:[loc(0,0,'float32x4')]}
+const heightField:GPUVertexBufferLayout={arrayStride:8,attributes:[loc(1,0,'float32'),loc(2,4,'snorm8x4')]}
 const pose:GPUVertexBufferLayout={arrayStride:32,stepMode:'instance',attributes:[loc(4,0,'float32x4'),loc(5,16,'float32x4')]}
 const next:GPUVertexBufferLayout={arrayStride:40,attributes:[loc(6,0),loc(7,12)]}
 export interface Pipelines {solid:GPURenderPipeline;road:GPURenderPipeline;model:GPURenderPipeline;block:GPURenderPipeline;pavement:GPURenderPipeline}
@@ -77,9 +78,10 @@ export async function makeRenderer(engine:Engine,rings:ReturnType<typeof makeTer
     pipe('Streets','footprint',[packed],'district',undefined,-6),
     pipe('Block shadows','footprintDepth',[packed],undefined)
   ])
-  const survey=await pipe('Geographic surface','land',[earth],'landscape',tiles.layout)
-  const layer=(year:number,land:ReturnType<typeof makeTerrain>,field?:Mask)=>geography(device,geoLayout,year,land,tiles.upload,field)
-  const today=layer(2026,rings,mask)
+  const survey=await pipe('Geographic surface','land',[earth,heightField],'landscape',tiles.layout)
+  const base=coordinates(device,rings)
+  const layer=(year:number,land:Relief[],field?:Mask)=>geography(device,geoLayout,year,land,base,tiles.upload,field)
+  const today=layer(2026,profiles(rings),mask)
   const colorPass={solid:city,road:roads,model,block,pavement}
   const depthPass={solid:depth,road:depth,model:modelDepth,block:blocksDepth,pavement:blocksDepth}
   const exposure=uniform(32)
@@ -155,8 +157,10 @@ export async function makeRenderer(engine:Engine,rings:ReturnType<typeof makeTer
         for(let j=0;j<today.surface.length;j++){
           const ring=sheet.surface[j]??today.surface[j]
           if(ring.inner>Math.max(Math.abs(eye[0]),Math.abs(eye[2]))+v.far+120)break
-          ring.data.bind(pass)
-          pass.drawIndexed(ring.data.count)
+          pass.setVertexBuffer(0,base[j].v)
+          pass.setVertexBuffer(1,ring.grade)
+          pass.setIndexBuffer(base[j].i,'uint32')
+          pass.drawIndexed(base[j].count)
         }
         if(d<15600&&opacity<.96)plane.draw(pass,colorPass,false)
       }

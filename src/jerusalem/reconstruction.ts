@@ -2,6 +2,8 @@ import {MeshBuilder,type MeshData} from '../mesh.ts'
 import {basins,water} from './basins.ts'
 import {gradePeriod} from './grading.ts'
 import {pastCover,type Mask} from './cover.ts'
+import {packPlan,type PlanIndex} from './planindex.ts'
+import {profiles,type Relief} from './relief.ts'
 import {makeTerrain,terrainGround} from './terrain.ts'
 import {planting,type Grove} from './planting.ts'
 import {trace,connection} from './streets.ts'
@@ -16,8 +18,8 @@ type Spatial=Awaited<ReturnType<typeof createSpatial>>
 export type Region={x:number,y:number,z:number,r:number}
 export type Block=MeshData&Region&{paving:number,details:number}
 export type Snapshot={
-  year:number,land:ReturnType<typeof makeTerrain>,mask:Mask,grove:Grove,
-  blocks:Block[],houses:number,sites:number,plan:Plan
+  year:number,land:Relief[],mask:Mask,grove:Grove,
+  blocks:Block[],houses:number,sites:number,plan:PlanIndex
 }
 export type Group={area:Region,houses:House[],style:Style}
 export type Built={snapshot:Snapshot,groups:Group[]}
@@ -123,7 +125,7 @@ export function reconstruct(p:Period,raw:Ground,spatial:Spatial):Built{
   for(const [i,h] of houses.entries())plan.buildings.push({id:-1-i,height:h.floors*3,points:parcel(h)})
   const grove=planting(plan,sites,ground)
   for(const a of sites)if(a.hull.length>2)plan.buildings.push({id:plan.buildings.length,points:a.hull,height:14})
-  return {groups,snapshot:{year:p.year,blocks,mask,grove,plan,land,houses:houses.length,sites:sites.length}}
+  return {groups,snapshot:{year:p.year,blocks,mask,grove,plan:packPlan(plan),land:profiles(land),houses:houses.length,sites:sites.length}}
 }
 
 export function bytes(data:MeshData):number{return data.vertices.byteLength+data.indices.byteLength}
