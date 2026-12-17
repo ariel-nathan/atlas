@@ -99,9 +99,9 @@ test('street widths, tracks and wall traces clear all individually planned build
 
 test('Siloam has one small upper pool and a filled lower garden, while Mamilla retains a dry masonry bed',()=>{
   const pool=zone('Upper Pool of Siloam'),garden=zone('Birket el-Hamra, filled lower pool')
-  const dry=zone('Mamilla winter basin'),rim=route('Mamilla basin rim')
+  const dry=zone('Mamilla winter basin'),stop=site('mamilla')
   const length=(p,q)=>Math.hypot(q[0]-p[0],q[1]-p[1])
-  for(const [z,x,y,long,short] of [[pool,343,683.5,52*.3048,19*.3048],[dry,-983,-109,97*.9144,64*.9144]]){
+  for(const [z,x,y,long,short] of [[pool,343,683.5,52*.3048,19*.3048],[dry,-983.5,-108,97*.9144,64*.9144]]){
     const P=z.points
     assert.equal(P.length,4)
     for(let i=0;i<2;i++){
@@ -121,14 +121,65 @@ test('Siloam has one small upper pool and a filled lower garden, while Mamilla r
     assert.ok(!z.points.some(p=>contains(p,bank.points))&&!bank.points.some(p=>contains(p,z.points)))
   }
   assert.equal(dry.use,'open')
-  assert.equal(rim.kind,'wall')
-  assert.deepEqual(rim.points,[...dry.points,dry.points[0]])
+  assert.equal(stop.name,'Mamilla Pool')
+  assert.ok(length(anchor(stop),[-983.5,-108])<.1)
+  assert.equal(route('Mamilla basin rim'),undefined,'avoid a duplicate draped wall through the steps')
   assert.ok(Math.abs(dry.points[1][1]-dry.points[0][1]-7)<.1)
-  const bed=scene.pads.find(p=>contains([-983,-109],p.outline))
-  for(const [a,b] of edges(dry.points)){
-    const mid=[(a[0]+b[0])/2,(a[1]+b[1])/2]
-    const shoulder=scene.pads.find(p=>contains(mid,p.outline))
-    assert.ok(Math.abs(shoulder.altitude+rim.height-bed.altitude-19*.3048)<.1)
+  const bed=scene.pads.find(p=>contains(anchor(stop),p.outline))
+  assert.equal(bed.altitude,768)
+  assert.equal(stop.footing(0,0),0)
+  assert.ok(stop.footing(60,0)>5)
+})
+
+test('the dry bed, southern stairs and masonry courses stand clear of the 10 m terrain',()=>{
+  const stop=site('mamilla'),[x,z]=anchor(stop),{vertices:v}=mesh(stop)
+  const yaw=Math.atan2(7,88.4),c=Math.cos(yaw),s=Math.sin(yaw)
+  // Interpolate the two triangles on either side of the grid diagonal.
+  // The centre pad is level with the local origin of the landmark.
+  function ground(u,w){
+    const a=Math.floor((u+x)/10)*10-x,b=Math.floor((w+z)/10)*10-z
+    const fx=(u-a)/10,fz=(w-b)/10,diag=1-fx-fz,h=stop.footing
+    if(diag>=0)return diag*h(a,b)+fx*h(a+10,b)+fz*h(a,b+10)
+    return -diag*h(a+10,b+10)+(1-fz)*h(a+10,b)+(1-fx)*h(a,b+10)
+  }
+  const steps=[new Map(),new Map()]
+  let floor=Infinity,crest=0,roof=0
+  for(let i=0;i<v.length;i+=stride){
+    const u=v[i],y=v[i+1],w=v[i+2],east=c*u+s*w,south=c*w-s*u
+    const edge=Math.max(Math.abs(east)-44.35,Math.abs(south)-29.26)
+    if(edge<0&&v[i+4]>.6)assert.ok(y>ground(u,w)+.04,'buried lining at '+u+', '+w)
+    if(edge<-14&&v[i+4]>.95)floor=Math.min(floor,y)
+    if(Math.abs(edge)<2)crest=Math.max(crest,y)
+    if(Math.hypot(u-91.9,w+58.3)<4)roof=Math.max(roof,y)
+    if(Math.abs(east)>40&&Math.abs(east)<44.34&&south>19&&south<28.5&&v[i+4]>.999&&y>2.4&&y<5.8){
+      const flight=steps[Number(east>0)],height=Math.round(y*100)
+      if(!flight.has(height))flight.set(height,[])
+      flight.get(height).push(east)
+    }
+  }
+  assert.ok(Math.abs(crest-floor-19*.3048)<.1)
+  assert.ok(roof>17&&roof<19)
+  for(const [i,stairs] of steps.entries()){
+    const widths=Array.from(stairs.values(),tread=>Math.max(...tread)-Math.min(...tread))
+    const expected=(i?7:5.5)*.3048
+    assert.ok(widths.filter(w=>Math.abs(w-expected)<.21).length>=17)
+  }
+})
+
+test('the outer bank and grave markers clear the complete widths of nearby routes',()=>{
+  const stop=site('mamilla'),[x,z]=anchor(stop),{vertices:v,indices:f}=mesh(stop)
+  const nearby=scene.routes.flatMap(t=>t.points.slice(1).map((b,i)=>({
+    a:t.points[i],b,radius:Math.hypot(t.width/2,.4),name:t.name
+  }))).filter(({a,b,radius})=>distance([x,z],a,b)<120+radius)
+  assert.ok(nearby.some(t=>t.name==='Mamilla Road'))
+  for(let i=0;i<f.length;i+=3){
+    const triangle=[0,1,2].map(j=>[v[f[i+j]*stride]+x,v[f[i+j]*stride+2]+z])
+    for(const t of nearby){
+      for(const [a,b] of edges(triangle)){
+        if(a[0]===b[0]&&a[1]===b[1])continue
+        assert.ok(separation(t.a,t.b,a,b)>t.radius,t.name)
+      }
+    }
   }
 })
 
@@ -136,7 +187,9 @@ test('full road widths and end caps stay clear of water, masonry rims and filled
   // The half-metre reserve covers the water cap (0.325 m across, 0.2 m
   // beyond a corner). Allow separately for wider dry masonry courses.
   const banks=scene.zones.filter(z=>z.use==='water').map(z=>[z,.5])
-  banks.push([zone('Mamilla winter basin'),route('Mamilla basin rim').width/2+.1],
+  // The new model includes a sloping outer apron, up to 7.55 m from the
+  // opening in either axis. Reserve the full diagonal at a mitred corner.
+  banks.push([zone('Mamilla winter basin'),7.6*Math.SQRT2],
     [zone('Sultan’s Pool, partly filled'),route('Sultan’s Pool retaining course').width/2+.1],
     [zone('Birket el-Hamra, filled lower pool'),0],[zone('Birket Isra’in, partially filled'),0])
   for(const t of scene.routes.filter(t=>t.kind!=='wall')){
