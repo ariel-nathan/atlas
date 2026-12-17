@@ -3,7 +3,7 @@ import { arcade, arch, ashlar, chalk, dome, face, grey, honey, house, mass, pane
          roundel, sand, shadow, timber, windowBay } from './stone.ts'
 import { sabil } from './water.ts'
 
-type Gate = 'khalil' | 'amud' | 'asbat' | 'zion' | 'sahira' | 'maghariba'
+type Gate = 'khalil' | 'asbat' | 'zion' | 'sahira' | 'maghariba'
 
 function medallion(m: MeshBuilder, x: number, y: number, z: number, r: number) {
   roundel(m,x,y,z,r,honey)
@@ -42,10 +42,10 @@ function carving(m: MeshBuilder, x: number, y: number, orientation: number) {
 // to the masonry silhouette and the broad differences between the streets.
 function gate(m: MeshBuilder, kind: Gate) {
   const small = kind === 'maghariba' || kind === 'sahira'
-  const broad = kind === 'amud', bent = kind === 'khalil'
-  const span = small ? 2.29 : broad ? 5.19 : 4.26
-  const h = small ? 11.9 : broad ? 15.91 : bent ? 13.96 : 13.23
-  const w = small ? 8.08 : broad ? 14.08 : bent ? 13.82 : 13.27
+  const bent = kind === 'khalil'
+  const span = small ? 2.29 : 4.26
+  const h = small ? 11.9 : bent ? 13.96 : 13.23
+  const w = small ? 8.08 : bent ? 13.82 : 13.27
   const d = small ? 6.45 : bent ? 12.21 : 8.43
   const rise = small ? 1.2 : 2.33, spring = small ? 2.83 : 4.28
   const z = d*.5, q = (w+span)*.25, pier = (w-span)*.5
@@ -88,25 +88,9 @@ function gate(m: MeshBuilder, kind: Gate) {
   mass(m,0,h-.19,0,w+.28,.24,d+.28,sand)
   // The covered street remains lower than the broad masonry crown.
   mass(m,0,h-.13,0,w-.09,.14,d-.13,ashlar)
-  if (broad) {
-    for (const side of [-1,1]) {
-      house(m,side*11.52,.93,9.34,16.97,12.34,sand)
-      ashlarBays(m,side*11.52,7.124,9.3,16)
-      for (let i = -1; i <= 1; i++) {
-        medallion(m,side*11.52+2.6*i,11.9+(i === 0 ? 1.3 : 0),7.22,.46)
-      }
-      for (const a of [9.28,14.82]) mass(m,side*11.52,a,.93,9.56,.23,12.68,chalk)
-      for (const edge of [-1,1]) mass(m,side*11.52+edge*4.18,.17,7.18,.35,14.59,.29,honey)
-    }
-    for (let i = 0; i < 9; i++) {
-      m.box((i-4)*.97,12.29,z+.17,.61,.61,.16,honey,0,0,pi/4)
-      m.box((i-4)*.97,12.29,z+.27,.42,.42,.14,chalk,0,0,pi/4)
-    }
-  }
 }
 
 export function jaffa(m: MeshBuilder) { gate(m,'khalil') }
-export function damascus(m: MeshBuilder) { gate(m,'amud') }
 export function zion(m: MeshBuilder) { gate(m,'zion') }
 export function sahira(m: MeshBuilder) { gate(m,'sahira') }
 export function southOpening(m: MeshBuilder) { gate(m,'maghariba') }

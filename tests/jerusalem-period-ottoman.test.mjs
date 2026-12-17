@@ -332,7 +332,7 @@ test('the al-Wad crossing is four steps below the west door and meets the rising
   }
 })
 
-function marketWallsAt(l, height) {
+function sections(l, height) {
   const [x,z] = center(l)
   const {vertices:v,indices:f} = build(l)
   const out = []
@@ -353,9 +353,10 @@ function marketWallsAt(l, height) {
 
 test('the paved routes clear the portals and fountain at street and arch heights', () => {
   const ways = period.routes.filter(r => ['street','path','lane'].includes(r.kind))
-  const l = site('cotton')
-  for (const height of [1.4, 4.1]) {
-    const [x,z] = center(l), lines = marketWallsAt(l,height)
+  for (const l of ['cotton','damascus','nazir'].map(site)) {
+    const [x,z] = center(l), lines = sections(l,1.4)
+    if (l === site('cotton')) lines.push(...sections(l,4.1))
+    if (l === site('damascus')) lines.push(...sections(l,3.1))
     const extent = lines.reduce((d,[a,b]) => Math.max(d,distance([x,z],a),distance([x,z],b)),0)
     for (const r of ways) {
       for (const [a,b] of segments(r.points)) {
@@ -371,6 +372,81 @@ test('the paved routes clear the portals and fountain at street and arch heights
         }
       }
     }
+  }
+})
+
+test('the northern gate has two connected turns between the splays and inner piers', () => {
+  const gate = site('damascus'), [x,z] = center(gate)
+  const a = 40.7*Math.PI/180, c = Math.cos(a), s = Math.sin(a)
+  const local = (u,v) => [c*u-s*v,s*u+c*v]
+  assert.ok(distance([x,z],[-63.1,-517.2]) < .1)
+  const {vertices:v} = build(gate)
+  const pts = []
+  for (let k = 0; k < v.length; k += stride) pts.push([...local(v[k],v[k+2]),v[k+1]])
+  const toward = (u,w,y) => pts.some(([a,b,h]) =>
+    Math.hypot(a-u,b-w) < .05 && (y===undefined || Math.abs(h-y)<.05))
+  for (const [side,length] of [[-1,6.15],[1,6.27]]) {
+    const d = 20*Math.PI/180
+    const front = -length*Math.cos(d)
+    assert.ok(toward(side*9.975,0,16.8))
+    assert.ok(toward(side*(9.975+length*Math.sin(d)),front))
+    assert.ok(toward(side*20.925,front))
+  }
+  assert.ok(toward(7,8.13))
+  assert.ok(toward(10.14,8.13))
+  assert.ok(toward(4.61,16.94))
+  assert.ok(toward(12.57,16.94))
+  // The sightline straight through the front door ends on masonry.
+  const axis = [[x,z],[x+11*s,z+11*c]]
+  assert.ok(sections(gate,1.5).some(line=>crosses(axis,line)))
+  const street = name => period.routes.find(r => r.name===name).points
+  const outer = street('Nablus road above the gate')
+  const turns = street('Bab al-Amud and the fork')
+  const inside = street('Descent to the two markets')
+  assert.deepEqual(outer[0],turns[0])
+  assert.deepEqual(turns.at(-1),inside[0])
+  const path = turns.map(([u,v])=>local(u-x,v-z))
+  for (const [i,p] of [[1,[0,0]],[2,[0,6]],[3,[8.57,6]],[4,[8.57,19.18]]]) {
+    assert.ok(distance(path[i],p)<.05)
+  }
+  assert.ok(distance(inside.at(-1),[-17,-457]) < 1)
+  for (const road of ['Khan al-Zayt','Al-Wad valley street','Harat Bab al-Amud']) {
+    assert.ok(distance(inside.at(-1),street(road)[0]) < .01)
+  }
+})
+
+test('the valley profile ties Wilson’s readings to the lower Cotton junction', () => {
+  // Use independent constant bases to check the callback in isolation.
+  // The renderer subsequently adds masonry support and interpolates the grid.
+  const high = period.grade(()=>20), low = period.grade(()=>-20)
+  assert.equal(high(-500,-500),20)
+  assert.equal(low(500,-500),-20)
+  const controls = [
+    [-63.1,-517.2,753.5],[-44,-509,750.42],[-21,-477,746.46],[-17,-457,744.35],
+    [39,-396,740.57],[50.5,-382,740.01],[63,-367,739.15],[93,-332,737.45],
+    [120,-300,736.03],[134,-286,735.78],[180,-227,734.45],[197,-156,733.2],
+    [203.5,-115,732.72],[206,-96,732.60],[215,-34,734.0],[234,-3,739.8]
+  ]
+  for (const [x,z,h] of controls) {
+    for (const level of [low,high]) assert.ok(Math.abs(level(x,z)+750-h)<.2,[x,z,h].join(' '))
+  }
+  for (const name of ['Bab al-Amud and the fork','Descent to the two markets','Al-Wad valley street']) {
+    const route = period.routes.find(r => r.name===name)
+    let rise = 0
+    for (const [a,b] of segments(route.points)) {
+      if (a[1]>-96) break
+      const n = Math.ceil(distance(a,b)*4)
+      let h = high(...a)
+      for (let j=1;j<=n;j++) {
+        const x = a[0]+(b[0]-a[0])*j/n, z = a[1]+(b[1]-a[1])*j/n
+        if (z>-96) break
+        const y = high(x,z)
+        assert.ok(Math.abs(h-y)<.09,name)
+        rise += Math.max(0,y-h)
+        h = y
+      }
+    }
+    assert.ok(rise<.25,name)
   }
 })
 
