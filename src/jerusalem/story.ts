@@ -6,7 +6,7 @@ import {project} from './projection.ts'
 export type Entry=Pick<Period,'id'|'year'|'name'|'summary'|'changes'|'evidence'>&{
   stops:Destination[]
   period?:Period
-  plate?:{name:string,accuracy:string,credit:string,source:string}
+  plate?:{name:string,accuracy:string,credit:string,source:string,environs?:{name:string,accuracy:string,source:string}}
   paperOnly?:boolean
 }
 export type Frame={year:number,map:boolean}
@@ -19,13 +19,23 @@ const archive:Record<number,NonNullable<Entry['plate']>>={
     name:'Ordnance Survey of Jerusalem, 1864–65',
     credit:'Charles W. Wilson · Wikimedia Commons · Public domain',
     accuracy:'The average displacement at 11 withheld landmarks was 3.84 m RMS. Folds and untested areas can shift more.',
-    source:'https://commons.wikimedia.org/wiki/File:1865_Ordnance_Survey_of_Jerusalem_Old_City_full_map.jpg'
+    source:'https://commons.wikimedia.org/wiki/File:1865_Ordnance_Survey_of_Jerusalem_Old_City_full_map.jpg',
+    environs:{
+      name:'Jerusalem and its environs · 1864–65',
+      accuracy:'The outer sheet differs by 5.06 m RMS at 11 landmarks. Fewer reference points survive in the north. A fine line marks the join between the mounted panels.',
+      source:'https://www.nli.org.il/en/maps/NNL_ALEPH990023682170205171/NLI'
+    }
   },
   1945:{
     name:'Jerusalem, the Old City · revised 1945',
     credit:'Survey of Palestine · Eran Laor Cartographic Collection, National Library of Israel · Public domain',
     accuracy:'Eight landmarks differ by 5.6 m RMS. The smaller 0.40 m error measured at 55 grid crossings describes the printed grid only.',
-    source:'https://www.nli.org.il/en/maps/NNL_ALEPH990023669910205171//NLI'
+    source:'https://www.nli.org.il/en/maps/NNL_ALEPH990023669910205171//NLI',
+    environs:{
+      name:'Jerusalem and environs · 1945–46',
+      accuracy:'The four outer sheets date from 1945 and 1946. Two are April 1949 reprints. Twelve present-day features differ by 11.7 m RMS. The printed grid error is 0.87 m.',
+      source:'https://commons.wikimedia.org/wiki/Category:Survey_of_Palestine_maps_of_Jerusalem_1:10,000'
+    }
   }
 }
 

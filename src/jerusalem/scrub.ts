@@ -152,7 +152,7 @@ export function bindScrubber(root:HTMLElement,reader:Reader,visit:(index:number)
     map.setAttribute('aria-label',map.title)
     map.setAttribute('aria-pressed',String(frame.map))
     get<HTMLElement>('span.j-scan-credit').textContent=[r.left,r.right].map(f=>
-      f?.map?(f.year===1945?'Survey of Palestine · NLI':'C. W. Wilson · 1865')+'　':'').join('')
+      f?.map?(f.year===1945?'Survey of Palestine · 1945–46 · NLI':'C. W. Wilson · 1865 · NLI')+'　':'').join('')
   }
   return {tick,play,next,refresh,active,get playing(){return playing}}
 }

@@ -37,6 +37,8 @@ function savedView(value:string|null){
   return {x,z,range:clamp(range,2.4,28e6),yaw:yaw%(Math.PI*2),pitch:clamp(pitch,.045,1.565),lift:clamp(lift,0,80)}
 }
 export function configure(params:URLSearchParams,camera:Navigator,reader:Reader){
+  const sheet=params.get('sheet')
+  if(sheet==='city'||sheet==='wide')reader.state.sheet=sheet
   const guide=findGuide(params,reader.list)
   const r=guide?{...guide.chapter.reading,active:params.get('side')==='right'?1 as const:0 as const}:readQuery(params,reader.list)
   const focus=match(reader.list,primary(r))
@@ -66,6 +68,7 @@ export function configure(params:URLSearchParams,camera:Navigator,reader:Reader)
 export function linkTo(camera:Navigator,reader:Reader,place?:Destination,pose=true,guide?:Guide){
   const {state}=reader
   const q=writeQuery(state.selected)
+  if(state.sheet&&state.sheet!=='auto'&&(state.selected.left.map||state.selected.right?.map))q.set('sheet',state.sheet)
   if(guide&&shows(guide,state.selected)){
     q.set('story',guide.journey.id)
     if(guide.index)q.set('chapter',String(guide.index+1))

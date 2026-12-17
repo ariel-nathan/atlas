@@ -310,3 +310,6 @@
 .j-earth-pin span:after{content:'';position:absolute;left:46px;top:24px;height:14px;width:2px;background:#fff2c4;box-shadow:0 0 2px #0b191e}
 .j-earth-pin i{position:absolute;top:39px;width:10px;height:10px;border-radius:50%;background:var(--gold);border:2px solid #122025;box-shadow:0 0 0 2px #fff1cb,0 0 6px 3px #0b191e66}
 #reader .j-earth-pin:hover span{background:var(--gold);color:#102029}
+#reader .j-sheets{display:flex;gap:3px;border:1px solid #dfdfdc26;border-radius:11px;padding:3px;margin:10px 0}
+#reader .j-sheets button{flex:1 1 0;justify-content:center;font-size:13px;min-height:34px;border-radius:8px}
+#reader .j-sheets button[aria-pressed=true]{color:var(--glass);background:var(--gold)}

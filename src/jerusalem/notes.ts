@@ -14,13 +14,22 @@ const brief=(owner:string,label='Read the research brief')=>link('/survey/jerusa
 export const coordinates=(lat:number,lon:number,precision=5)=>
   Math.abs(lat).toFixed(precision)+'° '+(lat<0?'S':'N')+'  '+Math.abs(lon).toFixed(precision)+'° '+(lon<0?'W':'E')
 
-function plateNotes(page:Entry){
+type Sheet='wide'|'city'|'auto'
+function plateNotes(page:Entry,sheet:Sheet,map:boolean){
   const plate=page.plate
   if(!plate)return ''
-  return `<h3>Original survey</h3>
+  const wide=plate.environs
+  const options=wide&&map?`<div class="j-sheets" role="group" aria-label="Survey sheets">
+    ${[['auto','Auto'],['city','City'],['wide','Environs']].map(([mode,label])=>
+    `<button data-sheet="${mode}" aria-pressed="${sheet===mode}">${label}</button>`).join('')}</div>
+    <p>Auto shows the detailed city plan as you zoom in. Choose a sheet to study it at any scale.</p>`:''
+  return `<h3>Original survey</h3>${options}
     ${page.paperOnly?'':`<button class="j-link" data-map-pair="${page.year}">${glyph('compare')}Compare map and model</button>`}
     <p>${e(plate.name)}<br>${e(plate.credit)}</p><p>${e(plate.accuracy)}</p>
-    <p>${link(plate.source,'View source')}　${link('/survey/jerusalem/archive/'+page.year+'.json','Registration')}</p>`
+    <p>${link(plate.source,'View source')}　${link('/survey/jerusalem/archive/'+page.year+'.json','Registration')}</p>
+    ${wide?`<h3>Beyond the city</h3><p>${e(wide.name)}<br>Eran Laor Cartographic Collection, National Library of Israel · Public domain</p>
+    <p>${e(wide.accuracy)}</p><p>${link(wide.source,'Outer sheets')}　${link('/survey/jerusalem/archive/'+page.year+'-wide.json','Registration')}</p>`:''}
+    <p>${brief('atlas'+page.year,'How the maps were aligned')}</p>`
 }
 export function placeNotes(trail:Trail,page:Entry,story?:string){
   const {here,chosen,entries}=trail
@@ -45,8 +54,8 @@ export function placeNotes(trail:Trail,page:Entry,story?:string){
     ${here?`<p>${site.owner==='gazetteer'?link('/survey/jerusalem/library/gazetteer.html','Location sources'):brief(site.owner)}</p>`:''}
     <button class="j-link" data-action="places">${glyph('back',14)} All places in ${date(page.year)}</button>`
 }
-export function notes(page:Entry,map:boolean){
-  const plate=plateNotes(page)
+export function notes(page:Entry,map:boolean,sheet:Sheet='auto'){
+  const plate=plateNotes(page,sheet,map)
   const highlights=page.stops.slice(0,5).map(s=>`<button class="j-link" data-place="${e(s.id)}">${glyph('location',16)}${e(s.name)}</button>`).join('<br>')
   return `<h3>Jerusalem　·　${date(page.year)}</h3>
     <h2>${e(page.name)}</h2>

@@ -39,14 +39,17 @@ function degrees(t:number){
   return t*(1-q*(1/3-q*(1/5-q/7)))/rad
 }
 
-function register(vertices:Float32Array,k:number,x:number,y:number,z:number){
+// Supply a local longitude and latitude origin for the GPU survey grid.
+// Adding 35 degrees before float conversion would quantize the map by
+// ~36 cm, which becomes visible in the lettering of a large-scale plan.
+export function writeAngles(vertices:Float32Array,k:number,x:number,y:number,z:number,relative=false){
   const X=originX+z*sin0+y*cos0, Z=originZ-z*cos0+y*sin0
   const p=Math.sqrt(X*X+x*x)
   const scale=1/Math.sqrt(Z*Z+p*p*ratio*ratio)
   const s=Z*scale,c=p*ratio*scale
   const north=Z+ecc*WGS84.a/ratio*s*s*s, horizontal=p-ecc*WGS84.a*c*c*c
-  vertices[k+6]=ORIGIN.lon+degrees(x/X)
-  vertices[k+7]=ORIGIN.lat+degrees((north*cos0-horizontal*sin0)/(horizontal*cos0+north*sin0))
+  vertices[k]=(relative?0:ORIGIN.lon)+degrees(x/X)
+  vertices[k+1]=(relative?0:ORIGIN.lat)+degrees((north*cos0-horizontal*sin0)/(horizontal*cos0+north*sin0))
 }
 
 // Side of this cell facing the hole. Its middle vertex is a shared fine
@@ -107,7 +110,7 @@ export function makeTerrain(ground:Ground,limit=320000):TerrainRing[]{
         vertices[k]=x
         vertices[k+1]=y
         vertices[k+2]=z
-        register(vertices,k,x,y,z)
+        writeAngles(vertices,k+6,x,y,z)
       }
       k+=8
     }

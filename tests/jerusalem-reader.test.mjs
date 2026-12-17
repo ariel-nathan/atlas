@@ -6,13 +6,13 @@ const frame=(year,map=false)=>({year,map})
 const one=(year)=>({left:frame(year),active:0})
 const both=(year,right=2026)=>({left:frame(year),right:frame(right),active:0})
 
-function rig(budget=20){
-  const disposed=[],drawn=[],failed=new Set(),loaded=[],sheets=[]
+function rig(budget=20,plateBytes=0){
+  const disposed=[],torn=[],drawn=[],failed=new Set(),loaded=[],sheets=[]
   const list=[30,570,1865,1912,1945,1965,2026].map(year=>({year}))
   const make=year=>({layer:{year,surface:{year}},ground:()=>year,draw(){},stats:{bytes:10},
     update(){drawn.push(year)},dispose(){disposed.push(year)}})
   const renderer={render(){},layer(year){
-    const plate={async archive(){sheets.push(year)},dispose(){}}
+    const plate={bytes:plateBytes,async archive(){sheets.push(year)},dispose(){torn.push(year)}}
     return plate
   }}
   const camera={}
@@ -21,7 +21,7 @@ function rig(budget=20){
     if(failed.has(year))throw Error('Unavailable')
     return make(year)
   },budget+10)
-  return {reader,list,camera,loaded,drawn,disposed,failed,sheets}
+  return {reader,list,camera,loaded,drawn,disposed,failed,sheets,torn}
 }
 test('Retain both comparison layers and keep the last used date on a constrained adapter',async()=>{
   const {reader,camera,disposed,loaded}=rig()
@@ -110,4 +110,20 @@ test('a plan can be requested in orbit before a flight or superseded by another 
   assert.ok(await reader.land())
   assert.deepEqual(loaded,[30,570])
   assert.ok(!reader.state.orbital)
+})
+test('Visible map pairs survive memory pressure and idle scans can be released independently of the model',async()=>{
+  const {reader,sheets,torn}=rig(30,20)
+  const pair={left:frame(1865,true),right:frame(1945,true),active:0}
+  await reader.open(pair)
+  assert.deepEqual(torn,[])
+  await reader.open(one(1945))
+  assert.deepEqual(torn,[1865,1945])
+  assert.ok(reader.live.has(1945))
+  await reader.open({left:frame(1865,true),active:0})
+  assert.deepEqual(sheets,[1865,1945,1865])
+  assert.deepEqual(torn,[1865,1945])
+  assert.ok(reader.live.has(1865))
+  reader.state.sheet='wide'
+  reader.render({d:280},2)
+  assert.equal(reader.state.shown[0].sheet,'wide')
 })

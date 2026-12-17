@@ -157,7 +157,7 @@ export function viewer(camera:Navigator,reader:Reader,initial?:Destination,guide
     else if(mode==='settings')settings()
     else if(mode==='stories')body.innerHTML=storyList(list)
     else if(mode==='chapter'&&guide)body.innerHTML=chapterNotes(guide)
-    else if(mode==='notes')body.innerHTML=notes(reader.active(),active().map)
+    else if(mode==='notes')body.innerHTML=notes(reader.active(),active().map,state.sheet)
     else if(mode==='place'&&mark){
       const trail=index.trail(mark,reader.active().year)
       body.innerHTML=placeNotes(trail,reader.active(),stories.find(j=>j.id===trail.chosen.key)?.id)
@@ -316,6 +316,14 @@ export function viewer(camera:Navigator,reader:Reader,initial?:Destination,guide
     const el=(e.target as HTMLElement).closest('button')
     if(!el)return
     const id=el.dataset.place,key=el.dataset.action
+    const sheet=el.dataset.sheet
+    if(sheet==='wide'||sheet==='city'||sheet==='auto'){
+      state.sheet=sheet
+      root.querySelectorAll<HTMLButtonElement>('button[data-sheet]').forEach(button=>
+        button.setAttribute('aria-pressed',String(button.dataset.sheet===sheet)))
+      address()
+      return
+    }
     if(el.dataset.story){jumpChapter(el.dataset.story,0);return}
     if(el.dataset.mapPair){jumpChapter('maps',Number(el.dataset.mapPair)===1945?1:0);return}
     if(el.dataset.visit){

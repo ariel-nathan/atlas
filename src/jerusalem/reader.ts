@@ -17,9 +17,11 @@ export function createReader(renderer:Renderer,camera:Navigator,list:Entry[],mod
   budget=544*1024*1024){
   const pages=new Map<number,Promise<Scene>>([[modern.layer.year,Promise.resolve(modern)]])
   const scans=new Map<number,Promise<Layer>>()
+  const plates=new Map<number,Layer>()
   const live=new Map<number,Scene>([[modern.layer.year,modern]])
   const state={
     selected:{left:{year:modern.layer.year,map:false},active:0} as Reading,
+    sheet:'auto' as 'auto'|'city'|'wide',
     pending:undefined as Reading|undefined,split:.5,error:'',orbital:false,revision:0,seconds:15*86400+10*3600+36*60,
     shown:[] as Plane[],scenes:[] as Scene[]
   }
@@ -31,6 +33,15 @@ export function createReader(renderer:Renderer,camera:Navigator,list:Entry[],mod
       ...state.scenes.map(s=>s.layer.year)])
     let used=0
     for(const scene of live.values())used+=scene.stats?.bytes??0
+    for(const plate of plates.values())used+=plate.bytes??0
+    // A comparison may own the same terrain buffers as a scan. Only
+    // release the image resources of a plate that is no longer visible.
+    for(const [year,plate] of plates){
+      if(used<=budget)break
+      if(!plate.bytes||state.shown.some(p=>p.layer===plate)||[state.pending?.left,state.pending?.right].some(f=>f?.map&&f.year===year))continue
+      used-=plate.bytes??0
+      scans.delete(year);plates.delete(year);plate.dispose()
+    }
     if(used<=budget)return
     const ages=[...live.keys()].filter(y=>!keep.has(y)).sort((a,b)=>(recent.get(a)??0)-(recent.get(b)??0))
     for(const year of ages){
@@ -95,7 +106,11 @@ export function createReader(renderer:Renderer,camera:Navigator,list:Entry[],mod
       // Each map has its own uniform and texture. It can be displayed
       // next to the corresponding built reconstruction from the same year.
       const sheet=renderer.layer(frame.year,[])
-      scans.set(frame.year,sheet.archive().then(()=>sheet,err=>{
+      scans.set(frame.year,sheet.archive().then(()=>{
+        plates.set(frame.year,sheet)
+        trim()
+        return sheet
+      },err=>{
         sheet.dispose();scans.delete(frame.year)
         throw err
       }))
@@ -144,6 +159,7 @@ export function createReader(renderer:Renderer,camera:Navigator,list:Entry[],mod
       if(serial===revision){
         state.error=err instanceof Error?err.message:String(err)
         state.pending=undefined
+        trim()
         console.error(err)
       }
       return false
@@ -167,6 +183,7 @@ export function createReader(renderer:Renderer,camera:Navigator,list:Entry[],mod
     const shown=new Set<Scene>()
     for(let i=0;v.d<860000&&i<state.shown.length;i++){
       const p=state.shown[i],s=state.scenes[i]
+      if(p.opacity)p.sheet=state.sheet
       if(!p.opacity&&!shown.has(s)){s.update(v,t);shown.add(s)}
     }
     renderer.render(v,t,state.seconds,a.draw,state.shown)

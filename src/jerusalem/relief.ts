@@ -1,4 +1,4 @@
-import type {makeTerrain} from './terrain.ts'
+import {type makeTerrain,writeAngles} from './terrain.ts'
 
 type Rings=ReturnType<typeof makeTerrain>
 export interface Relief {
@@ -30,7 +30,8 @@ export function profiles(rings:Rings):Relief[]{
 export function gridCoordinates(v:Float32Array){
   const xy=new Float32Array(v.length/2)
   for(let i=0,j=0;i<v.length;i+=8,j+=4){
-    xy[j]=v[i];xy[j+1]=v[i+2];xy[j+2]=v[i+6];xy[j+3]=v[i+7]
+    xy[j]=v[i];xy[j+1]=v[i+2]
+    writeAngles(xy,j+2,v[i],v[i+1],v[i+2],true)
   }
   return xy
 }

@@ -1,8 +1,9 @@
-// Curved ground surface. Coordinates are WGS84 longitude, latitude in degrees.
-struct MapInfo{ settings:vec4f, bounds:vec4f }
+// Coordinates are WGS84 longitude and latitude offsets from the local origin.
+struct MapInfo{ settings:vec4f, bounds:vec4f, outer:vec4f, focus:vec4f }
 @group(3) @binding(0) var<uniform> era:MapInfo;
 @group(3) @binding(1) var zoning:texture_2d_array<f32>;
 @group(3) @binding(2) var plate:texture_2d<f32>;
+@group(3) @binding(3) var surroundings:texture_2d<f32>;
 struct Coverage { uv: array<vec4f,4> }
 @group(2) @binding(0) var<uniform> cover: Coverage;
 @group(2) @binding(1) var imaging: sampler;
@@ -45,10 +46,10 @@ fn coverageAt(uv:vec2f,slice:i32)->vec3f{
   let d=g.other.z;
   let radial=max(abs(v.p.x),abs(v.p.z));
   let alpha=(1.-smoothstep(226000.,319000.,radial))*(1.-smoothstep(320000.,860000.,d));
-  let r=convert(v.ll,0u);
-  let a=convert(v.ll,1u);
-  let b=convert(v.ll,2u);
-  let c=convert(v.ll,3u);
+  let r=convert(v.ll+era.settings.zw,0u);
+  let a=convert(v.ll+era.settings.zw,1u);
+  let b=convert(v.ll+era.settings.zw,2u);
+  let c=convert(v.ll+era.settings.zw,3u);
   let rgb0=satellite(broad,r);
   let rgb1=satellite(regional,a);
   let rgb2=satellite(hills,b);
@@ -112,11 +113,21 @@ fn coverageAt(uv:vec2f,slice:i32)->vec3f{
   color=mix(color,horizon,atmosphericHaze(distance,d));
   let veil=smoothstep(1200.,95000.,distance)*(.087+.032*smoothstep(60000.,220000.,d));
   color=mix(color,vec3f(.406,.612,.864)*g.day,veil);
-  let plateUV=(v.ll-era.bounds.xy)*era.bounds.zw;
-  let paper=textureSample(plate,imaging,plateUV);
-  let extent=max(abs(plateUV.x-.5),abs(plateUV.y-.5));
-  let opacity=era.settings.y*(1.-smoothstep(.493,.5,extent));
-  return vec4f(mix(color,paper.rgb,opacity),alpha);
+  // Reproject the two sheets independently. The large-scale plan takes
+  // priority inside the city. Keep the blend narrow to avoid double ink.
+  let uv0=(v.ll-era.bounds.xy)*era.bounds.zw;
+  let uv1=(v.ll-era.outer.xy)*era.outer.zw;
+  let city=textureSample(plate,imaging,uv0);
+  let wide=textureSample(surroundings,imaging,uv1);
+  let a0=abs(uv0-.5);
+  let a1=abs(uv1-.5);
+  let cityOnly=era.focus.x>0.;
+  let wideOnly=era.focus.y>0.;
+  let plan=select(1.-smoothstep(2050.,2800.,d),select(1.,0.,wideOnly),cityOnly||wideOnly);
+  let t0=plan*(1.-smoothstep(.495,.5,max(a0.x,a0.y)));
+  let t1=select(1.-smoothstep(.491,.5,max(a1.x,a1.y)),0.,cityOnly);
+  let paper=mix(mix(color,wide.rgb,t1),city.rgb,t0);
+  return vec4f(mix(color,paper,era.settings.y),alpha);
 }
 
 // Local, articulated model instances preserve the author’s material colors.

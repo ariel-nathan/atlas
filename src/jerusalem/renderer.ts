@@ -27,7 +27,7 @@ const next:GPUVertexBufferLayout={arrayStride:40,attributes:[loc(6,0),loc(7,12)]
 export interface Pipelines {solid:GPURenderPipeline;road:GPURenderPipeline;model:GPURenderPipeline;block:GPURenderPipeline;pavement:GPURenderPipeline}
 export type Objects=(pass:GPURenderPassEncoder,tech:Pipelines,shadow:boolean)=>void
 
-export type Plane={layer:Layer,draw:Objects,west:number,east:number,opacity?:number,orbitYear?:number}
+export type Plane={layer:Layer,draw:Objects,west:number,east:number,opacity?:number,orbitYear?:number,sheet?:'auto'|'city'|'wide'}
 export async function makeRenderer(engine:Engine,rings:ReturnType<typeof makeTerrain>,mask?:Mask){
   const {device,context,canvas,format}=engine
   const geoLayout=levelLayout(device)
@@ -137,7 +137,7 @@ export async function makeRenderer(engine:Engine,rings:ReturnType<typeof makeTer
       const plane=planes[side],first=side===0,last=side===count-1
       const {layer:sheet}=plane
       const opacity=sheet.record?(plane.opacity??0):0
-      sheet.opacity(opacity)
+      sheet.opacity(opacity,plane.sheet)
       if(d<860000){
         const shade=cmd.beginRenderPass({colorAttachments:[],depthStencilAttachment:{
           view:shadowView,depthLoadOp:'clear',depthStoreOp:'store',depthClearValue:1}})
