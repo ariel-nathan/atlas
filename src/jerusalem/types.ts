@@ -36,6 +36,6 @@ export const ORIGIN={lon:35.231,lat:31.777,height:750} as const
 export type Point=[x:number,z:number]
 export type Ground=(x:number,z:number)=>number
 export interface Building {points:Point[];height:number;id:number;kind?:string;holes?:Point[][]}
-export interface Road {points:Point[];width:number;kind:string;id:number}
+export interface Road {points:Point[];width:number;kind:string;id:number;oneway?:boolean}
 export interface Area {points:Point[];kind:string;id:number}
 export interface Plan {buildings:Building[];roads:Road[];areas:Area[];trees:Point[]}
