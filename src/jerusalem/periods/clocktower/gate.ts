@@ -199,7 +199,7 @@ function jaffa(m:M){
   lantern(m,18,-.8)
 }
 
-// Five principal bays and a cut corner in the prewar Matson views.
+// Five principal bays and a cut corner in matpc.06539 (1900–1907).
 // The central lintel spans a passage between the two rear wings.
 function hotel(m:M){
   const chalk=0xe9dbbd,shutter=0xc6c1a8,rail=0x746752
@@ -279,7 +279,7 @@ function hotel(m:M){
       m.box(x,y+3.13,.129,2.72,.159,.43,lime)
       balcony(x,y,2.63)
     }
-    // The American Colony photograph shows projecting canvas awnings.
+    // Two shades appear in matpc.06539. Their use at all four bays in 1912 is inferred.
     const fabric=x<0?0xebddb9:0xdccbaa
     m.box(x,2.98,1.11,3.04,.073,2.24,fabric,0,.357)
     m.box(x,2.48,2.137,3.04,.265,.067,fabric)
@@ -392,7 +392,7 @@ export const gates=[
   at('jaffa','Jaffa Gate and the four dials',-327.4,41.2,15,74,-1.98,
     'The clock stands on the gate. Below it, a separate road beside the arched passage passes a domed fountain. Tower dates differ by a year, 1907 or 1908.',jaffa),
   at('hotel','Grand New Hotel frontage',-278,20,17,65,-.62,
-    'A passage runs below five tall bays. Canvas shades shelter the shops where Baedeker listed Vester and Boulos Meo. The exact widths are inferred.',hotel),
+    'Baedeker lists Vester and Boulos Meo at the hotel. An earlier photograph shows two canvas shades. Extending them over all four shops in 1912 is an estimate.',hotel),
   at('court','Courtyard by the west gate',-278,103,48,179,-.98,
     'The old masonry and a slender minaret rise south of the approach. The outline simplifies the different building phases.',court)
 ]
