@@ -6,7 +6,8 @@ import {dome,scales,aqsa,westWalk,qaytbay,fakhriyya,terrace,central} from './nin
 import {sepulchre,omar,redeemer,dormition,magdalene,nations,ascension} from './nineties/churches.ts'
 import {jaffa,citadel,damascus,james} from './nineties/gates.ts'
 import {railway,freight,bus,ymca,kingDavid,notreDame,rockefeller,mill,mamilla} from './nineties/civic.ts'
-import {clal,plazaHotel,theatre,gilo,shrine,museum} from './nineties/modern.ts'
+import {theatre} from './nineties/talbiya.ts'
+import {clal,plazaHotel,gilo,shrine,museum} from './nineties/modern.ts'
 import {cityHall,bridge,village,justice} from './nineties/courts.ts'
 import {hakawati,orient,cinema,khan,amphitheatre,scopus} from './nineties/culture.ts'
 import {andrew} from './nineties/andrew.ts'
@@ -110,14 +111,14 @@ const landmarks:Landmark[]=[
     'The tower marks the Alliance school site. A small gate near the podium recalls the demolished school and the change in scale along Jaffa Road.'),
   site('plaza-hotel','Jerusalem Plaza tower',[-1248,74],26,126,1.1,plazaHotel,
     'The deep concrete balconies of this 1970s hotel cast stripes of shade across the high façade on King George Street.'),
-  site('theatre','Jerusalem Theatre',[-1458,898],29,127,-.89,theatre,
-    'The original Sherover auditorium is now part of a larger complex. A second wing, completed in 1986, brought a symphony hall and two smaller stages.'),
+  site('theatre','Jerusalem Theatre',[-1459,898],29,161,.49,theatre,
+    'The square on Marcus Street leads to Sherover’s glass doors. Follow the raised walk around to the fan of steps on Chopin Street. The Crown wing opened here in 1986 with three more halls.'),
   site('court','Supreme Court building',[-2597,-428],42,169,.68,justice,
     'A copper pyramid rises from a circular court within a square wing. The 1992 building juxtaposes this geometry with a long, low cloister.'),
-  site('shrine','Shrine of the Book',[-2661,394],21,73,-.52,shrine,
-    'A white tiled dome rises from a square pool. Stone rails descend between the fountain and the black basalt wall to the east. The proportions of a jar lid inspired the curved roof.'),
-  site('museum','Israel Museum galleries',[-2542,526],45,147,1.1,museum,
-    'A changing cluster of galleries grows around a grid of twelve-metre squares. The arrangement illustrates the modular design before the major renovation.'),
+  site('shrine','Shrine of the Book',[-2661,394],21,82,-.52,shrine,
+    'The black basalt wall marks the descent beside the square pool. Beyond the fountain and its shaded seats, five curved terraces step down the western slope of the Billy Rose Art Garden.'),
+  site('museum','Israel Museum galleries',[-2542,526],25,183,-.69,museum,
+    'From the garden a long outdoor stair climbs to the gallery entrance. South of the court the art galleries have grown again. The last wing in this phase was completed in 1992.'),
   site('stadium','Teddy Stadium',[-3804,2867],72,230,.61,stadium,
     'Two long stands face each other across the pitch. The northern stand arrived near the end of the decade and the southern one much later.'),
   site('malha','Malha · Jerusalem Mall',[-4142,2814],73,231,-.83,malha,

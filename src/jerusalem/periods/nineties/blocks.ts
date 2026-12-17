@@ -72,6 +72,21 @@ row(-1418,413,26,15,12,.31)
 row(-1197,565,41,15,12,-.11)
 row(-1115,680,33,14,10,.05)
 
+// Van Leer court and the edges of Talbiya. Leave the south bank of
+// Chopin Street open. The later hotel and apartment project is absent.
+row(-1487,777,50,33,9,.147)
+row(-1399,756,16,61,9,.13)
+row(-1365,814,26,14,9,0,2,0,24)
+row(-1366,858,23,13,10,-.2)
+row(-1375,874,12,12,8,-.28)
+row(-1313,843,16,13,9,.09)
+row(-1317,865,15,14,9,-.42)
+row(-1310,915,38,16,10,-.21)
+row(-1584,888,19,25,10,.18)
+row(-1614,885,21,25,9,-.16)
+row(-1553,949,26,14,9,-.24)
+row(-1513,959,30,17,10,-.25)
+
 // Western hill. University, library and convention buildings leave courts
 // and fields between them. Heights indicate mass rather than floor counts.
 row(-2881,-974,86,49,18,-.5)
