@@ -67,7 +67,7 @@ test('The single 1490 date is tied to ATLAS-0023 and the named author',()=>{
     ['rock',35.23543,31.778,13],['sepulchre',35.22972,31.77847,10],
     ['jaffa',35.22762,31.77663,8],['damascus',35.23036,31.78162,14],
     ['james',35.22905,31.77459,14],['qibli',35.235644,31.776238,2],
-    ['cross',35.20825,31.77202,13]
+    ['cross',35.20828,31.772073,2]
   ])assert.ok(dist(anchor(id),ll(lon,lat))<r,id)
 })
 
@@ -258,6 +258,37 @@ test('Al-Kubakiyya, its northwest door and the stairways at Mamilla share the su
     assert.ok(reservoir(s*43.63,z)>2.6&&reservoir(s*41,z)<1.4)
     assert.ok(reservoir(s*41,z)>.8&&reservoir(s*39,z)<.3)
     assert.equal(reservoir(s*41,-z),-Infinity,'unobstructed north corners')
+  }
+})
+
+test('The medieval crossing stays over the church and the valley roads stop outside its walls',()=>{
+  const [x,z]=anchor('cross')
+  // Area centroid of way 20216954 plus the estimated church offset in the
+  // exterior study. Reference precision is higher than field accuracy.
+  assert.ok(dist([x,z],[-2155.06+2.63,551-4.84])<.5)
+  const site=sites.get('cross'),mesh=render(site.build),v=mesh.vertices
+  const pad=p.pads.find(a=>interior([x,z],a.outline))
+  assert.equal(pad.altitude,749)
+  let top=0
+  for(let i=0;i<v.length;i+=VERTEX_STRIDE){
+    assert.ok(interior([x+v[i],z+v[i+2]],pad.outline),'stonework supported')
+    top=Math.max(top,v[i+1])
+    if(v[i+1]>16)assert.ok(Math.hypot(v[i],v[i+2])<5.5,'no later belfry')
+    if(Math.abs(v[i])>16||Math.abs(v[i+2])>12)assert.ok(v[i+1]<10,'low court ranges')
+  }
+  assert.ok(top>19&&Math.abs(highest(mesh,0,0)-top)<.01,'dome above the crossing')
+  assert.ok(highest(mesh,13.61,0)>9,'east apse')
+  assert.ok(highest(mesh,24.51,20.5)>.1&&highest(mesh,24.51,20.5)<.2,'southeast doorstep')
+  const [east,south]=['The western monastery road','The way to Ayn Karim'].map(n=>p.routes.find(r=>r.name===n))
+  assert.deepEqual(east.points.at(-2),south.points[0])
+  assert.ok(dist(east.points.at(-1),[x+24.51,z+20.5])<1.5)
+  const walls=[[-30.4,-23],[23.88,-23],[23.88,27.1],[-30.4,27.1]].map(([u,w])=>[x+u,z+w])
+  for(const q of [east,south]){
+    const r=q.width/2
+    for(const [a,b] of q.points.slice(1).map((v,i)=>[q.points[i],v])){
+      assert.ok(!interior(a,walls)&&!interior(b,walls))
+      for(const edge of edges(walls))assert.ok(separation([a,b],edge)>Math.hypot(r,.18*r),q.name)
+    }
   }
 })
 

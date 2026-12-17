@@ -1,5 +1,5 @@
 import {ll,type Period} from '../period.ts'
-import {pick,site} from './mamluk/survey.ts'
+import {crossing,pick,site} from './mamluk/survey.ts'
 import {pi} from './mamluk/stone.ts'
 import {ashrafiyya,sabil} from './mamluk/qaytbay.ts'
 import {upperCourt} from './mamluk/rock.ts'
@@ -78,8 +78,8 @@ const city:Period={
       'A dome rises northeast of the pool. Two bent supports carry the arch over the northwest door. The inscription records a death in 1289.',southeast),
     site('mamilla','Mamilla Pool',reservoir,9,113,-.65,mamilla,
       'Mujir al-Din places this reservoir among the graves. Runoff feeds it in winter. Two flights descend at the southern corners, as in later surveys. The water level is an estimate.',tilt),
-    site('cross','Monastery of the Cross',ll(35.20815,31.77206),29,99,.58,cross,
-      'Georgian monks occupied this valley monastery west of the city. The church has a high central dome. Its surrounding ranges and lesser domes are approximate.',-.067)
+    site('cross','Monastery of the Cross',crossing,29,107,.739,cross,
+      'An eleventh-century church stood at the heart of the Georgian monastery. Three apses face east. The dome was repaired in 1644, so its earlier shape and the low courts are estimates.')
   ],
   zones,routes,pads
 }
