@@ -1,0 +1,8 @@
+{
+  "id": "CORE-EVIDENCE",
+  "owner": "evidence",
+  "branch": "core/evidence",
+  "brief": "docs/research/core-evidence.md",
+  "title": "Register public sources for each district",
+  "focus": "Compile regional briefs into a navigable, local research library, with dates, citations and provenance."
+}
