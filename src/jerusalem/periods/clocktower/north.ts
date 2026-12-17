@@ -22,8 +22,14 @@ function crown(m:M,x:number,z:number,y:number,w:number,n:number,yaw=0){
     for(const s of pair?sides:[0]){
       const p=u+s*a*.235
       m.box(p,1.32,0,.36,.29,.47,wall)
-      m.cylinder(p,1.62,0,.11,.184,.38,5,dressed)
-      m.cylinder(p,1.91,0,0,.145,.24,5,face)
+      // One taper with a closed tip. Its foot sits inside the square
+      // base, avoiding the hidden caps of two overlapping cylinders.
+      const pt=(j:number,r:number,h:number):V3=>[p+r*Math.sin(j*2*pi/5),h,r*Math.cos(j*2*pi/5)]
+      for(let j=0;j<5;j++){
+        const a=pt(j,.13,1.8),b=pt(j+1,.13,1.8)
+        m.quad(pt(j,.178,1.43),pt(j+1,.178,1.43),b,a,dressed)
+        m.tri(a,b,[p,2.03,0],face)
+      }
     }
   }
   m.pop()
@@ -110,9 +116,9 @@ function portal(m:M){
 /** A low inner portal projects into the city, east of the exterior axis.
  * The paired shafts, disks and serrated cornice face the descending street. */
 function cityFace(m:M){
-  m.push(2.93,-1.97,10.12)
-  arcade(m,1,5.74,-3,4.33,9.81,1.88,1.69,2.83,true,wall,14)
-  m.push(0,0,1.805)
+  m.push(8.5,-3.6,15.51)
+  arcade(m,1,5.74,-3,4.33,9.81,1.88,2.44,1.4,true,wall,14)
+  m.push(0,0,1.125)
   arcade(m,1,6.06,-3,4.44,9.72,3.16,.84,.84,true,dressed,16)
   for(const s of sides){
     m.cylinder(s*2.89,2.19,.47,.131,.164,4.51,9,light)
@@ -130,7 +136,7 @@ function cityFace(m:M){
 function wing(m:M,s:number){
   const length=s>0?6.27:6.15,depth=length*Math.cos(pi/9),set=length*Math.sin(pi/9)
   const inner=9.975,outer=20.925,x0=inner+set,x1=(x0+outer)/2,w=outer-x0
-  const back=s<0?3.49:4.25
+  const back=s<0?3.49:3.86
   stone(m,s*x1,(back-depth)/2,-4.03,16.49,w,depth+back,wall)
   stone(m,s*(inner+set/2),back/2,-3,16.48,set+.04,back+.045,wall)
   // Close the wedge between the rectangular upper room and its angled side.
@@ -160,7 +166,8 @@ function wing(m:M,s:number){
   m.box(s*(outer+inner)*.5,16.46,back-.32,outer-inner,.32,.71,face)
   // The east wing continues farther into the city than the west one.
   const edge=s<0?6.74:11.13,u=s<0?-7.49:11.65,width=s<0?4.59:9.22
-  stone(m,u,(edge+back)/2,-4.87,11.68,width,edge-back+.06,wall)
+  stone(m,u,(edge+back)/2,s<0?-4.87:6.15,11.68,width,edge-back+.06,wall)
+  if(s>0)stone(m,14.425,(edge+back)/2,-5.84,6.18,3.67,edge-back,wall)
   m.box(u,11.67,edge-.26,width,.23,.67,dressed)
   if(s>0)for(const x of [9.02,11.76,14.5]){
     windowBay(m,x,7.77,edge+.01,1.43,.67,.61,.18,recess,true,dressed)
@@ -192,31 +199,100 @@ function apron(m:M){
   }
 }
 
+/** Four webs meet along groins from each corner. At the turn, the open
+ * side of one vault has the same sprung profile as the next. The second
+ * leg falls with the passage, right down to the inner arch. */
+function vault(m:M,left:number,right:number,start:number,end:number,
+  spring=3.8,endSpring=spring,rise=1.69,endRise=rise){
+  const a=Math.acos(.45/1.45)
+  for(const across of [false,true])for(const side of sides)for(const half of sides){
+    const p=(i:number,edge:boolean):V3=>{
+      const t=i*a/7,u=1.45*Math.cos(t)-.45,w=edge?1:u
+      const x=((across?side*w:half*u)+1)/2,z=((across?half*u:side*w)+1)/2
+      const y=spring+(endSpring-spring)*z+(rise+(endRise-rise)*z)*Math.sin(t)/Math.sin(a)
+      return [left+(right-left)*x,y,start+(end-start)*z]
+    }
+    for(let i=0;i<7;i++){
+      const a=p(i,false),b=p(i+1,false),c=p(i+1,true),d=p(i,true)
+      const flip=(half*side<0)!==across
+      if(i===0){
+        if(flip)m.tri(a,b,c,shadow)
+        else m.tri(a,c,b,shadow)
+      }else if(flip)m.quad(a,b,c,d,band)
+      else m.quad(a,d,c,b,band)
+    }
+  }
+}
+
+/** Plan from the 1935 10.B sheet, compared with Wilson. The front is at
+ * V = 0. Positive U goes left as seen from outside the door. */
+function halls(m:M){
+  function block(left:number,right:number,start:number,end:number,top:number){
+    stone(m,(left+right)/2,(start+end)/2,-5.84,top,right-left,end-start,wall)
+  }
+  // Outer faces and the full-thickness back wall of the blind recess.
+  block(-9.975,-2.078,.064,3.86,10)
+  block(2.078,9.975,.064,3.86,10)
+  block(-5.54,-3.8,3.86,8.1,7.14)
+  block(-5.54,-2.078,8.1,12.46,6.21)
+  block(-2.078,2.078,9.58,12.46,6.21)
+  block(2.078,6.85,8.1,12.46,6.21)
+  block(4.41,6.85,12.46,14.81,6.21)
+  block(10.15,12.59,3.86,14.81,6.21)
+  // The low adjoining range and two arched bays on the opposite
+  // side show against the higher parapet in the 1854 city view.
+  block(12.59,16.26,11.13,16.89,2.31)
+  block(16.26,19.69,3.86,16.89,2.31)
+  m.box(16.14,2.39,16.75,7.27,.19,.48,dressed)
+  stone(m,14.41,17.51,-6,-.11,3.55,1.25,wall)
+  windowBay(m,-7.46,3.16,6.75,2.8,1.27,1.33,.15,recess,true,wall)
+  windowBay(m,-7.46,7.93,6.75,2.8,1.68,1.55,.15,recess,true,wall)
+  m.box(.655,6.26,12.43,12.54,.22,.41,dressed)
+  // Stone above the vaults. The exit range has a separate, lower roof.
+  stone(m,0,4.89,5.5,7.13,19.95,7.6,wall)
+  stone(m,0,9.14,5.5,6.21,4.156,1.84,wall)
+  stone(m,8.5,9.88,5.5,6.21,3.3,9.86,wall)
+  stone(m,10.07,4.45,5.5,8.12,.19,1.19,face)
+  m.box(8.5,6.26,12.55,8.19,.18,4.7,face)
+  // The front lintel is flat. Its reveal closes against the first
+  // pointed vault, including the corners above the folded leaves.
+  const arch=(i:number):V3=>{
+    const a=Math.acos(.45/1.45),t=a*Math.min(i,14-i)/7
+    return [Math.sign(i-7)*2.078*(1.45*Math.cos(t)-.45),3.8+1.69*Math.sin(t)/Math.sin(a),1.098]
+  }
+  for(let i=0;i<14;i++){
+    const a=arch(i),b=arch(i+1)
+    m.quad(b,a,[a[0],5.5,1.098],[b[0],5.5,1.098],face)
+  }
+  // The last vault descends and ends on the curve of the inner arch.
+  vault(m,-2.078,2.078,1.1,3.86)
+  vault(m,-3.8,-2.078,3.86,8.1)
+  vault(m,-2.078,2.078,3.86,8.1)
+  vault(m,-2.078,2.078,8.1,9.58)
+  vault(m,2.078,6.85,3.86,8.1)
+  vault(m,6.85,10.15,3.86,8.1)
+  vault(m,6.85,10.15,8.1,14.81,3.8,.73,1.69,1.88)
+  // A raised course follows the spring of each bay.
+  for(const s of sides){
+    m.box(s*1.965,2.51,1.38,.204,5.57,1.85,0x554436)
+    m.box(s*2.08,3.74,2.64,.26,.19,2.47,dressed)
+    m.box(s*2.079,3.74,8.83,.26,.19,1.52,dressed)
+    m.box(4.464,3.74,5.98+s*2.12,4.8,.19,.27,dressed)
+    for(const u of [2.078,6.85])m.box(u,3.53,5.98+s*2.12,.447,.26,.37,band)
+  }
+  stone(m,-3.51,5.98,-3,.12,.6,3.94,band)
+  m.box(-3.51,.15,5.98,.68,.17,4.03,dressed)
+  stone(m,0,9.32,-3,-.234,4.15,.533,band)
+  m.box(0,-.185,9.29,4.16,.178,.66,dressed)
+  m.box(0,3.74,9.51,4.19,.19,.2,dressed)
+}
+
 export function damascus(m:M){
   // Pivot at the outer threshold. Local x runs north-east and +z goes
   // into the city. The site marker remains in the first chamber.
   m.push(-2.6,0,-3,.73)
   stone(m,0,4.32,9.94,14.47,19.95,8.71,face)
-  stone(m,0,4.79,7.13,10,19.95,7.80,wall)
-  // Two different axes and the crosswise chamber between them.
-  stone(m,-6.028,2.675,-3,10,7.9,5.22,wall)
-  stone(m,6.028,.846,-3,10,7.9,1.556,wall)
-  stone(m,7.53,3.43,-3,10,4.89,3.77,wall)
-  stone(m,-4.59,6.91,-4,10,10.77,3.6,wall)
-  stone(m,7.53,6.9,-4,10,4.89,3.61,wall)
-  stone(m,0,2.18,5.52,7.31,4.24,1.44,band)
-  for(const s of sides)m.box(s*1.92,2.47,.86,.27,5.46,1.49,0x554436)
-  // Subdued interior face below the first vault, opposite the entrance.
-  m.push(-.65,0,5.099,pi)
-  panel(m,0,-.84,0,2.86,6.22,0x705e4b)
-  m.pop()
-  m.push(2.93,0,6.82)
-  arcade(m,1,5.37,-3,4.45,7.22,1.76,1.22,3.48,true,band,12)
-  m.pop()
-  // An open vault in the first bay. The passage to the left remains clear.
-  m.push(0,0,3.29,pi/2)
-  arcade(m,1,4.71,5.53,5.86,8,1.95,1.21,4.13,true,face,12)
-  m.pop()
+  halls(m)
   stone(m,0,.31,14.41,14.84,19.95,.73,face)
   stone(m,0,8.35,14.41,14.84,19.95,.73,face)
   crown(m,0,.31,14.86,19.95,8)
@@ -225,9 +301,6 @@ export function damascus(m:M){
   windowBay(m,-2.36,10.34,8.73,4.18,1.24,1.88,.23,recess,true,dressed,12)
   for(const x of [-6.64,1.94,6.82])windowBay(m,x,11.74,8.73,1.18,1.01,.57,.13,recess,true,dressed)
   portal(m)
-  stone(m,-2.92,9.85,-4.87,10.67,4.97,2.48,wall)
-  m.box(-2.92,10.63,11.07,5.12,.22,.41,dressed)
-  stone(m,6.8,9.85,-4.87,10.67,1.02,2.48,wall)
   cityFace(m)
   for(const s of sides)wing(m,s)
   apron(m)
@@ -250,11 +323,12 @@ export function damascus(m:M){
  * continuous edge on Wilson’s plan. Individual door bays are estimates. */
 function shopLane(m:M){
   for(const [u,z,h,k,yaw,n] of [
-    [-1.96,21.72,-3.91,.25,1.51,4],
-    [-1.53,34.76,-5.47,.36,1.682,4],
-    [-4.92,46.36,-6.66,.24,1.827,3],
-    [10.47,34.43,-5.42,.32,-1.45,4],
-    [8.99,45.95,-6.58,.24,-1.317,3]
+    [4.13,23.12,-4.16,.28,1.545,3],
+    [4.02,35.04,-5.57,.33,1.249,4],
+    [-.16,47.58,-6.77,.2,1.249,4],
+    [17.93,23.46,-4.16,.28,-1.90,3],
+    [12.49,35.05,-5.57,.33,-1.89,4],
+    [8.23,47.53,-6.77,.2,-1.90,4]
   ]){
     m.push(u,h,z,yaw)
     for(let i=0;i<n;i++){
@@ -313,10 +387,10 @@ export const shurbaji=at('shurbaji','Al-Shurbaji fountain',-19.4,-449.2,6,33,-2.
 // The terrain grid is 5 m here. Short terraces distribute the drop through
 // the gateway and the change back to the citywide elevation model.
 const c=Math.cos(.73),s=Math.sin(.73)
-function bandAt(u:number,v:number):Point{return [-61.6+c*u+s*v,-517-s*u+c*v]}
+export function bandAt(u:number,v:number):Point{return [-61.6+c*u+s*v,-517-s*u+c*v]}
 function bench(outline:Point[],altitude:number){return {outline,altitude}}
-function course(w:number,a:number,b:number,h:number){
-  return bench([bandAt(-w,a),bandAt(w,a),bandAt(w,b),bandAt(-w,b)],h)
+function course(w:number,a:number,b:number,h:number,left=-w){
+  return bench([bandAt(left,a),bandAt(w,a),bandAt(w,b),bandAt(left,b)],h)
 }
 function strip(x:number,z:number,w:number,h:number,d=4.3){
   return bench([[x-w,z-d],[x+w,z-d],[x+w,z+d],[x-w,z+d]],h)
@@ -328,15 +402,21 @@ function valley(x:number,z:number,w:number,h:number,west:number,east:number){
 }
 export const northPads=[
   // Wilson BM 2473.3 ft and the Survey of Palestine’s 754.02 m mark.
-  course(21.2,-15.4,5.94,754.02),
+  course(21.2,-15.4,4.48,754.02),
   course(14.7,-24,-18.4,754.37),
-  // Inside the gateway the route drops to Wilson’s 2462 ft spot.
-  course(17,8,10.7,752.67),
-  course(16,12.7,14.9,751.38),
-  course(15,16.1,19.5,750.42),
-  course(14.7,22,25.5,749.63),
-  course(14.3,29,33.7,748.8),
-  course(14.7,38,42.1,747.92),
+  // The hall falls slightly to the east. The longer leg then drops
+  // through the lower portal to Wilson’s 2462 ft spot.
+  course(1.17,5,6.9,753.96,-17),
+  course(5.55,5,6.9,753.7,1.36),
+  course(17,5,6.9,753.2,5.77),
+  course(2,8,10.7,753.45,-17),
+  course(5.55,8,10.7,752.96,2.2),
+  course(17,8,10.7,752.55,5.77),
+  course(22.5,11.9,14.9,751.57,-16),
+  course(23.9,16.1,19.5,750.42,-15),
+  course(23.4,22,25.5,749.63,-14.7),
+  course(20.3,29,33.7,748.8,-14.3),
+  course(16.9,38,42.1,747.92,-14.7),
   course(14.6,45,49.7,747.17),
   ...valley(-23,-475,12,746.46,2.21,2.16),
   ...valley(-21,-465,15,745.47,2.74,2.61),
