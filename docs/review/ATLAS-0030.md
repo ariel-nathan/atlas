@@ -10,10 +10,10 @@ The city includes the [Haseki Sultan foundation](https://islamicart.museumwnf.or
 
 ## Implementation and checks
 
-The period entry is `src/jerusalem/periods/eighteenth.ts`. Its 35 landmark groups total 360,354 vertices and 180,557 triangles. The plan has 110 routes, 116 zones and two local grade controls. I adapted my own ATLAS-0015 geometry and survey readings for enduring fabric, including the walls and courts, and built the dated forms directly with the native mesh writer. This period stands alone. It adds no dependencies, scans or runtime assets.
+The period entry is `src/jerusalem/periods/eighteenth.ts`. Its 35 landmark groups total 360,354 vertices and 180,557 triangles. The plan has 110 routes, 116 zones and four local grade controls. Two small terraces follow the 1865 survey levels at the western end of the covered street. From 1.64 m above the lane the arch opens onto the uphill passage. The terrain beyond these terraces can become steep. I adapted my own ATLAS-0015 geometry and survey readings for enduring fabric, including the walls and courts, and built the dated forms directly with the native mesh writer. This period stands alone. It adds no dependencies, scans or runtime assets.
 
-- `node --test tests/jerusalem-period-eighteenth.test.mjs` passed all 13 cases. Coverage includes geometry, period profiles, sightlines, plan extents, the Cotton Merchants’ street descent, water, walls and route clearances.
-- `node --test` passed 151 of 151 on this branch with local Git fixtures enabled.
+- `node --test tests/jerusalem-period-eighteenth.test.mjs` passed all 14 cases. Coverage includes geometry, period profiles, sightlines, plan extents, the Cotton Merchants’ street descent, water, walls and route clearances.
+- `node --test` passed 152 of 152 on this branch with local Git fixtures enabled.
 - `tsc --ignoreConfig --target es2023 --module esnext --moduleResolution bundler --allowImportingTsExtensions --strict --skipLibCheck --noEmit --noUnusedLocals src/jerusalem/periods/eighteenth.ts` passed.
 - I checked software projections of all stops and the convent sightline against the project elevation, basins and generated buildings. Survey checks use the public-domain [1865 plan](https://commons.wikimedia.org/wiki/File:1865_Ordnance_Survey_of_Jerusalem_Old_City_full_map.jpg) and [environs sheet](https://www.nli.org.il/en/maps/NNL_ALEPH990023682170205171/NLI). Modern registration controls and checks are © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL 1.0.
 
@@ -21,6 +21,6 @@ The period entry is `src/jerusalem/periods/eighteenth.ts`. Its 35 landmark group
 
 The later plans constrain enduring axes. Lost wings, upper rooms, village extent, slopes, roof colours, fields and seasonal water are estimates. The engraving provides a relative order of distant forms. The viewing point is approximate.
 
-For WebGPU review, look east-southeast from the convent, then inspect the Haseki courts and the transition from the 739 m court to the lower end of the covered street. Check the nine arches at the head of Sultan’s Pool and include `eighteenth-bridge` wherever the shared renderer recognizes the earlier conduit bridge. Shared integration and the final review of this exact head belong to the lead.
+For WebGPU review, look east-southeast from the convent, then inspect the Haseki courts and the transition from the 739 m court to the 732.92 m sill of the covered street. Check the nine arches at the head of Sultan’s Pool and include `eighteenth-bridge` wherever the shared renderer recognizes the earlier conduit bridge. Shared integration and the final review of this exact head belong to the lead.
 
 Closes #110
