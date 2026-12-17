@@ -1,3 +1,5 @@
+import {modernCover} from './cover'
+import {decodePlan} from './map'
 import {mark as buildAnchors,level} from './registration'
 import {modern,stops} from './modern'
 import {createUrban} from './urban'
@@ -16,10 +18,11 @@ export async function startJerusalem(params:URLSearchParams){
   const camera=new Navigator(engine.canvas)
   const ground=terrainGround(rings)
   camera.flat=ground
-  const renderer=await makeRenderer(engine,rings)
+  const plan=decodePlan(map)
+  const renderer=await makeRenderer(engine,rings,modernCover(plan))
   const urban=createUrban(engine.device,map,rings,sites,ground)
   const clock={time:15*86400+10*3600+36*60,rate:1,paused:false,elapsed:0}
-  const game={camera,engine,renderer,clock,ground,urban,sites,points,fps:0,frames:0}
+  const game={camera,engine,renderer,clock,ground,urban,plan,sites,points,fps:0,frames:0}
   if(import.meta.env.DEV)Object.assign(window,{jerusalem:game})
   const place=params.get('place')
   const stop=points.find(s=>s.id===place||s.owner===place)

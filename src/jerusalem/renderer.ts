@@ -1,3 +1,5 @@
+import {geography,levelLayout,type Layer} from './layer'
+import type {Mask} from './cover'
 import {createGlobe} from '../globe'
 import {createSky,skyHorizonWGSL} from '../sky'
 import {Batch} from '../surface'
@@ -23,8 +25,10 @@ const next:GPUVertexBufferLayout={arrayStride:40,attributes:[loc(6,0),loc(7,12)]
 export interface Pipelines {solid:GPURenderPipeline;road:GPURenderPipeline;model:GPURenderPipeline;block:GPURenderPipeline;pavement:GPURenderPipeline}
 export type Objects=(pass:GPURenderPassEncoder,tech:Pipelines,shadow:boolean)=>void
 
-export async function makeRenderer(engine:Engine,rings:ReturnType<typeof makeTerrain>){
+export type Plane={layer:Layer,draw:Objects,west:number,east:number,opacity?:number}
+export async function makeRenderer(engine:Engine,rings:ReturnType<typeof makeTerrain>,mask?:Mask){
   const {device,context,canvas,format}=engine
+  const geoLayout=levelLayout(device)
   const globeReady=createGlobe(device,format,SAMPLES)
   const sky=createSky(device,format,SAMPLES)
   const light=device.createShaderModule({label:'Jerusalem light and materials',code:[skyHorizonWGSL,roofs,lighting,land].join('\n')})
@@ -52,7 +56,7 @@ export async function makeRenderer(engine:Engine,rings:ReturnType<typeof makeTer
   }
   function pipe(name:string,vs:string,buffers:GPUVertexBufferLayout[],fragment:string|undefined,tiles?:GPUBindGroupLayout,bias=0){
     const layouts=fragment?[frameLayout,shLayout]:[frameLayout]
-    if(tiles)layouts.push(tiles)
+    if(tiles)layouts.push(tiles,geoLayout)
     return device.createRenderPipelineAsync({label:name,layout:device.createPipelineLayout({bindGroupLayouts:layouts}),
       vertex:{module:light,entryPoint:vs,buffers},
       fragment:fragment?{module:light,entryPoint:fragment,targets:[{format,blend:tiles?transparency:undefined}]}:undefined,
@@ -74,7 +78,8 @@ export async function makeRenderer(engine:Engine,rings:ReturnType<typeof makeTer
     pipe('Block shadows','footprintDepth',[packed],undefined)
   ])
   const survey=await pipe('Geographic surface','land',[earth],'landscape',tiles.layout)
-  const surface=rings.map(({inner,outer,vertices,indices})=>({inner,outer,data:new Batch(device,{vertices,indices},'Jerusalem terrain '+outer)}))
+  const layer=(year:number,land:ReturnType<typeof makeTerrain>,field?:Mask)=>geography(device,geoLayout,year,land,field)
+  const today=layer(2026,rings,mask)
   const colorPass={solid:city,road:roads,model,block,pavement}
   const depthPass={solid:depth,road:depth,model:modelDepth,block:blocksDepth,pavement:blocksDepth}
   const exposure=uniform(32)
@@ -97,8 +102,7 @@ export async function makeRenderer(engine:Engine,rings:ReturnType<typeof makeTer
       {binding:0,resource:{buffer:exposure}},{binding:1,resource:target},{binding:2,resource:target},{binding:3,resource:depthView}
     ]})
   }
-  let surfaceReady=false
-  function render(v:View,elapsed:number,seconds:number,draw?:Objects,selected?:V3){
+  function render(v:View,elapsed:number,seconds:number,draw:Objects,layers?:Plane[]){
     if(width!==canvas.width||height!==canvas.height)resize()
     const {eye,target:aim,d,aspect,fov}=v
     const {sun,daylight}=sunlight(seconds)
@@ -114,41 +118,56 @@ export async function makeRenderer(engine:Engine,rings:ReturnType<typeof makeTer
     params.set(eye,32);params[35]=elapsed%65536
     params.set(sun,36);params[39]=daylight
     params.set([.22,.014,.32,0,span,0,d,1],40)
-    if(selected){params.set(selected,48);params[51]=1}else params[51]=0
+    params[51]=0
     params[52]=.84
     device.queue.writeBuffer(frame,0,params)
     const cmd=device.createCommandEncoder({label:'Atlas · Jerusalem'})
-    if((draw&&d<4900)||!surfaceReady){
+    // Two scissored views share the camera and depth convention. Render each
+    // shadow pass immediately before its slice, never with the other year's
+    // roofs. Resolve multisampling once, at the end of the pair.
+    const planes:Plane[]=layers?.length?layers:[{layer:today,draw,west:0,east:1}]
+    for(let side=0;side<planes.length;side++){
+      const plane=planes[side],first=side===0,last=side===planes.length-1
+      const {layer:sheet}=plane
+      const opacity=sheet.record?(plane.opacity??0):0
+      sheet.opacity(opacity)
       const shade=cmd.beginRenderPass({colorAttachments:[],depthStencilAttachment:{
         view:shadowView,depthLoadOp:'clear',depthStoreOp:'store',depthClearValue:1}})
-      if(draw&&daylight>.01&&d<4900){
+      if(daylight>.01&&d<4900&&opacity<.96){
         shade.setBindGroup(0,globals)
-        draw(shade,depthPass,true)
+        plane.draw(shade,depthPass,true)
       }
       shade.end()
-      surfaceReady=true
-    }
-    const pass=cmd.beginRenderPass({colorAttachments:[{view:sceneView,resolveTarget:target,loadOp:'clear',storeOp:'discard',clearValue:[.03,.06,.1,1]}],
-      depthStencilAttachment:{view:depthView,depthLoadOp:'clear',depthStoreOp:'store',depthClearValue:1}})
-    if(d>=16500)globe.draw(pass,elapsed,v.planetEye,v.planetTarget,v.planetUp,fov,aspect,toEcef(sun),2026)
-    else sky.draw(pass,eye,aim,fov,aspect,elapsed,sun,daylight,.22,.014,.32)
-    if(d<860000){
-      pass.setPipeline(survey)
-      pass.setBindGroup(0,globals);pass.setBindGroup(1,shadows);pass.setBindGroup(2,tiles.group)
-      for(const ring of surface){
-        if(ring.inner>Math.max(Math.abs(eye[0]),Math.abs(eye[2]))+v.far+120)break
-        ring.data.bind(pass)
-        pass.drawIndexed(ring.data.count)
+      const pass=cmd.beginRenderPass({colorAttachments:[{view:sceneView,resolveTarget:last?target:undefined,
+        loadOp:first?'clear':'load',storeOp:last?'discard':'store',clearValue:[.03,.06,.1,1]}],
+        depthStencilAttachment:{view:depthView,depthLoadOp:first?'clear':'load',depthStoreOp:'store',depthClearValue:1}})
+      if(first){
+        if(d>=16500)globe.draw(pass,elapsed,v.planetEye,v.planetTarget,v.planetUp,fov,aspect,toEcef(sun),sheet.year)
+        else sky.draw(pass,eye,aim,fov,aspect,elapsed,sun,daylight,.22,.014,.32)
       }
-      if(d<15600&&draw)draw(pass,colorPass,false)
+      const left=Math.round(width*plane.west)
+      const right=Math.round(width*plane.east)
+      if(d<860000&&right>left){
+        pass.setScissorRect(left,0,right-left,height)
+        pass.setPipeline(survey)
+        pass.setBindGroup(0,globals);pass.setBindGroup(1,shadows)
+        pass.setBindGroup(2,tiles.group);pass.setBindGroup(3,sheet.bind)
+        for(let j=0;j<today.surface.length;j++){
+          const ring=sheet.surface[j]??today.surface[j]
+          if(ring.inner>Math.max(Math.abs(eye[0]),Math.abs(eye[2]))+v.far+120)break
+          ring.data.bind(pass)
+          pass.drawIndexed(ring.data.count)
+        }
+        if(d<15600&&opacity<.96)plane.draw(pass,colorPass,false)
+      }
+      pass.end()
     }
-    pass.end()
     tone.set([0,elapsed%256,daylight,aspect,v.near,v.far,d,height])
     device.queue.writeBuffer(exposure,0,tone)
     const output=cmd.beginRenderPass({colorAttachments:[{view:context.getCurrentTexture().createView(),loadOp:'clear',storeOp:'store',clearValue:[0,0,0,1]}]})
     output.setPipeline(post);output.setBindGroup(0,screen);output.draw(3);output.end()
     device.queue.submit([cmd.finish()])
   }
-  return {render,globe}
+  return {render,globe,layer,today}
 }
 export type Renderer=Awaited<ReturnType<typeof makeRenderer>>

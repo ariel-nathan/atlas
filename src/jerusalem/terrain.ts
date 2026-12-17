@@ -83,9 +83,10 @@ function accumulateNormals(v:Float32Array,t:Uint32Array){
 
 /** Static, stitched CCW terrain. Vertex data is x,y,z, nx,ny,nz, lon°,lat°.
  * Ground already includes the displacement from the tangent plane. */
-export function makeTerrain(ground:Ground):TerrainRing[]{
+export function makeTerrain(ground:Ground,limit=320000):TerrainRing[]{
   const rings:TerrainRing[]=[]
   for(const [level,g] of grids.entries()){
+    if(g.inner>=limit)break
     const {inner,outer,step,r,h,count,index}=g
     const vertices=new Float32Array((count+8*h)*8)
     const indices=new Uint32Array((4*(r*r-h*h)*2+8*h)*3)
@@ -169,7 +170,7 @@ export function terrainGround(rings:TerrainRing[]):Ground{
   return (x,z)=>{
     let level=0
     const extent=Math.max(Math.abs(x),Math.abs(z))
-    while(level+1<grids.length&&extent>grids[level].outer)level++
+    while(level+1<heights.length&&extent>grids[level].outer)level++
     const {step,r,h,count,index}=grids[level],y=heights[level]
     const u=Math.max(-r,Math.min(r,x/step)),v=Math.max(-r,Math.min(r,z/step))
     const i=Math.min(r-1,Math.floor(u)),j=Math.min(r-1,Math.floor(v))

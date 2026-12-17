@@ -1,4 +1,8 @@
 // Curved ground surface. Coordinates are WGS84 longitude, latitude in degrees.
+struct MapInfo{ settings:vec4f, bounds:vec4f }
+@group(3) @binding(0) var<uniform> era:MapInfo;
+@group(3) @binding(1) var zoning:texture_2d<f32>;
+@group(3) @binding(2) var plate:texture_2d<f32>;
 struct Coverage { uv: array<vec4f,4> }
 @group(2) @binding(0) var<uniform> cover: Coverage;
 @group(2) @binding(1) var imaging: sampler;
@@ -47,10 +51,14 @@ fn satellite(i:texture_2d<f32>,uv:vec2f) -> vec3f{
   let distance=length(v.p-g.eye);
   let view=(v.p-g.eye)/max(distance,.001);
   let slope=clamp(dot(n,sun)-sun.y,-.72,.58);
-  let grass=smoothstep(-.001,.044,photo.g-photo.r);
+  let groundUV=v.p.xz/16384.+.5;
+  let zones=textureSample(zoning,imaging,groundUV);
+  let past=era.settings.x<2000.;
+  let biota=smoothstep(.002,.065,photo.g-photo.r);
+  let grass=select(biota*.63,zones.g*.4,past);
   let brightness=dot(photo,vec3f(.28,.58,.14));
-  let urban=1.-smoothstep(4800.,8200.,radial);
-  let local=(1.-smoothstep(180.,1800.,distance))*urban;
+  let urban=1.-smoothstep(6990.,8160.,radial);
+  let local=select((1.-smoothstep(1450.,5700.,distance))*urban,1.-smoothstep(12200.,27000.,distance),past);
   let relief=1.+slope*.41;
   let sunlit=smoothstep(-.13,.32,sun.y);
   let lit=vec3f(.95,.99,1.02)*(.83+.23*max(.0,sun.y));
@@ -59,15 +67,26 @@ fn satellite(i:texture_2d<f32>,uv:vec2f) -> vec3f{
   let grain=noise2(v.p.xz*.88)*.08+noise2(v.p.xz*5.)*.05-.065;
   let sand=vec3f(.745,.663,.535)*(.85+brightness*.24+grain);
   let canopy=vec3f(.36,.433,.242)*(.76+brightness*.69+grain);
-  let yard=mix(sand,canopy,grass);
-  let soil=mix(photo,yard,local*.89);
+  let speckle=noise2(v.p.xz*.068)*.21+noise2(v.p.xz*.031)*.12-.165;
+  let exposed=vec3f(.72,.63,.505)*(1.+grain+speckle*.47);
+  let course=abs(fract(v.p.y/3.7+.16*noise2(v.p.xz*.015))-.5);
+  let fieldColor=vec3f(.635,.59,.36)*(.96+speckle+.12*smoothstep(.28,.48,course));
+  let weathered=vec3f(.74,.685,.61)*(1.+grain+.27*speckle);
+  let hillsColor=vec3f(.61,.554,.418)+vec3f(.096,.057,.073)*smoothstep(.1,.55,1.-n.y);
+  let rural=mix(hillsColor,vec3f(.386,.425,.266),.24+noise2(v.p.xz*.008)*.41)*(1.+speckle+grain);
+  let base=mix(exposed,rural,select(.24,.96,past));
+  let yard=mix(base,weathered,zones.r);
+  let green=mix(yard,canopy,clamp(grass+zones.g,0.,1.));
+  let soil=mix(mix(green,fieldColor,zones.b),vec3f(.164,.362,.414),zones.a);
   let ambient=vec3f(.57,.63,.72)*max(.82,n.y);
   let sunlight=vec3f(.49,.415,.316)*max(.0,dot(n,sun))*visibility;
   let closeColor=soil*sqrt(ambient+sunlight*1.73);
-  let farColor=(photo*(1.+slope*.43)*tint+.019)*(.56+.44*visibility);
+  let pastCover=select(0.,1.-smoothstep(16500.,43000.,distance),past);
+  let distant=mix(photo,soil,pastCover);
+  let farColor=(distant*(1.+slope*.43)*tint+.019)*(.56+.44*visibility);
   var color=mix(farColor,closeColor,local);
   let nightLight=mix(vec3f(.04,.065,.117),vec3f(.155,.193,.265),local);
-  let settlement=urban*smoothstep(.31,.65,brightness)*(.44+.56*noise2(v.p.xz*.015));
+  let settlement=select(urban,zones.r*.07,past)*smoothstep(.31,.65,brightness)*(.44+.56*noise2(v.p.xz*.015));
   let dots=hash21(floor(v.p.xz*.056));
   let night=soil*nightLight+vec3f(.96,.578,.19)*settlement*(.45+1.2*smoothstep(.58,.87,dots))*(1.-local);
   color=mix(night,color,g.day);
@@ -75,7 +94,11 @@ fn satellite(i:texture_2d<f32>,uv:vec2f) -> vec3f{
   color=mix(color,horizon,atmosphericHaze(distance,d));
   let veil=smoothstep(1200.,95000.,distance)*(.087+.032*smoothstep(60000.,220000.,d));
   color=mix(color,vec3f(.406,.612,.864)*g.day,veil);
-  return vec4f(color,alpha);
+  let plateUV=(v.ll-era.bounds.xy)*era.bounds.zw;
+  let paper=textureSample(plate,imaging,plateUV);
+  let extent=max(abs(plateUV.x-.5),abs(plateUV.y-.5));
+  let opacity=era.settings.y*(1.-smoothstep(.493,.5,extent));
+  return vec4f(mix(color,paper.rgb,opacity),alpha);
 }
 
 // Local, articulated model instances preserve the author’s material colors.
