@@ -1,6 +1,7 @@
 import type {Period, Trace, Use, Zone} from '../../period.ts'
 import type {Point} from '../../types.ts'
 import {ll} from '../../period.ts'
+import {kubakiyyaStop,mamillaShore} from './mamilla.ts'
 
 type Mass=NonNullable<Period['buildings']>[number]
 function oblong(x:number,z:number,w:number,d:number,yaw:number):Point[] {
@@ -72,6 +73,11 @@ export const buildings:Mass[]=[
 ]
 
 export const pads:NonNullable<Period['pads']>=[
+  // The stonework rises 3 m from a seasonal water plane. Carry the
+  // surrounding bank across the 10 m terrain grid and below its edge.
+  {outline:oblong(-983.5,-108,115,84,-.078),altitude:770.85},
+  // The 2539-foot spot is down the slope southeast of the mausoleum.
+  {outline:oblong(...kubakiyyaStop,12.52,10.91,.36),altitude:775.2},
   {outline:oblong(-767,-510,48,29,.46),altitude:794.2},
   {outline:oblong(-571.5,666,17.61,128,.038),altitude:750.35},
   {outline:oblong(-646.6,608,13.75,14,.05),altitude:760.24},
@@ -110,7 +116,7 @@ export const outside:Zone[]=[
   ]),
   // Inset shoreline of the Upper Pool of Gihon. Both long sides descend
   // towards the southeast on the 1865 environs sheet.
-  plot('Mamilla pool','water',[[-1025,-140],[-936,-134],[-941,-75],[-1030,-83]]),
+  plot('Mamilla pool','water',mamillaShore),
   plot('Slope west of the valley','grove',[[-930,-3],[-739,-8],[-643,60],[-541,208],[-592,248],[-592,312],[-840,301]]),
   plot('Western olive plots','grove',[[-1146,130],[-895,113],[-850,352],[-913,530],[-1186,611]]),
   plot('Above the mill','grove',[[-847,310],[-624,321],[-587,398],[-658,545],[-742,574],[-788,476]]),
