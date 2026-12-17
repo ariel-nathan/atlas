@@ -6,7 +6,7 @@ import type {Point,Landmark} from './types.ts'
 export function ll(lon:number,lat:number):Point{
   return [(lon-35.231)*94735,(31.777-lat)*110896]
 }
-export type Style='herodian'|'byzantine'|'umayyad'|'medieval'|'ottoman'|'late-ottoman'|'mandate'|'midcentury'
+export type Style='bronze'|'iron'|'roman'|'mamluk'|'contemporary'|'herodian'|'byzantine'|'umayyad'|'medieval'|'ottoman'|'late-ottoman'|'mandate'|'midcentury'
 export type Use='dense'|'residential'|'suburb'|'village'|'grove'|'field'|'garden'|'cemetery'|'square'|'ruin'|'water'|'open'
 export type Stroke='lane'|'street'|'path'|'rail'|'wall'|'aqueduct'
 /** No overlapping development polygons. Open, water, square and garden
@@ -34,6 +34,7 @@ export interface Period {
   /** The owner slug and exact issue id. */
   id:string
   issue:string
+  /** Historical civil numbering. −701 represents 701 BCE. No year zero. */
   year:number
   style:Style
   /** Short geographic title in English, up to 30 characters. */
