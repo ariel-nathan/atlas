@@ -24,7 +24,7 @@ export const pads: Period['pads'] = [
   { altitude: 725, outline: [mount(-185,68),mount(-126,68),mount(-124,117),mount(-185,117)] },
   { altitude: 775, outline: rect(west,59,153) },
   { altitude: 737, outline: rect(northPool,35,57) },
-  { altitude: 635, outline: rect(southPool,35,48) },
+  { altitude: 628.56, outline: rect(southPool,35,48) },
   { altitude: 765.6, outline: rect(westernHomes,40,28) },
   { altitude: 766, outline: rect(quarryPlots,30,25) },
   { altitude: 686, outline: [hezir(-17,-12),hezir(26,-12),hezir(26,11),hezir(-17,11)] },
@@ -79,10 +79,10 @@ export const zones: Zone[] = [
     [216,-271],[241,-259],[284,-57],[298,-12],[269,-6],[217,3],[188,-76],[191,-199]
   ]),
   ward('Lower City · Ophel',.89,.16,1.88,[
-    [349,231],[448,192],[540,187],[551,233],[519,313],[513,361],[456,359],[344,381]
+    [349,231],[448,192],[540,187],[523,231],[482,302],[461,356],[344,381]
   ]),
   ward('Lower City · eastern spur',.93,.11,1.92,[
-    [343,391],[458,367],[516,374],[524,484],[511,566],[480,634],[445,676],[357,642],[347,577]
+    [343,391],[463,367],[450,469],[445,533],[451,606],[445,676],[357,642],[347,577]
   ]),
   ward('Lower City · pool quarter',.78,.14,1.54,[
     [311,538],[332,563],[346,642],[341,724],[318,757],[266,746],[290,673]
@@ -121,6 +121,9 @@ export const zones: Zone[] = [
   land('Stepped street frontage','open',rect(ascending,19,42)),
   land('Bethesda basins','open',rect(northPool,39,62)),
   land('Siloam terraces','open',rect(southPool,40,53)),
+  land('Gihon and the western bank of the Kidron','open',[
+    [498,324],[569,314],[556,410],[546,475],[521,592],[472,580],[470,514],[481,395]
+  ]),
   land('Benei Hezir cliff','open',[hezir(-20,-15),hezir(30,-15),hezir(30,16),hezir(-20,16)]),
   land('Open court west of the bridge','square',[[129,16],[196,-4],[214,12],[190,37],[144,53]]),
   land('Southern slope garden','garden',[[-162,493],[-105,482],[-112,535],[-165,547]]),
