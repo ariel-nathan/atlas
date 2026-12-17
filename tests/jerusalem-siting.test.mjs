@@ -116,3 +116,22 @@ test('Two outlets, the stepped landing and the church keep distinct datums',asyn
     assert.ok(surface>=630&&surface<=635,name+' '+surface)
   }
 })
+
+test('A sloping survey adjusts the base once before the local pads and landmark heights',()=>{
+  const source=()=>17
+  let calls=0
+  const p={year:1945,id:'survey',landmarks:[{
+      id:'stone',name:'Stone',lon:35.231,lat:31.777,clear:2,build(){}
+    }],grade(base){
+      calls++
+      return (x,z)=>Math.abs(x)>150?base(x,z):base(x,z)-10-.1*z
+    },pads:[{outline:[[46,40],[58,40],[58,52],[46,52]],altitude:753.5}]}
+  const {sites,level}=gradePeriod(p,source)
+  assert.equal(calls,1)
+  approximate(sites[0].y,7,.01)
+  approximate(level(0,0),7,.01)
+  approximate(level(0,155),-8.5,.01)
+  assert.equal(level(52,45),3.5)
+  assert.equal(level(200,100),source())
+  assert.equal(source(),17)
+})

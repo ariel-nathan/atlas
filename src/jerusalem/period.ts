@@ -1,4 +1,4 @@
-import type {Point,Landmark} from './types.ts'
+import type {Point,Landmark,Ground} from './types.ts'
 
 /** Survey tangent metres. x is east, z is south from lon 35.231, lat 31.777.
  * Useful over the central city. For survey material use the measured transform.
@@ -51,6 +51,10 @@ export interface Period {
   routes:Trace[]
   /** Additional individually surveyed or explicit footprint masses. */
   buildings?:{points:Point[];height:number;kind?:string}[]
+  /** Reconstruct a local sloping surface from street or hillside surveys.
+   * Both functions return metres relative to ORIGIN.height. The callback
+   * runs once before anchoring buildings and applying the flat pads. */
+  grade?:(base:Ground)=>Ground
   /** Flat area under a large podium, in metres above sea level. */
   pads?:{outline:Point[];altitude:number}[]
 }
