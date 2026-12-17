@@ -505,16 +505,21 @@ test('the recessed façade and both turns at Bab al-Amud match the historical st
   assert.deepEqual(outer.points.at(-1),passage.points[0])
   assert.deepEqual(city.points[0],passage.points.at(-1))
   for(const name of ['Valley street','Damascus Gate to the bazaars'])assert.deepEqual(city.points.at(-1),route(name).points[0])
-  for(const [i,[u,w]] of [[0,0],[0,3.33],[2.8,3.31],[2.95,11.2]].entries()){
+  for(const [i,[u,w]] of [[0,0],[0,5.98],[8.5,5.98],[8.5,17],[8.5,20]].entries()){
     const [a,b]=local(passage.points[i+1])
-    assert.ok(Math.hypot(a-u,b-w)<.09)
+    assert.ok(Math.hypot(a-u,b-w)<.01)
   }
-  // Test the full width, including the caps, at both portal levels and
-  // throughout the stepped drop. A line straight ahead hits the far wall.
-  for(const [t,lo,hi] of [[outer,.08,2.6],[passage,-2.56,3.45],[city,-8.74,2.37]]){
-    for(let y=lo;y<=hi;y+=.33)assert.ok(clearance('damascus',[t],y)>Math.hypot(t.width/2,.4),t.name+' at '+y)
+  // The two turns are at different levels. Cut each occupied part at
+  // heights extending below the surface and over the heads of walkers.
+  const inside=(a,b)=>({name:'passage',points:[at(...a),at(...b)],width:passage.width})
+  for(const [t,lo,hi] of [
+    [outer,.08,2.6],[{...passage,points:passage.points.slice(0,3)},-.67,3.25],
+    [inside([0,5.98],[8.5,5.98]),-1.46,3.25],[inside([8.5,5.98],[8.5,10]),-2.22,2.46],
+    [inside([8.5,10],[8.5,13.4]),-3.15,1.49],[inside([8.5,13.4],[8.5,20]),-4.18,.49],
+    [city,-9.55,-.12]
+  ]){
+    for(let y=lo;y<=hi;y+=.29)assert.ok(clearance('damascus',[t],y)>Math.hypot(t.width/2,.4),t.name+' at '+y)
   }
-  assert.equal(clearance('damascus',[{points:[at(0,-1),at(0,8)]}],1.6),0)
   const corners=new Set()
   let limestone=0,crest=-Infinity
   for(let i=0;i<v.length;i+=stride){
@@ -530,10 +535,82 @@ test('the recessed façade and both turns at Bab al-Amud match the historical st
   assert.equal(corners.size,4)
   assert.ok(crest>18.65&&crest<19.2&&limestone>150)
   const pad=scene.pads.find(q=>q.altitude===754.02)
-  for(const p of [[x,z],...passage.points.slice(0,4)])assert.ok(contains(p,pad.outline))
+  for(const p of [[x,z],...passage.points.slice(0,2)])assert.ok(contains(p,pad.outline))
+  const levels=passage.points.slice(1,5).map(p=>scene.pads.find(q=>contains(p,q.outline))?.altitude)
+  assert.deepEqual(levels,[754.02,753.96,753.2,750.42])
   assert.ok(Math.abs(pad.altitude-2473.3*.3048)<.18)
   const cornersOfRoad=['The street of hospitals','Nablus Road','From the hotels along the northern wall']
   for(const name of cornersOfRoad)assert.ok(route(name).points.some(p=>p.every((a,i)=>a===outer.points[0][i])))
+})
+
+// Work in the facade frame. A vertical ray through a ceiling need not
+// encounter any edges of a horizontal slice, so measure both explicitly.
+function crossSection(vertices,indices,a=0,b=1){
+  const k=3-a-b,planes=[]
+  for(let j=0;j<indices.length;j+=3){
+    const p=vertices[indices[j]],q=vertices[indices[j+1]],r=vertices[indices[j+2]]
+    const x=q[a]-p[a],y=q[b]-p[b],u=r[a]-p[a],v=r[b]-p[b]
+    const det=x*v-y*u
+    if(Math.abs(det)>1e-7)planes.push({p,x,y,u,v,det,d:q[k]-p[k],e:r[k]-p[k]})
+  }
+  return (s,t)=>{
+    const hits=[]
+    for(const {p,x,y,u,v,det,d,e} of planes){
+      const A=s-p[a],B=t-p[b],w=(A*v-B*u)/det,h=(x*B-y*A)/det
+      if(w>=-1e-5&&h>=-1e-5&&w+h<=1.00001)hits.push(p[k]+d*w+e*h)
+    }
+    return hits
+  }
+}
+
+test('the vaulted cross hall blocks direct views and leads down to the inner shopfronts',()=>{
+  const gate=site('damascus'),[x,z]=anchor(gate),{vertices:v,indices:f}=mesh(gate)
+  const c=Math.cos(.73),s=Math.sin(.73),pts=[]
+  for(let i=0;i<v.length;i+=stride){
+    const dx=v[i]+x+61.6,dz=v[i+2]+z+517
+    pts.push([c*dx-s*dz,s*dx+c*dz,v[i+1]])
+  }
+  const across=crossSection(pts,f,1,2),along=crossSection(pts,f,0,2),over=crossSection(pts,f)
+  const pair=(hits,middle)=>[Math.max(...hits.filter(a=>a<middle)),Math.min(...hits.filter(a=>a>middle))]
+  const jambs=(hits,a,b)=>{
+    const [l,r]=pair(hits,(a+b)/2)
+    assert.ok(Math.abs(l-a)<.02&&Math.abs(r-b)<.02,[l,r].join())
+  }
+  jambs(across(.23,1.61),-2.078,2.078)
+  jambs(across(5.93,1.52),-3.8,10.15)
+  jambs(along(3.2,1.52),3.86,8.1)
+  jambs(across(16.15,-1.95),6.85,10.15)
+  // Even the ray joining the two eastern jambs reaches the rear of
+  // the recess before it reaches the next opening. Test the actual
+  // obstruction across this entire band at several elevations.
+  const bound=2.078+(10.15-2.078)*(9.58-.23)/(16.15-.23)
+  assert.ok(bound<6.85)
+  for(const y of [-3.58,-2.11,-.173,1.61,3.18,5.32]){
+    for(let k=0;k<=48;k++){
+      const u=-2.078+(2.078+bound)*k/48
+      assert.ok(along(u,y).some(d=>d>8.09&&d<9.59),'open at '+[u,y])
+    }
+  }
+  // Follow the full paving width under the entrance, cross hall and
+  // last sloping vault. Require overhead stone as well as headroom.
+  for(const [x,z,a,b,h0,h1] of [[0,.18,0,5.98,0,-.16],[0,5.98,8.5,5.98,-.16,-.81],
+    [8.5,5.98,8.5,17,-.81,-3.6]]){
+    const dx=a-x,dz=b-z,len=Math.hypot(dx,dz)
+    for(let k=0;k<=24;k++)for(const d of [-1.41,-.7,0,.7,1.41]){
+      const t=k/24,u=x+t*dx+d*dz/len,w=z+t*dz-d*dx/len
+      const room=Math.min(...over(u,w))-h0-t*(h1-h0)-.065
+      assert.ok(room>4&&room<7.7,'ceiling '+[u,w,room])
+    }
+  }
+  for(const [u,w,y] of [[0,5.98,5.49],[4.46,5.98,5.49],[8.5,5.98,5.49],[8.5,14.81,2.61]]){
+    assert.ok(Math.abs(Math.min(...over(u,w))-y)<.02)
+  }
+  assert.ok(Math.min(...over(2.46,4.2))<4.96)
+  // Each side has a built edge, with a wider space immediately inside.
+  for(const [w,y,u,min,max] of [[23,-2.6,9,12,15],[34,-3.9,8.6,7.4,9.5],[48,-5.2,4,7.4,9.5]]){
+    const [l,r]=pair(across(w,y),u)
+    assert.ok(l<u-3.2&&r>u+3.2&&r-l>min&&r-l<max,[w,l,r].join())
+  }
 })
 
 test('the surveyed depression descends along al-Wad to the Cotton Market',()=>{
