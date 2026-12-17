@@ -392,3 +392,39 @@ test('Hotel Citadel sits above the shop passage between the two survey lanes',()
     assert.ok(tri.every(([x])=>x>1.1)||tri.every(([x])=>x< -1.1),'keep the central passage clear')
   }
 })
+
+test('the gate and the hotel share the measured court, with the two lanes rising behind it',()=>{
+  const surface=(x,z)=>period.pads.find(p=>contains(p.outline,[x,z]))?.altitude
+  for(const [i,a] of period.pads.entries())for(const b of period.pads.slice(i+1)){
+    assert.ok(!overlaps(a.outline,b.outline),a.altitude+' and '+b.altitude)
+  }
+  for(const slug of ['jaffa','imperial']) assert.equal(surface(...loc(landmark(slug))),770.75)
+  assert.ok(Math.abs(surface(-259,28)-2528*.3048)<.25)
+  assert.ok(Math.abs(surface(-266,-11)-2537*.3048)<.02)
+  assert.ok(Math.abs(surface(-287,-42)-2540*.3048)<.02)
+  assert.ok(Math.abs(surface(-315,-11)-2544*.3048)<.02)
+})
+
+test('freight and passenger ranges share grade, and rail tops meet the outgoing tracks',()=>{
+  const level=(x,z)=>period.pads.find(p=>contains(p.outline,[x,z]))?.altitude
+  for(const slug of ['station','customs'])assert.equal(level(...loc(landmark(slug))),753.814)
+  assert.equal(level(-669,1030),752.35)
+  const west=[-11.6,-5.49,0,6.3,12.51,16.9]
+  const turntable=mesh(landmark('yard')).vertices
+  for(const dx of west){
+    const rails=new Set()
+    for(let i=0;i<turntable.length;i+=VERTEX_STRIDE){
+      if(Math.abs(turntable[i+1]-.215)>.001||Math.abs(turntable[i+2]-63)>.001) continue
+      const offset=turntable[i]-dx
+      if(Math.abs(offset)<.9)rails.add(Math.round(offset*10000)/10000)
+    }
+    assert.deepEqual([...rails].sort((a,b)=>a-b),[-.7835,-.7175,.7175,.7835])
+    for(const offset of rails)assert.equal(level(-659+dx+offset,1067),752.35)
+  }
+  const samples=[[-659,1067],[-655,1090],[-655,1120],[-651,1150],[-649,1176],[-645,1200]]
+  const heights=samples.map(([x,z])=>level(x,z))
+  for(let i=1;i<samples.length;i++){
+    const rise=heights[i]-heights[i-1]
+    assert.ok(rise>0&&rise/distance(samples[i],samples[i-1])<.01)
+  }
+})

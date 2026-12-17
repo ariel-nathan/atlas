@@ -1,7 +1,8 @@
 import type { Period, Trace, Zone } from '../period.ts'
 import type { Landmark, Point } from '../types.ts'
-import { fixed, fourteenA, fourteenC, metres, nineB, nineD, read, tenC, town } from './thirties/survey.ts'
+import { fixed, fourteenA, fourteenC, metres, nineB, nineD, tenC, town } from './thirties/survey.ts'
 import { oldCity, pads } from './thirties/oldCity.ts'
+import { grades } from './thirties/levels.ts'
 import { outer } from './thirties/outer.ts'
 import { aqsa, hall, rock, sanctuary } from './thirties/east.ts'
 import { hurva, mughrabi, tiferet } from './thirties/quarters.ts'
@@ -113,8 +114,6 @@ const period:Period={
     'The university library stands on Mount Scopus. The new archaeological museum is still closed.'
   ],
   zones,routes,landmarks,buildings:institutions(),
-  pads:[...pads,
-    {outline:read(metres,[-674,964,-639,964,-639,1069,-674,1069]),altitude:752.35}
-  ]
+  pads:[...pads,...grades]
 }
 export default period
