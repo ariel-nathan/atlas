@@ -3,7 +3,7 @@ import type {Layer} from './layer'
 import type {Renderer,Objects,Plane} from './renderer'
 import type {Ground,Plan} from './types'
 import type {Frame,Reading,Entry} from './story'
-import {match,primary} from './story'
+import {match,primary} from './story.ts'
 import type {Navigator} from './navigator'
 
 export type Scene={
@@ -13,7 +13,8 @@ export type Scene={
 export type LoadScene=(entry:Entry)=>Promise<Scene>
 export type Reader=ReturnType<typeof createReader>
 
-export function createReader(renderer:Renderer,camera:Navigator,list:Entry[],modern:Scene,load:LoadScene){
+export function createReader(renderer:Renderer,camera:Navigator,list:Entry[],modern:Scene,load:LoadScene,
+  budget=544*1024*1024){
   const pages=new Map<number,Promise<Scene>>([[modern.layer.year,Promise.resolve(modern)]])
   const scans=new Map<number,Promise<Layer>>()
   const live=new Map<number,Scene>([[modern.layer.year,modern]])
@@ -23,6 +24,55 @@ export function createReader(renderer:Renderer,camera:Navigator,list:Entry[],mod
     shown:[] as Plane[],scenes:[] as Scene[]
   }
   let serial=0
+  const recent=new Map<number,number>()
+  let stamp=0
+  function trim(){
+    const keep=new Set([modern.layer.year,state.pending?.left.year,state.pending?.right?.year,
+      ...state.scenes.map(s=>s.layer.year)])
+    let used=0
+    for(const scene of live.values())used+=scene.stats?.bytes??0
+    if(used<=budget)return
+    const ages=[...live.keys()].filter(y=>!keep.has(y)).sort((a,b)=>(recent.get(a)??0)-(recent.get(b)??0))
+    for(const year of ages){
+      if(used<=budget)break
+      const scene=live.get(year)!
+      used-=scene.stats?.bytes??0
+      pages.delete(year);live.delete(year);recent.delete(year)
+      scene.dispose?.()
+    }
+  }
+  // Only one speculative reconstruction at a time. Foreground requests
+  // may join the same promise or take priority on the next worker turn.
+  let loading=false
+  const missed=new Set<number>()
+  async function warm(entry:Entry){
+    if(loading||state.pending||pages.has(entry.year)||missed.has(entry.year))return
+    loading=true
+    try{await page({year:entry.year,map:false})}
+    catch{missed.add(entry.year)} // A direct request remains free to retry.
+    finally{loading=false;trim()}
+  }
+  const seen=new Set<number>()
+  let idleAfter=0
+  function idle(now:number){
+    if(loading||state.pending||idleAfter>now)return
+    idleAfter=now+.4
+    if(document.hidden||camera.flight||!state.scenes.length)return
+    const i=list.indexOf(active())
+    const flip=i===list.length-1?list.findIndex(q=>q.year===1912):-1
+    const neighbors=[i+1,flip,i-1,i===list.length-1?0:-1]
+    const next=neighbors.find(k=>list[k]&&!pages.has(list[k].year)&&!missed.has(list[k].year))
+    if(next!==undefined&&!seen.has(list[next].year)){
+      seen.add(list[next].year)
+      void warm(list[next])
+      return
+    }
+    // Large adapters can retain every current year. Don't churn through
+    // other dates on a small GPU or re-create something already evicted.
+    if(budget<480*1024*1024)return
+    const entry=list.find(q=>!seen.has(q.year)&&!pages.has(q.year)&&!missed.has(q.year))
+    if(entry){seen.add(entry.year);void warm(entry)}
+  }
   function page(frame:Frame){
     const {year}=frame
     const entry=match(list,frame)
@@ -31,6 +81,8 @@ export function createReader(renderer:Renderer,camera:Navigator,list:Entry[],mod
         layer:renderer.layer(year,[]),draw:()=>{},update:()=>{},ground:modern.ground
       } as Scene):load(entry)).then(scene=>{
         live.set(year,scene)
+        recent.set(year,++stamp);seen.add(year)
+        trim()
         return scene
       },err=>{pages.delete(year);throw err})
       pages.set(year,task)
@@ -58,6 +110,7 @@ export function createReader(renderer:Renderer,camera:Navigator,list:Entry[],mod
   async function open(next:Reading){
     const revision=++serial
     state.pending=next;state.error=''
+    idleAfter=performance.now()*.001+1.1
     const frames=next.right?[next.left,next.right]:[next.left]
     try{
       const results=await Promise.all(frames.map(prepare))
@@ -67,6 +120,8 @@ export function createReader(renderer:Renderer,camera:Navigator,list:Entry[],mod
       state.selected=next
       state.pending=undefined
       state.revision++
+      for(const s of state.scenes)recent.set(s.layer.year,++stamp)
+      trim()
       const [a,b]=state.scenes
       camera.flat=b?(x,z)=>Math.max(a.ground(x,z),b.ground(x,z)):a.ground
       return true
@@ -92,5 +147,5 @@ export function createReader(renderer:Renderer,camera:Navigator,list:Entry[],mod
     renderer.render(v,t,state.seconds,a.draw,state.shown)
   }
   function active(){return match(list,primary(state.selected))}
-  return {list,state,open,render,active,page,scan,live}
+  return {list,state,open,render,active,page,scan,live,trim,warm,idle}
 }

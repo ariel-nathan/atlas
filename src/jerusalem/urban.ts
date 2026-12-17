@@ -56,7 +56,7 @@ export function createUrban(device:GPUDevice,bytes:ArrayBuffer,rings:ReturnType<
     }
     status.queued=inbox.length
   }
-  function request(now:number,v:View){
+  function request(now:number,v:View,background=false){
     const free=80-status.outstanding-inbox.length
     if(free<12)return
     const todo:Array<Request&{rank:number}>=[]
@@ -65,7 +65,7 @@ export function createUrban(device:GPUDevice,bytes:ArrayBuffer,rings:ReturnType<
       // Keep building while the globe is visible. Only detailed cells are
       // evictable. The city silhouette always stays resident once uploaded.
       const planar=v.d>11000?Math.hypot(c.x,c.z):Math.hypot(c.x-x,c.z-z)
-      for(let j=0;j<3;j++){
+      for(let j=0;j<(background?1:3);j++){
         const level=j as Layer
         const limit=level===1?920:level===2?330:Infinity
         if(planar>limit){
@@ -85,6 +85,11 @@ export function createUrban(device:GPUDevice,bytes:ArrayBuffer,rings:ReturnType<
     worker.postMessage(list);status.outstanding+=list.length
   }
   let frame=0
+  function prime(v:View,t:number){
+    if(!blocks.length||status.ready>=Math.min(240,blocks.length))return
+    receive(t)
+    if(status.outstanding<8)request(t,v,true)
+  }
   function update(view:View,now:number){
     receive(now)
     if(blocks.length&&(frame++%5===0||status.outstanding<8&&status.ready<blocks.length))request(now,view)
@@ -146,5 +151,5 @@ export function createUrban(device:GPUDevice,bytes:ArrayBuffer,rings:ReturnType<
     p.setPipeline(pipes.solid)
     for(const {mesh,show,cast} of landmarks)if(shadow?cast:show){mesh.bind(p);p.drawIndexed(mesh.count)}
   }
-  return {update,draw,status}
+  return {update,draw,status,prime}
 }

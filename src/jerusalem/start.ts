@@ -18,6 +18,8 @@ import {catalogue} from './story'
 import {configure} from './viewlink'
 import {viewer} from './viewer'
 
+type NavigatorWithMemory=typeof navigator & {deviceMemory?:number}
+
 export async function startJerusalem(params:URLSearchParams){
   const [engine,raw,map]=await Promise.all([connect(),loadElevation(),fetch('/survey/jerusalem/map.bin').then(r=>r.arrayBuffer())])
   const sites=buildAnchors(modern,raw)
@@ -37,7 +39,10 @@ export async function startJerusalem(params:URLSearchParams){
   const clock={elapsed:0}
   const list=catalogue(points,periods)
   const builder=historyWorker(engine.device,renderer)
-  const reader=createReader(renderer,camera,list,{layer:renderer.today,ground,plan,...urban},builder.load)
+  const ram=(navigator as NavigatorWithMemory).deviceMemory
+  const limited=engine.adapter.info.isFallbackAdapter||ram!==undefined&&ram<=4
+  const budget=(limited?224:544)*1024*1024
+  const reader=createReader(renderer,camera,list,{layer:renderer.today,ground,plan,...urban},builder.load,budget)
   const {r,stop}=configure(params,camera,reader)
   if(!await reader.open(r))throw Error(reader.state.error||'Unable to open Jerusalem')
   const hud=viewer(camera,reader,stop)
@@ -56,8 +61,11 @@ export async function startJerusalem(params:URLSearchParams){
     if(reader.state.revision!==revision){
       revision=reader.state.revision
       builder.trim(reader.state.scenes)
+      reader.trim()
     }
     reader.render(v,clock.elapsed)
+    reader.idle(now*.001)
+    if(!reader.state.scenes.some(s=>s.layer===renderer.today))urban.prime(v,clock.elapsed)
     hud.update(v,dt)
     requestAnimationFrame(frame)
   }

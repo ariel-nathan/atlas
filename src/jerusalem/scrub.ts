@@ -34,6 +34,7 @@ export function bindScrubber(root:HTMLElement,reader:Reader,visit:(index:number)
   function tick(dt:number){
     if(!playing||state.pending||document.hidden)return
     elapsed+=dt
+    if(elapsed<1)void reader.warm(list[Math.min(last,active()+1)])
     if(elapsed<5)return
     elapsed=0
     if(active()>=last)play(false)
@@ -53,6 +54,13 @@ export function bindScrubber(root:HTMLElement,reader:Reader,visit:(index:number)
     action('prev').disabled=i===0
     action('next').disabled=i===last
   }
+  let queued=-1,delay=0
+  function seek(){
+    window.clearTimeout(delay)
+    const target=queued
+    queued=-1
+    if(target>=0&&active()!==target)visit(target)
+  }
   function railInput(e:PointerEvent){
     const box=rail.getBoundingClientRect()
     const t=clamp((e.clientX-box.x)/box.width)
@@ -62,9 +70,17 @@ export function bindScrubber(root:HTMLElement,reader:Reader,visit:(index:number)
     preview.hidden=false
     const half=preview.offsetWidth*.5+6
     preview.style.left=clamp(box.width*index/last,half-box.left,innerWidth-box.left-half)+'px'
-    if(track.hasPointerCapture(e.pointerId)&&active()!==index){
-      visit(index)
-      picture(now())
+    if(track.hasPointerCapture(e.pointerId)&&queued!==index){
+      window.clearTimeout(delay)
+      queued=index
+      if(reader.live.has(list[index].year)){
+        seek()
+        picture(now())
+      }else{
+        // Resolve a cold date after a short dwell while dragging. A fast
+        // sweep shouldn't queue all the scenes the pointer passes over.
+        delay=window.setTimeout(seek,90)
+      }
     }
   }
   function hidePreview(){
@@ -78,7 +94,7 @@ export function bindScrubber(root:HTMLElement,reader:Reader,visit:(index:number)
     railInput(e)
   }
   track.onpointerleave=hidePreview
-  track.onlostpointercapture=hidePreview
+  track.onlostpointercapture=()=>{seek();hidePreview()}
   track.onpointermove=railInput
   track.onkeydown=e=>{
     const dir=keyDirection(e.key)
