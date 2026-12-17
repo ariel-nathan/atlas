@@ -17,12 +17,12 @@ const arch:Point[]=[[10,162],[65,155],[76,202],[14,211]]
 const cardo:Point[]=[[-30,185],[4,184],[9,254],[-27,257]]
 export const pads:NonNullable<Period['pads']>=[
   {outline:plateau,altitude:739},
-  {outline:[p(-19.9,-49),p(21,-49),p(21,75),p(-19.9,75)],altitude:729},
+  {outline:[p(-21.6,-49),p(21,-49),p(21,75),p(-21.6,75)],altitude:729},
   {outline:[p(-77,-43),p(-23.4,-43),p(-23.4,52),p(-77,52)],altitude:731},
-  {outline:[[334,141],[433,126],[448,199],[344,216]],altitude:719},
+  {outline:[[334,141],[433,121],[448,199],[344,216]],altitude:719},
   {outline:[[216,169],[249,161],[262,222],[224,229]],altitude:741},
   {outline:[[-1027,-146],[-933,-139],[-938,-72],[-1032,-79]],altitude:771},
-  {outline:[[-3861,5171],[-3792,5204],[-3823,5269],[-3887,5239]],altitude:829},
+  {outline:[[-3869,5158],[-3774,5198],[-3815,5283],[-3903,5244]],altitude:829},
   {outline:arch,altitude:767.5},
   {outline:cardo,altitude:763.5},
   {outline:parvis,altitude:768},
@@ -31,7 +31,8 @@ export const pads:NonNullable<Period['pads']>=[
   {outline:[[-228,251],[-163,249],[-162,292],[-224,295]],altitude:779},
   {outline:[[-916,237],[-865,234],[-861,363],[-911,364]],altitude:782},
   {outline:[[-836,239],[-768,239],[-766,351],[-835,352]],altitude:781},
-  {outline:[[-626,1068],[-588,1066],[-585,1137],[-626,1138]],altitude:754}
+  {outline:[[-2686,367],[-2625,367],[-2625,422],[-2686,422]],altitude:779.3},
+  {outline:[[-650,1017],[-586,1018],[-580,1147],[-641,1150]],altitude:754}
 ]
 
 export const core:Zone[]=[
