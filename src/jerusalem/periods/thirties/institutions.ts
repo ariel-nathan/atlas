@@ -1,5 +1,5 @@
 import type { Period } from '../../period.ts'
-import { fourteenA, fourteenC, metres, nineB, nineD, read, tenA, tenC, thirteenB, thirteenD, town } from './survey.ts'
+import { fourteenA, fourteenC, metres, nineB, nineD, read, tenA, tenB, tenC, thirteenB, thirteenD, town } from './survey.ts'
 import type { Sheet } from './survey.ts'
 
 /** Smaller measured roof outlines. The arguments identify a viewport
@@ -216,5 +216,29 @@ export function institutions():NonNullable<Period['buildings']>{
   frontage(5,-317,29,-298,22,-296,27,-313,32)
   frontage(10,-256,24,-260,1,-249,0,-247,24)
   frontage(11,-243,24,-241,10,-218,7,-217,24)
+  // 10.A–B. The road junction outside Damascus Gate. The wedge
+  // facing both streets is modeled in squares.ts.
+  frontage(8,-120,-620.6,-111.3,-625.2,-103.6,-606.4,-113.4,-607.6)
+  frontage(8,-177.8,-612.6,-172.1,-629.4,-151.4,-620,-155.4,-602.1)
+  frontage(8,-200.4,-623.3,-196.2,-635.6,-175.8,-630.8,-180.6,-613)
+  frontage(8,-223,-634.6,-218.9,-649,-197.8,-644.6,-203,-624.4)
+  frontage(10,-168.2,-715.6,-156,-720.3,-137,-673,-152,-664)
+  frontage(9,-185.4,-521.1,-171.2,-539.2,-162.2,-531.4,-176.2,-514.2)
+  frontage(8,-170.2,-540.6,-157.6,-555.5,-149.4,-548.8,-161.2,-534.3)
+  frontage(5,-241,-463,-236,-535,-230,-535,-234,-463)
+  // Government offices, the narrow ranges beside the road and mill.
+  const offices=view(tenB,0,0,1)
+  offices(11,118,916,216,878,231,916,139,966)
+  offices(6,183,949,215,929,218,934,187,956)
+  offices(5,253,914,286,897,289,904,255,919)
+  offices(10,235,808,266,794,280,825,249,838)
+  offices(7,221,817,234,811,242,827,228,831)
+  offices(8,109,698,121,693,130,721,119,724)
+  offices(8,110,745,122,741,128,760,114,763)
+
+  // 10.C. Wall-side frontage outside Jaffa Gate. The last short row
+  // and the paved crossing are drawn at street scale in squares.ts.
+  frontage(8,-430,-46,-424,-51,-398,-28,-396,-18)
+  frontage(6,-395,-17,-393,-23,-357,10,-359,12.2)
   return masses
 }

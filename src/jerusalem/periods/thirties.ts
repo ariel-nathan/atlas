@@ -1,5 +1,6 @@
 import type { Period, Trace, Zone } from '../period.ts'
-import type { Landmark, Point } from '../types.ts'
+import type { Ground, Landmark, Point } from '../types.ts'
+import { grade } from './thirties/valley.ts'
 import { fixed, fourteenA, fourteenC, metres, nineB, nineD, tenC, town } from './thirties/survey.ts'
 import { oldCity, pads } from './thirties/oldCity.ts'
 import { grades } from './thirties/levels.ts'
@@ -7,6 +8,7 @@ import { outer } from './thirties/outer.ts'
 import { aqsa, hall, rock, sanctuary } from './thirties/east.ts'
 import { hurva, mughrabi, tiferet } from './thirties/quarters.ts'
 import { dormition, omar, redeemer, sanSalvador, sepulchre } from './thirties/churches.ts'
+import { fork } from './thirties/squares.ts'
 import { citadel, citadelCentre, damascus, jaffa } from './thirties/gates.ts'
 import { hotel, stadium, ymca } from './thirties/julian.ts'
 import { augusta, gethsemane, imperial, museum, notreDame, trinity } from './thirties/public.ts'
@@ -33,14 +35,16 @@ const landmarks:Landmark[]=[
     'A photograph from March 1935 shows the new corner building, with a winged crest and square windows above arched shops. A small court opens inside the triangular block.'),
   site('town-hall','Municipal offices and bank',tenC(363,453),9,91,.43,municipality,
     'The bank occupies the rounded end of the new municipal building. The 1935 survey marks the offices farther up Jaffa Road.'),
-  site('jaffa','Jaffa Gate · Bab al-Khalil',fixed(285,921),10,48,-1.96,jaffa,
+  site('jaffa','Jaffa Gate · Bab al-Khalil',fixed(285,921),10,89,-1.91,jaffa,
     'Since 1922 the old clock tower has been absent from this skyline. The Ottoman gate still stands beside the broad road cut into the wall in 1898.'),
   site('imperial','Hotel Citadel · later the New Imperial',metres(-278,20),12,61,-.33,imperial,
     'Five balcony bays face the square inside Jaffa Gate. The hotel above the shops is labelled Citadel on the survey. Its owners later used the name Imperial.'),
   site('citadel','Citadel and Tower of David',fixed(...citadelCentre),39,213,-.97,citadel,
     'The large rectangular tower stands nearest Jaffa Gate. Follow the citadel walls south to the slender Ottoman minaret above the moat.'),
-  site('damascus','Damascus Gate · Bab al-Amud',fixed(562,336),19,93,-2.6,damascus,
-    'A passage between two massive stone projections leads to the fork between the bazaar and the Valley. The facing battlements are restored here in outline.'),
+  site('junction','Nablus Road junction',metres(-112,-592),8,91,.29,fork,
+    'A wedge of buildings separates the roads to Nablus and the new western districts. The survey fixes their shape. Doorways, shutters and upper windows are estimates.'),
+  site('damascus','Damascus Gate · Bab al-Amud',fixed(562,336),19,127,-2.68,damascus,
+    'Two rows of vaulted shops frame the curved steps to the gate. The western range is deeper. A photograph from September 1937 records their demolition.'),
   site('rock','Dome of the Rock',fixed(...rock),32,131,.61,sanctuary,
     'Stair arcades frame the raised court. Blue tilework encircles the octagon below a lead dome. The later golden roof is still decades away.'),
   site('aqsa','Al-Aqsa prayer hall',fixed(...hall),34,151,-2.59,aqsa,
@@ -103,7 +107,7 @@ const landmarks:Landmark[]=[
     'The church of 1924 has twelve shallow domes. A coloured triangular panel represents the mosaic installed on the front in 1930.')
 ]
 
-const period:Period={
+const period:Period & {grade:(base:Ground)=>Ground}={
   id:'thirties',issue:'ATLAS-0032',year:1935,style:'mandate',
   name:'Jerusalem in spring 1935',
   summary:'A clock still overlooks the shops in Allenby Square. Beyond Mamilla, the new YMCA and King David Hotel face each other on the way to the railway station.',
@@ -113,7 +117,7 @@ const period:Period={
     'The Franciscan bell tower has a new upper storey. A broad track curves behind the YMCA.',
     'The university library stands on Mount Scopus. The new archaeological museum is still closed.'
   ],
-  zones,routes,landmarks,buildings:institutions(),
+  zones,routes,landmarks,grade,buildings:institutions(),
   pads:[...pads,...grades]
 }
 export default period
