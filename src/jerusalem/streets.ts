@@ -81,8 +81,12 @@ function way(m:MeshBuilder,g:Ground,s:Point,t:Point,q:Trace,year:number){
     if(rail){
       m.material=0
       for(const side of [-1,1]){
-        const offset=side*Math.min(r*.71,year>=1945?.7175:.525)
-        top(m,a,b,offset-.07,offset+.07,.15,0x554e42)
+        // Gauge is measured between the inside faces. At the Jerusalem
+        // end the widened wartime track changed again in June 1918.
+        const inner=year<1915?.5:year<1918?.525:.7175
+        const halfHead=.033
+        const offset=side*Math.min(r-halfHead,inner+halfHead)
+        top(m,a,b,offset-halfHead,offset+halfHead,.15,0x554e42)
       }
       for(let k=0;k<3;k++){
         const f=(i+(k+.5)/3)/runs,l=Math.min(1.2,r)
