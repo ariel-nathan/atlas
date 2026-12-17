@@ -262,3 +262,31 @@ export const mamilla=masonry(m=>{
   }
   m.material=prev
 },-.079)
+
+/** Separate freight range beyond the passenger pavilion. The 1945–46 map
+ * and the conservation section put a pitched roof parallel to the rails. */
+export const freight=masonry(m=>{
+  block(m,0,-1,0,27.48,1.77,54.12,honey)
+  block(m,0,.73,0,22.32,5.57,53.78,stone)
+  const old=m.material
+  m.material=0
+  for(const s of [-1,1]){
+    m.push(0,0,0,s>0?0:pi)
+    m.quad([0,9.91,27.54],[12.81,6.09,27.54],[12.81,6.09,-27.54],[0,9.91,-27.54],0x8b8b82)
+    m.tri([-11.18,6.28,26.96],[11.18,6.28,26.96],[0,9.89,26.96],flags)
+    windows(m,0,2.54,26.94,5,4.06,1.95,1.72,glass)
+    panel(m,0,6.79,26.98,2.12,1.26,shadow)
+    m.pop()
+    m.push(11.2*s,0,0,s*pi/2)
+    for(let j=-3;j<=3;j++){
+      const x=j*7.42
+      panel(m,x,.79,.05,4.48,3.81,green)
+      panel(m,x,.81,.072,.1,3.75,iron)
+      block(m,x,4.64,.17,4.96,.26,.61,light)
+      block(m,x+2.71,.67,.14,.47,5.57,.58,honey)
+    }
+    block(m,0,5.04,1.24,53.77,.24,2.58,0xa19f91)
+    m.pop()
+  }
+  m.material=old
+},.045)

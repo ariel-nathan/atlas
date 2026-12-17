@@ -5,7 +5,7 @@ import {western,porat,excavations,robinson} from './nineties/plaza.ts'
 import {dome,scales,aqsa,westWalk,qaytbay,fakhriyya,terrace,central} from './nineties/sanctuary.ts'
 import {sepulchre,omar,redeemer,dormition,magdalene,nations,ascension} from './nineties/churches.ts'
 import {jaffa,citadel,damascus,james} from './nineties/gates.ts'
-import {railway,bus,ymca,kingDavid,notreDame,rockefeller,mill,mamilla} from './nineties/civic.ts'
+import {railway,freight,bus,ymca,kingDavid,notreDame,rockefeller,mill,mamilla} from './nineties/civic.ts'
 import {clal,plazaHotel,theatre,gilo,shrine,museum} from './nineties/modern.ts'
 import {cityHall,bridge,village,justice} from './nineties/courts.ts'
 import {hakawati,orient,cinema,khan,amphitheatre,scopus} from './nineties/culture.ts'
@@ -82,6 +82,8 @@ const landmarks:Landmark[]=[
     'Repeated arches descend in terraces from the large glazed hall. This eight-level university center opened in stages during the 1980s and was dedicated in 1989.'),
   site('station','Jerusalem railway terminus',[-618,1057.2],18,85,-1.02,railway,
     'A high central pavilion and two low wings face the tracks. Trains still called here in 1995. The line passes the separate warehouses to the south.'),
+  site('rail-shed','Railway freight shed',[-610,1116],16,83,-.94,freight,
+    'South of the passenger station, a long warehouse stands beside the tracks. Its pitched roof follows the type recorded in the conservation survey. The loading bays are approximate.'),
   site('bus','Old central bus terminal',ll(35.20322,31.78913),32,131,.95,bus,
     'The old platforms remain open to the sky. A decision to replace the station came in 1995. Construction of the tall enclosed terminal began in 1998.'),
   site('khan','Khan Theatre',[-590,953],23,88,.44,khan,
@@ -112,7 +114,7 @@ const landmarks:Landmark[]=[
     'The original Sherover auditorium is now part of a larger complex. A second wing, completed in 1986, brought a symphony hall and two smaller stages.'),
   site('court','Supreme Court building',[-2597,-428],42,169,.68,justice,
     'A copper pyramid rises from a circular court within a square wing. The 1992 building juxtaposes this geometry with a long, low cloister.'),
-  site('shrine','Shrine of the Book',[-2661,394],25,92,-.49,shrine,
+  site('shrine','Shrine of the Book',[-2661,394],21,73,-.52,shrine,
     'A white tiled dome rises from a square pool. Stone rails descend between the fountain and the black basalt wall to the east. The proportions of a jar lid inspired the curved roof.'),
   site('museum','Israel Museum galleries',[-2542,526],45,147,1.1,museum,
     'A changing cluster of galleries grows around a grid of twelve-metre squares. The arrangement illustrates the modular design before the major renovation.'),

@@ -275,7 +275,6 @@ test('paired cultural venues, enlarged theatre and separate freight yard',()=>{
   assert.ok(local('scopus',-.6).some(p=>p.y>30))
   const [x,z]=point(find('station'))
   assert.ok(Math.hypot(x+618,z-1057.2)<.02)
-  assert.ok(period.buildings.some(b=>inside([-610,1116],b.points)))
   assert.ok(period.routes.filter(r=>r.kind==='rail').every(r=>r.points[0][0]<x-11))
 })
 
@@ -294,14 +293,18 @@ test('approach roads leave room for the principal new landmarks',()=>{
 })
 
 test('the Shrine of the Book has a square fountain with its basalt plane to the east',()=>{
-  const fountain=local('shrine',.225)
+  const fountain=local('shrine',0)
   const surface=fountain.filter(p=>p.rgb===0x609497)
   assert.equal(groups(surface,'x'),2)
   assert.equal(groups(surface,'z'),2)
-  assert.ok(surface.every(p=>Math.abs(Math.abs(p.x)-18.22)<.01&&Math.abs(Math.abs(p.z)-18.22)<.01))
+  assert.ok(surface.every(p=>Math.abs(Math.abs(p.x)-14.36)<.01&&Math.abs(Math.abs(p.z)-14.36)<.01))
   const wall=fountain.filter(p=>p.rgb===0x31302e)
-  assert.ok(wall.length>=24&&wall.every(p=>p.x>34&&p.x<37&&Math.abs(p.z)<11))
-  assert.ok(Math.abs(extent('shrine').high[1]-11.52)<.05)
+  assert.ok(wall.length>=24&&wall.every(p=>p.x>21.9&&p.x<23.8&&Math.abs(p.z)<9.11))
+  const xs=wall.map(p=>p.x)
+  assert.ok(Math.abs((Math.min(...xs)+Math.max(...xs))*.5-22.86)<.01)
+  assert.ok(Math.abs(extent('shrine').high[1]-9.42)<.05)
+  const mouth=fountain.filter(p=>p.y>9.41)
+  assert.ok(mouth.length>40&&mouth.every(p=>Math.abs(Math.hypot(p.x,p.z)-.9525)<.06))
 })
 test('the Khan and St Andrew’s are distinct buildings across the railway approach',()=>{
   const [x,z]=point(find('andrew'))
@@ -310,4 +313,30 @@ test('the Khan and St Andrew’s are distinct buildings across the railway appro
   const bell=extent('andrew')
   assert.ok(bell.high[1]>20&&bell.high[1]<26)
   assert.ok(bell.high[0]-bell.low[0]>58&&bell.high[0]-bell.low[0]<65)
+})
+
+test('the northern station pavilion stands up the line from a separate freight building',()=>{
+  const [x,z]=point(find('station'))
+  assert.ok(Math.hypot(x+618,z-1057.2)<.02)
+  const [a,b]=point(find('rail-shed'))
+  assert.ok(Math.hypot(a+610,b-1116)<.02)
+  const shed=extent('rail-shed')
+  assert.ok(z+extent('station').high[2]<b+shed.low[2])
+  assert.ok(shed.high[1]>9&&shed.high[1]<11)
+  const track=period.routes.find(r=>r.kind==='rail')
+  const side=period.routes.find(r=>r.name==='Terminus siding')
+  assert.ok(track.points[0][0]<x-11&&side.points[0][0]<track.points[0][0]-5)
+  assert.ok(track.points.some(([a,b])=>a===side.points.at(-1)[0]&&b===side.points.at(-1)[1]))
+  const west=period.routes.find(r=>r.name==='West side of the station yard')
+  assert.ok(west.points.some(([x,z])=>x===-691&&z===1059))
+  assert.ok(west.points.some(([x,z])=>x===-674&&z===1178))
+  for(const [id,radius] of [['station',10],['khan',21],['andrew',13]]){
+    const site=point(find(id))
+    for(const road of period.routes){
+      if(!['street','rail'].includes(road.kind))continue
+      for(let i=1;i<road.points.length;i++){
+        assert.ok(distance(site,road.points[i-1],road.points[i])>radius+road.width*.5,id+' / '+road.name)
+      }
+    }
+  }
 })
