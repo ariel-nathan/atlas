@@ -235,6 +235,7 @@ export function viewer(camera:Navigator,reader:Reader,initial?:Destination,guide
     if(next){
       const same=guide?.journey===next.journey
       guide=next;lastView=undefined;mark=undefined
+      if(!same)state.sheet=next.journey.sheet??'auto'
       state.split=next.chapter.split
       if(!same)fly(fit(next.journey.anchor))
       if(innerWidth>960&&innerHeight>630||open==='chapter')display('chapter')

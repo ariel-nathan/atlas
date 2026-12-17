@@ -7,7 +7,7 @@ type Chapter={
   title:string,text:string,reading:Reading,split:number
   sources:[string,string][]
 }
-export type Journey={id:string,place:string,anchor:Stop,chapters:Chapter[]}
+export type Journey={id:string,place:string,anchor:Stop,chapters:Chapter[],sheet?:'wide'|'city'}
 export type Guide={journey:Journey,index:number,chapter:Chapter}
 
 const model=(year:number):Frame=>({year,map:false})
@@ -114,6 +114,18 @@ export const journeys:Journey[]=[
     pair(1541,2026,.48,'The northern entrance today',
       'The modern approach descends toward the gate. The two towers still frame an entry that turns before reaching the streets inside. Look at the changing ground level outside the wall.',
       ['ottoman','The Ottoman gate'],['damascus','The northern walls today'])
+  ]},
+  {id:'mamilla',place:'Mamilla Pool',sheet:'wide',anchor:{x:-983.5,z:-108,range:320,yaw:0,pitch:1.52,lift:0},chapters:[
+    {...pair(1865,1945,.47,'One pool, two names',
+      'Slide the divider across the pool. Wilson’s survey calls it the Upper Pool of Gihon. The 1945 survey layer uses a 1946 sheet here. It reads Mamillah Pool. Both mark this basin inside the cemetery west of the city walls. Gihon Spring lies across town, on the eastern slope.',
+      ['atlas1865','The name on Wilson’s map'],['atlas1945','The later sheets']),
+      reading:{left:{year:1865,map:true},right:{year:1945,map:true},active:0}},
+    pair(1865,1865,.52,'Reading the outline',
+      'Look at the long sides of the pool. In both views the eastern end sits a little farther south. The printed outline gives a position and shape. It cannot tell us exactly where the water reached on a particular day.',
+      ['atlas1865','The wider plan'],['wilson','Measurements and repairs']),
+    pair(1865,1912,.43,'A seasonal basin',
+      'One view shows standing water. In the other the bed is dry. These are two possible seasonal appearances of a rain-fed reservoir. The contrast does not establish that the pool dried up between the two dates.',
+      ['wilson','Rain and repairs'],['clocktower','The winter pool'])
   ]},
   {id:'maps',place:'Old City surveys',anchor:{x:48,z:-18,range:1520,yaw:0,pitch:1.565,lift:0},chapters:[
     pair(1865,1865,.50,'Wilson’s Jerusalem',
