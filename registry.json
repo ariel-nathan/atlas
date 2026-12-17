@@ -61,5 +61,34 @@
     },
     "status": "claimed",
     "claimedAt": "2026-12-17T00:52:28.445Z"
+  },
+  {
+    "issue": {
+      "id": "ATLAS-0003",
+      "owner": "souk",
+      "branch": "history/jerusalem-souk",
+      "brief": "docs/research/jerusalem-souk.md",
+      "place": "Jerusalem · Muslim Quarter · Old City markets",
+      "period": "Present-day reconstruction, December 2026",
+      "from": "2026-12-01",
+      "until": "2027-01-01",
+      "bounds": [
+        [
+          35.23065,
+          31.77705,
+          35.2348,
+          31.78085
+        ]
+      ],
+      "focus": "A distinctive mapped public example of Mamluk market architecture, domes or arcades and the trade in nearby lanes. Check the site lies inside the bounds.",
+      "criteria": [
+        "Use an exclusive WGS 84 anchor inside the assigned box. This is an editing boundary, not a political or neighborhood boundary.",
+        "Research published civilian sources before implementation. Distinguish contemporary evidence, historical context, inferences and illustrative simulation. Date every underlying dataset.",
+        "Deliver the detailed stylized landmark, test, complete brief with source locators and attribution, issue JSON, and proposed PR body on the designated branch.",
+        "Verify dimensions, orientation, material choices, pedestrian scale, surrounding culture and plausible civilian routines. No real personal information or security infrastructure."
+      ]
+    },
+    "status": "claimed",
+    "claimedAt": "2026-12-17T00:52:29.006Z"
   }
 ]
