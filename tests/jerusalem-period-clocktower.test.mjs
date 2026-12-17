@@ -41,6 +41,10 @@ function distance([x,y],[a,b],[c,d]){
   const t=Math.max(0,Math.min(1,((x-a)*u+(y-b)*v)/(u*u+v*v)))
   return Math.hypot(x-a-u*t,y-b-v*t)
 }
+function separation(a,b,c,d){
+  if(crosses(a,b,c,d))return 0
+  return Math.min(distance(a,c,d),distance(b,c,d),distance(c,a,b),distance(d,a,b))
+}
 
 test('1912 is an independent Jerusalem record within its registered bounds',()=>{
   assert.equal(scene.id,issue.owner)
@@ -87,12 +91,70 @@ test('street widths, tracks and wall traces clear all individually planned build
       const a=t.points[i-1],b=t.points[i]
       assert.ok(!contains(a,points)&&!contains(b,points),t.name)
       for(const [c,d] of edges(points)){
-        assert.ok(!crosses(a,b,c,d),t.name)
-        const separation=Math.min(distance(a,c,d),distance(b,c,d),distance(c,a,b),distance(d,a,b))
-        assert.ok(separation>=t.width/2,t.name)
+        assert.ok(separation(a,b,c,d)>=t.width/2,t.name)
       }
     }
   }
+})
+
+test('Siloam has one small upper pool and a filled lower garden, while Mamilla retains a dry masonry bed',()=>{
+  const pool=zone('Upper Pool of Siloam'),garden=zone('Birket el-Hamra, filled lower pool')
+  const dry=zone('Mamilla winter basin'),rim=route('Mamilla basin rim')
+  const length=(p,q)=>Math.hypot(q[0]-p[0],q[1]-p[1])
+  for(const [z,x,y,long,short] of [[pool,343,683.5,52*.3048,19*.3048],[dry,-983,-109,97*.9144,64*.9144]]){
+    const P=z.points
+    assert.equal(P.length,4)
+    for(let i=0;i<2;i++){
+      const a=P[i],b=P[i+2]
+      assert.ok(Math.hypot((a[0]+b[0])/2-x,(a[1]+b[1])/2-y)<1,z.name)
+    }
+    const lengths=edges(P).map(([a,b])=>length(a,b)).sort((a,b)=>a-b)
+    for(let i=0;i<4;i++)assert.ok(Math.abs(lengths[i]-(i<2?short:long))<.1,z.name)
+  }
+  assert.equal(pool.use,'water')
+  assert.equal(garden.use,'garden')
+  assert.ok(contains([375,737],garden.points))
+  assert.ok(pool.points[2][0]>pool.points[1][0]&&pool.points[2][1]-pool.points[1][1]>14)
+  const otherWater=scene.zones.filter(z=>z.use==='water'&&z!==pool)
+  for(const z of [...otherWater,pool])for(const bank of [garden,dry]){
+    assert.ok(!intersect(z.points,bank.points))
+    assert.ok(!z.points.some(p=>contains(p,bank.points))&&!bank.points.some(p=>contains(p,z.points)))
+  }
+  assert.equal(dry.use,'open')
+  assert.equal(rim.kind,'wall')
+  assert.deepEqual(rim.points,[...dry.points,dry.points[0]])
+  assert.ok(Math.abs(dry.points[1][1]-dry.points[0][1]-7)<.1)
+  const bed=scene.pads.find(p=>contains([-983,-109],p.outline))
+  for(const [a,b] of edges(dry.points)){
+    const mid=[(a[0]+b[0])/2,(a[1]+b[1])/2]
+    const shoulder=scene.pads.find(p=>contains(mid,p.outline))
+    assert.ok(Math.abs(shoulder.altitude+rim.height-bed.altitude-19*.3048)<.1)
+  }
+})
+
+test('full road widths and end caps stay clear of water, masonry rims and filled basins',()=>{
+  // The half-metre reserve covers the water cap (0.325 m across, 0.2 m
+  // beyond a corner). Allow separately for wider dry masonry courses.
+  const banks=scene.zones.filter(z=>z.use==='water').map(z=>[z,.5])
+  banks.push([zone('Mamilla winter basin'),route('Mamilla basin rim').width/2+.1],
+    [zone('Sultan’s Pool, partly filled'),route('Sultan’s Pool retaining course').width/2+.1],
+    [zone('Birket el-Hamra, filled lower pool'),0],[zone('Birket Isra’in, partially filled'),0])
+  for(const t of scene.routes.filter(t=>t.kind!=='wall')){
+    // Enclose the corners of every surfaced segment, including its join.
+    const radius=Math.hypot(t.width/2,.4)
+    for(let i=1;i<t.points.length;i++){
+      const a=t.points[i-1],b=t.points[i]
+      for(const [z,margin] of banks){
+        const label=t.name+' segment '+(i-1)+' at '+z.name
+        assert.ok(!contains(a,z.points)&&!contains(b,z.points),label)
+        for(const [c,d] of edges(z.points))assert.ok(separation(a,b,c,d)>radius+margin,label)
+      }
+    }
+  }
+  const fork=route('South of the old pool').points,main=route('Southern plateau path').points
+  assert.ok(main.some(([x,z])=>x===fork[0][0]&&z===fork[0][1]))
+  assert.deepEqual(main.at(-1),fork.at(-1))
+  assert.ok(route('To the spring of Siloam').points.some(([x,z])=>x===fork.at(-1)[0]&&z===fork.at(-1)[1]))
 })
 
 test('the gateways, station, ridge roads and agricultural settlements occupy different parts of the plan',()=>{

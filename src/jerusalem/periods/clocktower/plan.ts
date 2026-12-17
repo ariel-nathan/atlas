@@ -204,7 +204,26 @@ ground('Municipal garden','garden',[[-731,-338],[-603,-385],[-588,-309],[-643,-2
 ground('Hospice forecourt','square',[[-509,-359],[-456,-387],[-416,-336],[-469,-306]])
 ground('Hospice grounds','open',[[-598,-373],[-427,-438],[-438,-361],[-553,-268]])
 ground('Mamilla cemetery','cemetery',[[-1178,-301],[-957,-263],[-819,-161],[-740,-109],[-807,-75],[-1003,-57],[-1171,-84]])
-ground('Mamilla winter basin','open',[[-1029,-120],[-943,-123],[-940,-69],[-1028,-64]])
+// Baedeker p. 68. The masonry remains visible outside the winter rains.
+// The surviving pool supplies the centre and the direction of the long sides.
+function mamillaEdge(offset:number){
+  const a=44.35+offset,b=29.26+offset,angle=Math.atan2(7,88.4)
+  const c=Math.cos(angle),s=Math.sin(angle)
+  const point=(x:number,z:number):Point=>[-983+c*x-s*z,-109+s*x+c*z]
+  return [point(-a,-b),point(a,-b),point(a,b),point(-a,b)]
+}
+const mamilla=mamillaEdge(0)
+ground('Mamilla winter basin','open',mamilla)
+// Allow for the 10 m terrain grid here. Four shoulders keep the coping
+// level while the central bed drops about 19 feet below the top of the rim.
+const outside=mamillaEdge(8),inside=mamillaEdge(-7.5)
+export const mamillaGrades=[
+  {outline:mamillaEdge(-12),altitude:768.1},
+  ...outside.map((p,i)=>{
+    const j=(i+1)%4
+    return {outline:[p,outside[j],inside[j],inside[i]],altitude:773.3}
+  })
+]
 ground('Groves above the valley','grove',[[-843,84],[-654,37],[-526,120],[-567,247],[-727,261],[-824,232]])
 ground('Sultan’s Pool, partly filled','open',[[-482,430],[-400,424],[-396,624],[-468,626]])
 ground('Garden plots inside the basin','garden',[[-479,455],[-447,447],[-442,594],[-466,611]])
@@ -295,10 +314,14 @@ lane('Western bank of the Sultan’s Pool',[[-361,159],[-491,214],[-513,308],[-5
 lane('Yemin Moshe lane',[[-495,671],[-549,670],[-551,606],[-570,557],[-556,439],[-572,338]])
 lane('Zion approach',[[-361,159],[-334,228],[-322,364],[-309,463],[-231,469],[-158,478],[-129,459.5]])
 lane('Convent lane',[[-158,478],[-155,501],[-151,556],[-160,573],[-201,573],[-202,619],[-243,627]])
-path('Southern plateau path',[[-309,463],[-308,568],[-286,623],[-243,627],[-104,718],[57,663],[218,664],[409,746]])
+// Wilson's two ways around the lower parcel meet below the upper pool.
+path('Southern plateau path',[[-309,463],[-308,568],[-286,623],[-243,627],[-237,690],[-204,721],[-174,742],[-112,697],
+  [-61,674],[-45,677],[17,718],[98,721],[140,735],[185,749],[211,750],[220,760],[238,759],[253,753],
+  [265,770],[284,781],[315,784],[331,750],[320,710],[321,702],[349,696],[360,694],[372,704],[390,715],[411,727]])
+path('South of the old pool',[[331,750],[345,763],[366,780],[385,790],[394,785],[415,738],[411,727]])
 path('Hinnom gardens',[[-383,629],[-371,745],[-236,833],[-116,872],[68,886],[198,916],[216,957],[289,1008]])
 trace('Sultan’s Pool retaining course','wall',1.68,[[-483,429],[-479,513],[-472,626],[-396,624],[-400,424]],3.44)
-trace('Mamilla basin rim','wall',1.29,[[-1029,-120],[-943,-123],[-940,-69],[-1028,-64],[-1029,-120]],1.2)
+trace('Mamilla basin rim','wall',1.29,[...mamilla,mamilla[0]],.6)
 trace('Jaffa railway','rail',3.18,[[-612,1076],[-611,1116],[-607,1220],[-606,1364],[-618,1478],[-637,1554],
   [-685,1688],[-842,1966],[-995,2211],[-1260,2502],[-1459,2735],[-1632,3048],[-1918,3338],[-2200,3549],
   [-2447,3596],[-2870,3675],[-3412,3716],[-3932,3694],[-4237,3661],[-4619,3686],[-5033,3849],[-5399,4021],
@@ -325,11 +348,14 @@ ground('Pilgrims’ gardens at al-Tur','garden',[[1457,-332],[1611,-369],[1624,-
 ground('Upper Wadi al-Joz','grove',[[404,-1733],[594,-1731],[738,-1518],[681,-1273],[480,-1168],[405,-1222]])
 ground('Scopus slopes','field',[[877,-2102],[1172,-2166],[1362,-2019],[1308,-1767],[953,-1824]])
 ground('The lower garden ground','field',[[691,312],[929,282],[959,556],[774,651],[682,557]])
-ground('Siloam basin','water',[[347,709],[385,698],[397,727],[357,744]])
-ground('Market gardens below Siloam','garden',[[298,745],[387,750],[417,883],[272,878]])
+// The guide measures the small upper pool at 52 by 19 feet. It records the
+// larger Birket el-Hamra below as already filled (Baedeker pp. 83–84).
+ground('Upper Pool of Siloam','water',[[338.1,676.64],[343.7,675.1],[347.9,690.36],[342.3,691.9]])
+ground('Birket el-Hamra, filled lower pool','garden',[[328,707],[359,700],[377,715],[408,733],[386,780],[343,751],[335,734]])
+ground('Market gardens below Siloam','garden',[[298,795],[335,780],[388,796],[417,883],[272,878]])
 ground('Hinnom orchards','grove',[[26,726],[202,696],[264,768],[182,872],[32,836]])
 ground('Northern side of the southern valley','cemetery',[[164,754],[256,718],[302,746],[249,798]])
-ground('Rocky open land of the south-east spur','open',[[333,149],[542,92],[487,303],[403,520],[343,678],[306,523],[299,295]])
+ground('Rocky open land of the south-east spur','open',[[333,149],[542,92],[487,303],[403,520],[343,664],[306,523],[299,295]])
 ground('Upper Silwan fields','field',[[739,841],[941,804],[1286,1067],[1498,1307],[1196,1365],[887,1112]])
 
 road('Down to Gethsemane',[[561,-426],[594,-432],[719,-469],[755,-398],[773,-353],[824,-320],[886,-326],[976,-365]],5.31)
@@ -342,7 +368,7 @@ path('Olive slope path',[[824,-320],[876,-304],[934,-256],[991,-224],[1108,-222]
 path('Lower Kidron',[[773,-353],[758,-229],[747,-116],[703,37],[671,206],[641,319],[624,447],[622,572],[582,671],[528,759],[478,910],[462,1006]])
 path('Across the valley',[[447,334],[523,348],[613,370],[707,356],[810,301],[927,284]])
 path('Silwan upper path',[[688,235],[690,363],[667,492],[638,599],[611,713],[604,795],[586,1003]])
-path('To the spring of Siloam',[[318,274],[337,423],[394,583],[409,746],[462,747],[528,759]])
+path('To the spring of Siloam',[[318,274],[337,423],[394,583],[411,631],[402,666],[398,705],[411,727],[462,747],[528,759]])
 path('Valley orchards',[[289,1008],[369,1066],[462,1006],[540,1172],[709,1391],[1027,1453],[1386,1712],[1699,1834]])
 road('Jericho road',[[824,-320],[833,-224],[900,-41],[950,149],[1112,285],[1372,382],[1506,435],
   [1671,475],[1822,509],[1885,605],[2067,756],[2279,860],[2638,784],[2870,621],[3161,792],
