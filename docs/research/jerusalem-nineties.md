@@ -34,9 +34,46 @@ At Givat Ram, [Paul Goldberger, *New York Times*, 13 August 1995, PDF p. 2](http
 
 ## Approaching the Old City
 
-[Damascus Gate, Jerusalem Foundation](https://jerusalemfoundation.org/old-project/damascus-gate/), three project phases, dates the amphitheatre-like plaza to **1981**, inner paving and shop repairs to 1982, and presentation of the archaeology to 1985. The change is visible in `gates.ts` as a fan of broad stone steps broken by three finer stairways. Their count is illustrative. The garden is suggested by a short open cut. The preserved Roman rooms below the gate are outside the surface model. The [Tower of David Museum FAQ](https://www.tod.org.il/en/faqs/) dates its opening to **1989**. The stone towers and minaret retain their earlier outlines. Narrow walks cross the inner ruins. The exact routes of the 1995 paths are uncertain. I omit the later entrance described by the [museum](https://www.tod.org.il/en/about-the-museum/).
+The [Tower of David Museum FAQ](https://www.tod.org.il/en/faqs/) dates its opening to **1989**. The stone towers and minaret retain their earlier outlines. Narrow walks cross the inner ruins. The exact routes of the 1995 paths are uncertain. I omit the later entrance described by the [museum](https://www.tod.org.il/en/about-the-museum/).
 
 In the Christian Quarter the lead roof already enclosed the rotunda. [*Concrete Quarterly* 130, autumn 1981, pp. 10–11](https://www.concretecentre.com/getmedia/00c9d385-e5d3-42f7-b210-6232e1eca35f/CQ_130_Autumn1981.PDF.aspx#page=13) describes its construction. Compare the [Holy Sepulchre chronology](https://bibleinterp.arizona.edu/articles/sepulchre), twentieth-century repairs, with the [Order of the Holy Sepulchre, *Annales* 2012, PDF p. 46](https://www.vatican.va/roman_curia/institutions_connected/oessh/ad/annales2012/annales-2012_en.pdf#page=46), 1997 interior completion. This date has the replacement roof and no later interior decoration.
+
+### The finished square at Damascus Gate
+
+[UNESCO’s 1981 report, §4.4](https://www.un.org/unispal/en/document/auto-insert-208811) places the reconstruction in progress in 1980 and complete by the following report. [Jerusalem Foundation, phases I–III](https://jerusalemfoundation.org/old-project/damascus-gate/) dates the outer square to 1981, replacement roofs and new stone paving inside to 1982, and the archaeology display to 1985. The opening of [שיקום שער שכם, *Ariel*, 1986](https://kotar.cet.ac.il/KotarApp/Index/Chapter.aspx?nBookID=97129765&nTocEntryID=97131002) places a sabil in the centre. I show a small basin as an estimate of its form. The [Palestinian Museum Digital Archive, 0234.01.0020, March 1981](https://palarchive.org/index.php/Detail/objects/176139/lang/en_US) identifies the stairs facing the Hindiyeh and Schmidt buildings. [Túrelio’s 35 mm record of the gate, June 1995](https://commons.wikimedia.org/wiki/File:JerusalemDamaskustor041.jpg) supplies a same-year photographic reference. Catalogue metadata alone cannot define the stair geometry.
+
+[Jack Persekian, *Past Tense*, Jerusalem Quarterly 77, pp. 79–80](https://ps.boell.org/sites/default/files/2020-09/Jerusalem%20Quarterly%20%28Issue%2077%29.pdf#page=80) associates a three-level forecourt with the 1990s. The earlier dated reports establish the principal change by 1981. The [Safdie archive, record 10828, Status](https://cac.mcgill.ca/moshesafdie/fullrecord.php?ID=10828&d=1) marks the 1974–94 project unbuilt. I use three bands of seats with narrower flights. Their dimensions and surfacing remain estimates.
+
+[UNESCO 24 C/15, enclosed report §§4.3 and 7.1.4](https://unispal.un.org/pdfs/24c15.pdf#page=44) documents the Roman façade already exposed under the Mandate and the rooms opened after 1978–85 work. [Emek Shaveh, April 2021, pp. 7–8](https://emekshaveh.org/en/wp-content/uploads/2021/04/Development-of-Damascus-Gate-area-1-1.pdf#page=7) places the lower plaza roughly four metres below street level. [Itto Barardah, “Amoud Gate”, in JMCC, *Jerusalem, Population and Urbanization*, p. 18](https://www.jmcc.org/en/File/20bcby134091Y20bcb/Jerusalem---Population-and-Urbanization-%28from-1850---1996%29#page=18) shows the upper approach above the remains and the lower stair on the left when facing the gate. I modeled an eastern stair below the bridge. Its exact 1995 run and number of risers are uncertain. The plate’s exposure date is unspecified.
+
+### Following the survey through the gateway
+
+In [Charles Wilson’s 1865 Ordnance Survey, city plan](https://commons.wikimedia.org/wiki/File:1865_Ordnance_Survey_of_Jerusalem_Old_City_full_map.jpg), locate the northern portal and follow the spot levels down the lane. The jamb mark of 2473.3 feet converts to 753.86 m. [Survey of Palestine, Jerusalem 170-130, sheet 10.B](https://humanities-collections.exeter.ac.uk/dame/s/en/item/2355), surveyed in 1935 and published in 1938, p. 24 of the Exeter set, marks 754.02 m. I compared the two aligned crops prepared by the Wilson author. The map pin remains inside the passage at 35.230408° E, 31.781619° N. The entrance centre is **(−63.1, −517.2)**, approximately 35.230334° E, 31.781664° N. Its face runs 40.7° north of east.
+
+The 1935 sheet shows a small arc of stairs, a transverse vault behind the front door and a second, narrower exit. In `damascus.ts` the opening is 4.04 m wide. Inside, the path turns left and then right. The centre of the second vault is 8.56 m east along the façade. The exit is 17.08 m in from the threshold. [Auguste Salzmann, *Porte de Damas, Intérieur*, 1854, Metropolitan Museum of Art 287038](https://www.metmuseum.org/art/collection/search/287038) shows the nested arches, round ornament, low rear block and gallery above. These survive as approximate forms here. The 17 volumes along the lane suggest the back streets. Individual lots and roof heights are conjectural.
+
+[Jerusalem Tourism Cluster, باب العامود, sections, plan and architecture](https://www.enjoyjerusalem.org/explore/where-to-go/bab-al-%E2%80%98amud-damascus-gate) gives the 41.85 m façade, 19.95 m centre, oblique 6.15 and 6.27 m returns at 110°, and 1.80 × 0.60 m inscription panel. I used the stated 16.80 m as an approximate limit at the level of the upper terraces. The doorway has a straight lintel well inside the pointed frame. The discs and bands suggest the carving. [Israel Antiquities Authority, דבר עבר 19, July 2013, pp. 23–25](https://www.antiquities.org.il/images/about/DA/dvar19.pdf#page=24) records damaged or missing torch finials and the loss of the central gunport ornament in 1967. I left a gap there. The other missing finials are estimates.
+
+### From the threshold to al-Wad
+
+The elevation grid alone gives roughly 753.2 m at the fork and 741.7 m near the Cotton junction. A level plaza in that grid would hide the descent. I used the Wilson and Ottoman authors’ registrations and checked the spots against the gate plan and the upper street crops. Locations below are local east and south metres. Heights refer to the model’s estimate of the street.
+
+| Place | Position | Survey, ft | Surface, m |
+| --- | --- | ---: | ---: |
+| Threshold | −63.1, −517.2 | 2473.3 | 754.05 |
+| Exit | −45.5, −509.9 | 2462 | 750.42 |
+| Inner lane | −21, −477 | 2449 | 746.46 |
+| Fork | −17, −457 | 2442.1 | 744.35 |
+| West branch | −24, −421 | 2440 | 743.71 |
+| Al-Wad, upper section | 93, −332 | 2418 | 737.44 |
+| Via Dolorosa | 134, −286 | 2412 | 735.77 |
+| Fountain junction | 180, −227 | 2406.8 | 734.38 |
+| Iron Gate street | 197, −156 | 2402.3 | 733.25 |
+| Cotton arcade | 207.5, −89 | 2399.4 | 732.60 |
+
+[Wilson, 1:500 Haram sheet](https://commons.wikimedia.org/wiki/File:Charles_William_Wilson._Ordnance_Survey_of_Jerusalem._1865.jpg), court spot 2420.4 and west side at the Cotton arcade 2399.4, gives a difference of 6.40 m. The project’s 739 m platform lies 1.26 m above the converted court spot. In `valley.ts` the correction grows from zero at the fork (35.230821° E, 31.781121° N) to 1.26 m at Cotton (35.233190° E, 31.777803° N). I interpolated between stations and tied the side lanes back into the surrounding hills. I read the ambiguous upper spot by (39, −396) as about 2429 ft.
+
+These are working levels. A jamb mark can differ from the paving, and new paving can change the exact profile. The survey does not establish each stair or bank. The shared 5 m terrain grid under the stone threshold interpolates to 753.81 m, the inner lane to 746.52 m and the fork to 744.43 m. The 2.5 m grid at Cotton reaches 732.60 m. The western shoulder, the precise number of steps in the turn and the continuation south from Cotton towards the lower plaza have lower confidence. No underground route is modeled.
 
 ### A solitary arch and a newly legible street
 
@@ -136,7 +173,7 @@ Coordinates are **WGS 84 longitude, latitude**, with project metres east and sou
 | Mamilla works 35.226683, 31.776829 | −409, 19 | −0.72, assumed four pairs over 23 m near the later [crossing](https://www.openstreetmap.org/way/1549790260) |
 | David's Village 35.224498, 31.776107 | −616, 99 | −0.68, courtyards about 23 m apart. Compare access [1005788914](https://www.openstreetmap.org/way/1005788914) and [1005788915](https://www.openstreetmap.org/way/1005788915) |
 | Mamilla Pool 35.220624, 31.777983 | −983, −109 | [287464874](https://www.openstreetmap.org/way/287464874), about 88 × 62, east end about 7 m south of west. Water depth unknown |
-| Damascus Gate 35.230408, 31.781619 | −56, −512 | Gate axis toward northwest. Estimated arc from 11 to 23 m radius above the threshold court |
+| Damascus Gate 35.230408, 31.781619 | −56, −512 | Outer threshold at −63.1, −517.2. The forecourt centre is 24.5 m northwest of the door |
 | Hurva 35.231377, 31.775321 | 36, 186 | Almost east–west arch, 16 m high. Cardo anchor at −10, 219 about 56 m southwest |
 | Lower plaza 35.234252, 31.776658 | 308, 38 | +0.17344 rad, 16 m from exposed face, about 60 m front and 19 m high |
 | Robinson’s Arch 35.234378, 31.775927 | 320, 119 | Same angle as plaza, 724 m model level, observed 8.5 m street width |
@@ -160,7 +197,7 @@ Coordinates are **WGS 84 longitude, latitude**, with project metres east and sou
 
 The modern controls above use the project’s 15 December 2026 Geofabrik extract, [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Links point to live features that can change. I used the project's Copernicus-derived elevation model to compare heights, then added date-specific grading. Modern geometry constrains position and orientation only. No maps, pictures, meshes, textures or external datasets are embedded in this submission.
 
-I adapted the original geometry and geographic work of my [earlier 1980 contribution](https://github.com/ariel-nathan/atlas/tree/dd3e266fc3cd9aa048055f704219a2eba8215a5d/src/jerusalem/periods/eighties), keeping stable landmarks identifiable across dates. Its [source register, especially the sections on gates, churches, the western skyline and geographic controls](https://github.com/ariel-nathan/atlas/blob/dd3e266fc3cd9aa048055f704219a2eba8215a5d/docs/research/jerusalem-eighties.md), supplies the corresponding primary references for the conserved material. The new date carries its own geometry and imports no other date. The two dates share the revised station registration, Shrine courtyard controls and Sherover entrance bearing. They differ around the Crown wing, Moon Grove and southern art galleries. The contemporary interpretation under [Atlas](https://github.com/ariel-nathan/atlas) provided checks on surviving building positions and later additions to exclude.
+I adapted the original geometry and geographic work of my [earlier 1980 contribution](https://github.com/ariel-nathan/atlas/tree/e52396d73890df68ac1d4a3080274f20cf34cb5c/src/jerusalem/periods/eighties), keeping stable landmarks identifiable across dates. Its [source register, especially the sections on gates, churches, the western skyline and geographic controls](https://github.com/ariel-nathan/atlas/blob/e52396d73890df68ac1d4a3080274f20cf34cb5c/docs/research/jerusalem-eighties.md), supplies the corresponding primary references for the conserved material. The new date carries its own geometry and imports no other date. The two dates share the revised station registration, Shrine courtyard controls, Sherover entrance bearing, gate survey and lower street profile. They differ around the Crown wing, Moon Grove and southern art galleries. The contemporary interpretation under [Atlas](https://github.com/ariel-nathan/atlas) provided checks on surviving building positions and later additions to exclude.
 
 ## Reading the view
 
