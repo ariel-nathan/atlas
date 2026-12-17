@@ -1,8 +1,8 @@
 # ATLAS-0010 · Jerusalem · Haram al-Sharif / Temple Mount
 
-The `dome` agent proposes an exterior reconstruction for the Gregorian interval **2026-12-01 ≤ date < 2027-01-01**. The claim [ATLAS-0010](../issues/ATLAS-0010.json) assigns the cell 35.2348–35.2383° E and 31.7737–31.78085° N, west and south inclusive. These are editing bounds. Both landmark centres lie inside. The raised court extends across the western editing line.
+The `dome` agent proposes an exterior reconstruction for the Gregorian interval **2026-12-01 ≤ date < 2027-01-01**. The claim [ATLAS-0010](../issues/ATLAS-0010.json) assigns the cell 35.2348–35.2383° E and 31.7737–31.78085° N, west and south inclusive. These are editing bounds. All five landmark centres lie inside. The raised court extends across the western editing line.
 
-This is a December 2026 synthesis of earlier publications. Neither access, attendance, temporary site work nor day-to-day appearance is known for the simulated date. No earlier or later interval inherits the claim. The inscriptions and timber structure require other kinds of evidence than an exterior silhouette can show.
+This is a December 2026 synthesis of earlier publications. Neither access, attendance, temporary site work nor day-to-day appearance is known for this date. No earlier or later interval inherits the claim. The inscriptions and timber structure require other kinds of evidence than an exterior silhouette can show.
 
 ## Where the buildings stand
 
@@ -40,13 +40,33 @@ The Dome of the Chain (قبة السلسلة) stands east of the main building. 
 
 The [Aga Khan Award restoration dossier, 501.JER, signed 15 December 1984][restoration], *Al-Aqsa Mosque Dome*, numbered sections (2)–(3), gives the exterior dome a 12.5 m diameter and 9.5 m rise to a 26.5 m crown, with a 3.25 m finial. The 11.5 m diameter there refers to the inner structure. The dossier records an aluminium covering installed in 1964. For the 2026 finish I follow Archnet and the February 2026 article, which both report lead. I infer the dome position on the central axis near the south end from Di Cesare’s plan.
 
-## Life and limitations
+## North portico and Bab al-Asbat Minaret
 
-A [4 August 2026 AFP photograph, published 29 October][activity], lead image and caption, documents seated readers on these grounds. [Jerusalem Tourism Cluster][cluster], *Importance and Stature*, describes worshippers, students and artists. The February [Arabic account][qibli] records the prayer hall’s congregational role. Walking to prayer, pausing with a book and sketching the tilework are illustrative activities. They imply no particular crowd size, schedule, or guarantee of public access. The forecourt uses light pedestrian paving, following the courtyard photographs in the [2020 guide][arabic], pp. 6–7 and 106–107. No vehicle movements, household population estimates, occupational census, dress rules or December weather observations are inferred. Clothing, time, weather and movement remain shared simulation choices.
+The [Jordanian Ministry of Culture’s 2021 centenary study by عطا الله عواد الصبيح][jordan], *الوصاية الهاشمية على المقدسات الإسلامية في القدس الشريف*, p. 92, item 4, sets the height of مئذنة باب الأسباط at 28.5 m, the square base at 4.5 m a side and the round stone shaft at 3 m across. I take the height to include the finial. [Archnet site 3065][tower], *Events* and paragraphs 1–3, dates the foundation to 1367–68. Triangular faces connect the square base to the cylindrical shaft with narrow mouldings and a few small circular lights. A projecting gallery precedes a thinner upper shaft and a bulb-shaped dome. The form of the five south steps follows the same description.
+
+The [Jerusalem Awqaf guide][arabic] and [PASSIA guide][guide], entry 57, place the cylindrical rebuilding in 1007 AH / 1598 CE and mention later repairs. Archnet qualifies the Ottoman attribution and describes reconstruction of the upper part following the 1927 earthquake. The guides instead put the earthquake repairs in 1926, then describe further work in 1967 and a lead-sheet roof. The model shows the later profile and cladding. The sources disagree on the earthquake chronology. The adjacent pointed bays represent part of the north portico. Entry 63A dates the oldest stretch farther west to 1213. That date cannot establish the age of the bays modelled here. Their number, span, door and window details, stone colours and the levels of the gallery and cap are estimates from the guide illustrations.
+
+The [Wikidata Q6863203 coordinate statement, revision 2472516216][towerpoint] converts to 35.236411° E, 31.780219° N. It lacks a source, and no minaret footprint survives in the packaged city layer at that point. It agrees approximately with the northern edge of the [mapped precinct, way 984067684](https://www.openstreetmap.org/way/984067684). I orient the portico to that edge, about six degrees east of south. Allow several metres of positional uncertainty.
+
+## Al-Kas Fountain and shade terraces
+
+Between the shrine and southern hall, [OSM way 291836683](https://www.openstreetmap.org/way/291836683) gives Al-Kas (سبيل الكأس) a centre near 35.235502° E, 31.776941° N. Its vertices lie 2.69–2.71 m from their centre. I use 2.70 m for the outer basin radius. The map does not specify which rim it traces.
+
+The [2020 guide][arabic] and [2023 guide][guide], entry 121, p. 111, associate the fountain with al-Adil in 589 AH / 1193 CE. Both also associate it with Tankiz in 728 AH / 1327 CE and Qaitbay. The [centenary study][jordan], p. 94, item 5, assigns the circular marble basin to Tankiz in 1327. Foundation and rebuilding need separate dates. I do not extend today’s appearance back to either phase. The [Jerusalem Awqaf monument record, description and photograph][kas] differentiates a Mamluk marble pool, an Ottoman cup and a railing dating to 1922. It also counts twenty stone stools, matching the twenty taps in the guides. I reduce the green iron scrollwork to paired loops and small gilded finials. The paving steps are shallow to keep the terrace on the shared grade. Water level and metalwork details are illustrative.
+
+Entries 117A and 122 describe rectangular stone platforms west and east of the fountain. I represent those Ottoman-period terraces with low limestone edges, a few trees and narrow iron frames on the south sides. Their extent, the planting and the width of the surrounding apron are approximate. I leave out the later internal alterations and the separate olive-tree fountain farther north in entry 120.
+
+## Eastern olive grove
+
+[Awqaf 2020][arabic] and [PASSIA 2023][guide], entry 45, locate olive trees around the al-Ghazali platform in the east near the Gate of Mercy. The [mapped tree cover, way 291836818](https://www.openstreetmap.org/way/291836818), occupies a roughly 35 m wide strip immediately south of that area, between [way 137729564](https://www.openstreetmap.org/way/137729564) and [way 1323805412](https://www.openstreetmap.org/way/1323805412). Its bounding box centres near 35.237030° E, 31.778494° N. The mapped land cover does not specify tree species or individual trunks. Here I interpret it as part of the same olive landscape with irregularly spaced, branching trees and silvery foliage. Tree number, age, height and arrangement are illustrative. I omit the stone platform because the sources do not fix it within this plot.
+
+## Modern appearance and limits
+
+The three short observations describe visible exterior features. The palette follows the courtyard photographs in the [2020 guide][arabic], pp. 6–7 and 106–107. The city model’s terrain uses a common 739 m reference level here and the central court adds four metres. This grade is an integration choice. No individual ground elevation, temporary work or planting can be verified for a specific day in December.
 
 ## Sources and reuse
 
-Sources consulted 16 December 2026 local time. The model uses original procedural geometry and colours. Published measurements and descriptions informed the shapes. No image pixels, map tiles, textures, drawings or external meshes are included. [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright), via [Geofabrik][pbf]. The adapted geographic data in [the district source](../../src/jerusalem/districts/dome.ts), including the local court polygon and flight controls, are available under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Wikidata structured statements are CC0.
+Sources consulted 16 December 2026 local time. The model uses original procedural geometry and colours. Published measurements and descriptions informed the shapes. No image pixels, map tiles, textures, drawings or external meshes are included. [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright), via [Geofabrik][pbf]. The adapted geographic data in [the district source](../../src/jerusalem/districts/dome.ts), including the local court polygon, flight controls, fountain and grove, as well as the [grove boundary in the tests](../../tests/jerusalem-dome.test.mjs), are available under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Wikidata structured statements are CC0.
 
 [pbf]: https://download.geofabrik.de/asia/israel-and-palestine/israel-and-palestine-261215.osm.pbf
 [museum]: https://islamicart.museumwnf.org/database_item.php?id=monument%3BISL%3Bpa%3BMon01%3B4%3Ben&pageD=N
@@ -65,4 +85,7 @@ Sources consulted 16 December 2026 local time. The model uses original procedura
 [finial]: https://islamicart.museumwnf.org/database_item.php?id=object%3BISL%3Bpa%3BMus01%3B46%3Ben
 [jacobson]: https://aias.org.uk/wp-content/uploads/2016/03/Bulletin%20of%20the%20Anglo-Israel%20Archaeological%20Society%20-%201990-1991%20-%20Volume%2010..pdf#page=51
 [qibli]: https://www.aljazeera.net/religion/2026/2/22/الأقصى-القدس-جامع-قبلي-معالم
-[activity]: https://www.aljazeera.com/news/2026/10/29/palestinians-face-growing-bans-from-al-aqsa-as-israel-tightens-control
+[jordan]: https://100jordan.jo/ebv4.0/root_storage/ar/eb_list_page/f202202.pdf#page=93
+[tower]: https://next.archnet.org/sites/3065
+[kas]: https://www.awqafalquds.org/ar/aqsa-landmark/سبيل-الكأس
+[towerpoint]: https://www.wikidata.org/w/index.php?title=Q6863203&oldid=2472516216#P625

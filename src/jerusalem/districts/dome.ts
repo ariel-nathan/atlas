@@ -676,16 +676,314 @@ function alQibli(m: MeshBuilder) {
   m.material = material
 }
 
+const VERDIGRIS = 0x326454, LIMESTONE = 0xd3bf9f
+
+// A short section of the northern portico on either side of the tower.
+// Real depth between the piers and the back wall keeps the openings in shadow.
+function northPortico(m: MeshBuilder) {
+  const span = 6.86, count = 6, width = span*count
+  for (const sign of [-1,1]) {
+    const x = sign*(2.25+width/2)
+    m.box(x,2.54,-1.94,width,7.28,1.08,0xb39e80)
+    m.box(x,-.31,.01,width,1,5.70,0xc7bca9)
+    m.box(x,6.14,-.10,width,.34,4.83,LIMESTONE)
+    m.box(x,6.38,-.10,width,.15,5.05,IVORY)
+    m.box(x,6.64,1.88,width,.4,.46,SAND)
+    m.box(x,6.88,1.88,width,.09,.55,MARBLE)
+    for (let i = 0; i < count; i++) {
+      const centre = sign*(2.25+span*(i+.5))
+      m.push(centre,0,1.38)
+      arcade(m,span,2.94,2.72,6.01,1.48,(i+sign)%3 ? LIMESTONE : SAND,MARBLE)
+      for (const dx of [-1,1]) {
+        m.box(dx*3.19,1.52,0,.48,2.78,1.48,SAND)
+      }
+      m.box(sign*3.19,1.54,0,.85,2.74,1.72,LIMESTONE)
+      m.box(sign*3.19,2.86,0,1.12,.2,1.92,MARBLE)
+      m.box(sign*3.19,.36,0,1.08,.36,1.89,OCHRE)
+      m.pop()
+      m.push(centre,0,-1.4)
+      const tall = (i+sign)%3 === 0, bottom = tall ? .19 : 1.14
+      light(m,bottom,2.72,.9,false,true)
+      m.material = 0
+      for (const k of [-1,1]) {
+        panel(m,k*.43,bottom+.03,.043,.82,2.67-bottom,VERDIGRIS)
+        panel(m,k*.43,bottom+.14,.052,.64,2.42-bottom,0x214940)
+        for (const y of [bottom+.26,2.39]) panel(m,k*.43,y,.06,.72,.08,0x658373)
+      }
+      m.material = 14
+      m.box(0,bottom-.07,.12,2.42,.14,.42,MARBLE)
+      m.pop()
+    }
+  }
+}
+
+// The lower square ends in eight facets. Dividing the sides into triangles
+// keeps the light and dark faces of the sloping transition distinct.
+function towerBase(m: MeshBuilder) {
+  m.box(0,2.90,0,4.5,8.2,4.5,LIMESTONE)
+  m.box(0,6.99,0,4.78,.23,4.78,MARBLE)
+  m.box(0,7.19,0,4.59,.17,4.59,SAND)
+  for (let i = 0; i < 5; i++) {
+    m.box(0,.16*i,2.45+.33*(4-i),2.82,.32,.36,i%2 ? MARBLE : LIMESTONE)
+  }
+  m.push(0,0,2.25)
+  light(m,.8,3.10,.76,false,true)
+  panel(m,0,.80,.04,1.48,2.28,0x2a5241)
+  panel(m,0,.8,.05,.04,2.28,0x172d2a)
+  for (const k of [-1,1]) {
+    for (let i = 0; i < 3; i++) panel(m,k*.37,1.03+i*.64,.057,.51,.48,VERDIGRIS)
+    m.box(k*1.19,2.26,.085,.22,3.35,.25,SAND)
+  }
+  m.box(0,4.48,.1,2.95,.2,.36,MARBLE)
+  m.box(0,5.27,.04,2.5,1.04,.12,SAND)
+  panel(m,0,4.85,.117,2.28,.85,MARBLE)
+  m.pop()
+  for (let i = 0; i < 4; i++) {
+    m.push(0,0,0,i*PI/2)
+    const a: V3 = [-2.25,7.27,2.25], b: V3 = [2.25,7.27,2.25]
+    const p = polar(1.81,8.65,-PI/8), q = polar(1.81,8.65,PI/8)
+    const centre: V3 = [0,7.27,2.25]
+    m.tri(a,centre,p,LIMESTONE).tri(centre,q,p,MARBLE).tri(centre,b,q,LIMESTONE)
+    m.tri(b,polar(1.81,8.65,3*PI/8),q,SAND)
+    m.pop()
+  }
+  m.cylinder(0,8.72,0,1.68,1.87,.20,8,MARBLE,PI/8)
+}
+
+function minaret(m: MeshBuilder) {
+  const material = m.material
+  m.material = 14
+  m.push(0,0,0,6*DEG)
+  northPortico(m)
+  towerBase(m)
+  band(m,24,1.50,8.82,1.50,18.92,LIMESTONE)
+  for (const y of [9.18,11.9,15.10,18.3]) {
+    band(m,24,1.50,y-.13,1.57,y,SAND)
+    band(m,24,1.57,y,1.57,y+.11,IVORY)
+    band(m,24,1.57,y+.11,1.50,y+.15,MARBLE)
+  }
+  for (let i = 0; i < 6; i++) {
+    m.push(0,10.33+i*1.35,0,i*PI/2+PI/24)
+    m.cylinder(0,0,1.50,.25,.29,.075,12,MARBLE,0,PI/2)
+    m.cylinder(0,0,1.54,.16,.19,.031,12,INK,0,PI/2)
+    m.pop()
+  }
+  // Stepped corbels and a rhythm of open balusters above the single gallery.
+  band(m,24,1.5,18.84,2.15,19.82,SAND)
+  for (let i = 0; i < 24; i++) {
+    m.push(0,0,0,i*PI/12)
+    m.box(0,19.33,1.84,.29,1.03,.27,LIMESTONE,0,.57)
+    m.box(0,19.74,2.11,.43,.24,.33,MARBLE)
+    m.box(0,20.58,2.14,.13,.91,.17,IVORY)
+    for (const k of [-1,1]) {
+      m.box(k*.18,20.62,2.14,.075,.73,.1,LIMESTONE,0,0,k*.14)
+    }
+    m.box(0,21.05,2.14,.58,.15,.21,MARBLE)
+    m.pop()
+  }
+  m.cylinder(0,19.98,0,2.34,2.26,.28,24,MARBLE)
+  m.cylinder(0,20.21,0,2.21,2.3,.18,24,LIMESTONE)
+  band(m,24,1.15,20.29,1.07,24.72,0xd8c7a7)
+  for (let i = 0; i < 4; i++) {
+    m.push(0,0,0,i*PI/2)
+    panel(m,0,21.33,1.15,.32,.96,INK)
+    m.box(0,22.32,1.12,.52,.08,.19,IVORY)
+    m.pop()
+  }
+  m.cylinder(0,24.58,0,1.26,1.10,.26,24,MARBLE)
+  m.material = 0
+  band(m,24,1.25,24.71,1.40,25.23,0x555e64)
+  band(m,24,1.40,25.23,1.33,25.78,0x69747b)
+  band(m,24,1.33,25.78,1.05,26.23,LEAD)
+  band(m,24,1.05,26.23,.47,26.79,0x8b949b)
+  band(m,24,.47,26.79,0,27.15,0x949ea4)
+  finial(m,27.15,1.35/5.03)
+  m.pop()
+  m.material = material
+}
+
+// Unequal forks and spreading limbs give the olive trees their broad crowns.
+// Each branch is a tapered log with a horizontal cross-section and bark facets.
+function olive(m: MeshBuilder, x: number, y: number, z: number, size: number, seed: number) {
+  let state = seed
+  const random = () => {
+    state = (Math.imul(1664525,state)+1013904223) >>> 0
+    return state/4294967296
+  }
+  const s = size
+  m.push(x,y,z,random()*2*PI)
+  const bark = [0x675544,0x504536,0x86705a,0x6c5d4d,0x514639,0x75634e]
+  function log(a: V3, b: V3, r: number, toR: number) {
+    const edge = ([x,y,z]: V3, r: number, k: number): V3 =>
+      [(x+r*sin(k*PI/3))*s,y*s,(z+r*cos(k*PI/3))*s]
+    for (let i = 0; i < 6; i++) {
+      m.quad(edge(a,r,i),edge(a,r,i+1),edge(b,toR,i+1),edge(b,toR,i),bark[i])
+    }
+  }
+  const foot: V3 = [0,.19,0], crook: V3 = [-.12-.13*random(),1.11,.12]
+  const fork: V3 = [.17,1.54+.54*random(),.31*random()]
+  log([0,-.52,0],foot,.58,.43)
+  log(foot,crook,.43,.36)
+  log(crook,fork,.36,.28)
+  for (let i = 0; i < 4; i++) {
+    const a = i*PI/2+.52*random()
+    log(polar(.56,-.08,a),[-.1,.71,.04],.31,.26)
+    const knee = polar(.76+.35*random(),2.22+random()*.52,a)
+    const high = 3.29+1.43*random()
+    log(i%2 ? crook : fork,knee,.22,.16)
+    for (const k of [-1,1]) {
+      const branch = polar(1.31+random()*.98,high+.54*random(),a+k*.32)
+      log(knee,branch,.134,.058)
+      // Different silhouettes on the lower and upper tiers break up the outline.
+      const [dx,h,dz] = branch
+      m.push(dx*s,h*s,dz*s,a+.15*random(),.13*random(),.29*(random()-.5))
+      const greens = [0x5e6c48,0x65764f,0x728058,0x627251,0x808b65,0x818c62]
+      const c = Math.floor(random()*4)
+      m.sphere(0,0,0,1.42*s,(.83+random()*.29)*s,1.52*s,greens[c],5)
+      m.sphere(.19*s,.51*s,.27*s,1.12*s,.83*s,1.18*s,greens[c+2],6)
+      m.pop()
+    }
+  }
+  m.pop()
+}
+
+// © OpenStreetMap contributors, ODbL. Way 291836818 constrains the grove.
+// Positions within the tree cover are illustrative, in metres along the plot.
+function grove(m: MeshBuilder) {
+  const material = m.material
+  m.material = 0
+  m.push(0,0,0,.09)
+  const planting = [
+    [-10,-29,1.13],[-2,-27,.91],[7.6,-27,1.25],
+    [-12,-19,.89],[-3,-18,1.31],[6.5,-18,.83],
+    [-9,-10,1.21],[1,-12,.85],[10,-9,1.09],
+    [-11,.5,1.03],[-2,-.5,1.26],[10,1,1.13],
+    [-8,9,1.21],[2,8,1.06],[10,12,.84],
+    [-12,18,1.08],[-3,20,.89],[7,19,1.2],
+    [-9,28,1.09],[1,27,1.26],[11,26,.9],
+  ]
+  planting.forEach(([x,z,s],i) => olive(m,x,0,z,s,3503+i*617))
+  m.pop()
+  m.material = material
+}
+
+// Modern appearance of the basin on the axis of the southern hall.
+// © OpenStreetMap contributors, ODbL. Radius from way 291836683.
+function marbleBasin(m: MeshBuilder) {
+  m.material = 14
+  const n = 40
+  m.cylinder(0,-.31,0,6.16,6.22,.86,n,SAND)
+  m.cylinder(0,.14,0,5.68,5.74,.1,n,MARBLE)
+  band(m,n,5.30,.19,5.21,.31,0xbdb5a7)
+  band(m,n,5.21,.31,4.72,.31,MARBLE)
+  band(m,n,4.72,.31,4.70,.25,0xbcb2a3)
+  for (let i = 0; i < n; i++) {
+    const a = i*2*PI/n, b = (i+1)*2*PI/n
+    const ring = (r: number, y: number, toR: number, toY: number, color: number) =>
+      m.quad(polar(r,y,a),polar(r,y,b),polar(toR,toY,b),polar(toR,toY,a),color)
+    ring(4.70,.25,3.36,.25,i%3 ? 0xd5c8b5 : 0xcbbead)
+    ring(2.7,.25,2.7,1.04,[0xd0c8b9,0xbcb7ad,0xc9c2b7,0xddd5ca][i%4])
+    ring(2.78,1.11,2.39,1.11,i%3 ? IVORY : MARBLE)
+  }
+  band(m,n,3.36,.25,2.7,.25,0x8c8b81)
+  band(m,n,2.80,.25,2.75,.42,MARBLE)
+  band(m,n,2.75,.42,2.70,.45,IVORY)
+  band(m,n,2.70,.91,2.78,1.01,SAND)
+  band(m,n,2.78,1.01,2.78,1.11,MARBLE)
+  band(m,n,2.39,1.11,2.39,.83,0xaba89f)
+  m.material = 0
+  band(m,n,2.39,.86,.36,.86,0x619895)
+  // The central cup is visible through the ironwork from ground level.
+  band(m,20,.48,.85,.21,1.08,0x87643d)
+  band(m,20,.21,1.08,.16,1.54,0xab8757)
+  band(m,20,.16,1.54,.71,1.86,BRONZE)
+  band(m,20,.71,1.86,.78,2.05,0xa27a49)
+  band(m,20,.78,2.05,.82,2.10,0xc49c60)
+  band(m,20,.82,2.10,.82,2.16,0x916840)
+  band(m,20,.82,2.16,.70,2.16,0xd0a971)
+  band(m,20,.70,2.16,.68,2.09,0x755633)
+  band(m,20,.68,2.09,0,2.09,0x699999)
+}
+
+// One sector contains a seat, a brass tap and a pair of iron loops.
+function fitting(m: MeshBuilder) {
+  m.material = 14
+  m.box(0,.40,3.65,.42,.31,.35,0xae9f88)
+  m.box(0,.63,3.65,.56,.16,.48,MARBLE)
+  m.material = 0
+  m.cylinder(0,.752,2.71,.11,.12,.092,8,BRONZE,0,PI/2)
+  m.cylinder(0,.752,2.85,.043,.059,.245,8,0xbd934d,0,PI/2)
+  m.cylinder(0,.7,2.95,.046,.04,.152,8,0xa67c3e)
+  m.cylinder(0,.805,2.82,.032,.035,.11,6,BRONZE)
+  m.box(0,.88,2.82,.145,.034,.044,GOLD)
+
+  const iron = 0x24564b, r = 2.56, half = r*Math.tan(PI/20)
+  m.box(-half,1.58,r,.046,.97,.046,iron)
+  m.box(0,1.61,r,.036,1,.036,VERDIGRIS)
+  m.cylinder(0,2.14,r,0,.058,.153,6,GOLD)
+  for (const y of [1.18,1.88]) m.box(0,y,r,2*half,.053,.056,iron)
+  for (const sign of [-1,1]) {
+    function loop(a: number): V3 {
+      return [sign*(.19+.164*sin(a)),1.54+.329*cos(a),r]
+    }
+    for (let i = 0; i < 8; i++) m.beam(loop(i*PI/4),loop((i+1)*PI/4),.026,VERDIGRIS)
+    m.box(sign*.19,1.94,r,.101,.101,.031,0xe2b560,0,0,PI/4)
+  }
+}
+
+function shadeTerrace(m: MeshBuilder, x: number) {
+  m.push(x,0,0)
+  m.material = 14
+  m.box(0,-.21,0,11.7,.99,13.5,SAND)
+  m.box(0,.34,0,11.94,.14,13.74,MARBLE)
+  for (let i = 0; i < 7; i++) {
+    m.box(0,.426,(i-3)*1.86,11.25,.038,1.836,i%3 ? 0xd1c4af : 0xd7cbb8)
+  }
+  m.box(0,.11,7.07,4.71,.22,.45,LIMESTONE)
+  m.material = 0
+  for (const k of [-1,1]) {
+    m.box(k*.88,1.28,5.28,.065,1.76,.065,VERDIGRIS)
+    m.beam([k*.88,2.15,5.28],[0,2.84,5.28],.07,VERDIGRIS)
+  }
+  if (x < 0) {
+    for (const k of [-1,1]) {
+      m.push(k*3.68,.44,-2.1,k*.4)
+      m.cylinder(0,2.51,0,.17,.28,5.14,7,0x64543e)
+      m.sphere(0,5.02,0,1.35,3.12,1.28,0x3b5438,8)
+      m.sphere(0,6.7,0,1.03,3.4+k*.35,1.11,0x455e44,8)
+      m.pop()
+    }
+    olive(m,2.53,.445,2.15,1.02,7649)
+  } else {
+    olive(m,.76,.445,-.68,1.42,1202)
+  }
+  m.pop()
+}
+
+function fountain(m: MeshBuilder) {
+  const material = m.material
+  m.push(0,0,0,9.7*DEG)
+  marbleBasin(m)
+  for (let i = 0; i < 20; i++) {
+    m.push(0,0,0,(i+.5)*PI/10)
+    fitting(m)
+    m.pop()
+  }
+  shadeTerrace(m,-14)
+  shadeTerrace(m,14)
+  m.pop()
+  m.material = material
+}
+
 const district: District = {
   id: 'dome',
   issue: 'ATLAS-0010',
   name: 'Haram al-Sharif / Temple Mount',
-  summary: 'The gilded Dome of the Rock stands on a raised court. Eight arcades frame the steps. Farther south, a lead-covered dome marks the al-Qibli prayer hall.',
+  summary: 'The Dome of the Rock rises between the northern portico and the lead-covered dome of al-Qibli. To the east, two paths skirt an olive grove.',
   activities: [
-    'Walking across the paved court to prayer',
-    'Reading in the shade of a stone arcade',
-    'Sketching the glazed tiles of the octagon',
-    'Pausing beside the Dome of the Chain',
+    'Eight stone arcades frame the raised court.',
+    'A round shaft rises above the square base of the north minaret.',
+    'Twenty stone stools surround the marble pool at Al-Kas.',
   ],
   landmarks: [
     {
@@ -699,6 +997,24 @@ const district: District = {
       lon: 35.235620, lat: 31.776190, clear: 32, range: 123, yaw: 2.51,
       note: 'Seven arches face the court at this congregational prayer hall of Al-Aqsa. Its silver-grey outer dome is clad in lead. The adjoining rooms are simplified.',
       build: alQibli,
+    },
+    {
+      id: 'bab-al-asbat', name: 'Bab al-Asbat Minaret',
+      lon: 35.236411, lat: 31.780219, clear: 6, range: 57, yaw: .53,
+      note: 'The square base rises above the northern portico. Its round shaft took shape in the Ottoman period. The arrangement of the adjoining arches is approximate.',
+      build: minaret,
+    },
+    {
+      id: 'eastern-olive-grove', name: 'Eastern olive grove',
+      lon: 35.237030, lat: 31.778494, clear: 14, range: 53, yaw: -1.32,
+      note: 'Olives grow near the al-Ghazali platform in the east. The paths and grove follow the map. The number and spacing of trees are estimates.',
+      build: grove,
+    },
+    {
+      id: 'al-kas', name: 'Al-Kas Fountain',
+      lon: 35.235502, lat: 31.776941, clear: 7, range: 18, yaw: -.35,
+      note: 'A cup rises above the round marble pool between the two main domes. Twenty stone stools encircle it. The heights of the steps and flanking terraces are estimates.',
+      build: fountain,
     },
   ],
 }

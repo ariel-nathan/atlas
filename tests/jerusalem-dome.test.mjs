@@ -5,7 +5,7 @@ import {MeshBuilder, VERTEX_STRIDE as stride} from '../src/mesh.ts'
 import district, {court, courtHeight} from '../src/jerusalem/districts/dome.ts'
 
 const issue = JSON.parse(readFileSync(new URL('../docs/issues/ATLAS-0010.json',import.meta.url)))
-const [shrine,hall] = district.landmarks
+const [shrine,hall,minaret,olives,fountain] = district.landmarks
 const near = (a,b,eps=1e-4) => assert.ok(Math.abs(a-b) < eps,`${a} should be near ${b}`)
 function build(site) {
   const m = new MeshBuilder()
@@ -13,6 +13,8 @@ function build(site) {
   return m.build()
 }
 const rock = build(shrine), qibli = build(hall)
+const tower = build(minaret), grove = build(olives), kas = build(fountain)
+const sites = [[shrine,rock],[hall,qibli],[minaret,tower],[olives,grove],[fountain,kas]]
 
 function level(mesh,y,yaw=0) {
   const v = mesh.vertices, c = Math.cos(yaw*Math.PI/180), s = Math.sin(yaw*Math.PI/180)
@@ -25,10 +27,10 @@ function level(mesh,y,yaw=0) {
   return [...points.values()]
 }
 
-test('the December claim contains both registered landmark anchors and excludes January', () => {
+test('the December claim contains all registered landmark anchors and excludes January', () => {
   assert.equal(district.id,issue.owner)
   assert.equal(district.issue,issue.id)
-  assert.ok(district.summary.length <= 240 && district.activities.length >= 3)
+  assert.ok(district.summary.length <= 240 && district.activities.length === 3)
   assert.deepEqual([issue.from,issue.until],['2026-12-01','2027-01-01'])
   const active = date => issue.from <= date && date < issue.until
   assert.deepEqual(['2026-11-30','2026-12-01','2026-12-31','2027-01-01'].map(active),[false,true,true,false])
@@ -137,7 +139,90 @@ test('al-Qibli has seven northern bays, a 55 by 80 m roof and a lead dome over t
   assert.ok(Math.abs(average(18.61,qibli)) < .12)
 })
 
-for (const [site,mesh] of [[shrine,rock],[hall,qibli]]) {
+test('the northern tower has a 4.5 m square base, a 3 m round shaft and a 28.5 m silhouette', () => {
+  const base = level(tower,-1.20,6)
+  assert.equal(base.length,4)
+  for (const [x,z] of base) {
+    near(Math.abs(x),2.25)
+    near(Math.abs(z),2.25)
+  }
+  const shaft = level(tower,18.92)
+  assert.equal(shaft.length,24)
+  for (const [x,z] of shaft) near(Math.hypot(x,z),1.5)
+  assert.equal(Math.max(...tower.vertices.filter((v,i) => i%stride === 1)),28.5)
+  const portico = level(tower,6.925,6)
+  assert.ok(portico.some(([x]) => x > 43) && portico.some(([x]) => x < -43))
+})
+
+test('Al-Kas has a circular marble pool and twenty sectors with a seat and tap each', () => {
+  const pool = level(kas,1.04)
+  assert.equal(pool.length,40)
+  for (const [x,z] of pool) near(Math.hypot(x,z),2.70)
+  for (const [height,r] of [[.71,3.65],[.897,2.82]]) {
+    const corners = level(kas,height,9.7)
+    const sectors = new Map()
+    for (const [x,z] of corners) {
+      const i = Math.floor((Math.atan2(x,z)+Math.PI)*10/Math.PI)
+      const a = (i+.5)*Math.PI/10-Math.PI
+      const radii = sectors.get(i) ?? []
+      radii.push(x*Math.sin(a)+z*Math.cos(a))
+      sectors.set(i,radii)
+    }
+    assert.equal(sectors.size,20)
+    for (const radii of sectors.values()) {
+      assert.equal(radii.length,4)
+      near(radii.reduce((a,b) => a+b)/4,r)
+    }
+  }
+})
+
+test('the olive grove stays within the mapped strip between the two eastern paths', () => {
+  // OSM way 291836818 relative to the grove centre. © OpenStreetMap contributors, ODbL.
+  const boundary = [
+    [-15.48,33.94],[-19.53,-31.16],[-17.98,-32.96],[10.97,-35.51],
+    [12.67,-33.11],[19.37,29.44],[18.07,30.99],[-13.88,35.49],
+  ]
+  const v = grove.vertices
+  const bases = []
+  for (let i = 0; i < v.length; i += stride) {
+    const x = v[i], z = v[i+2]
+    // Each stump is narrower than 2 m, while distinct trunks are over 7 m apart.
+    if (v[i+1] < -.25 && bases.every(([a,b]) => Math.hypot(x-a,z-b) > 2)) bases.push([x,z])
+    let inside = false
+    for (let j = 0; j < boundary.length; j++) {
+      const [a,b] = boundary[j], [c,d] = boundary[(j+1)%boundary.length]
+      if ((b>z) !== (d>z) && x < a+(z-b)*(c-a)/(d-b)) inside = !inside
+    }
+    assert.ok(inside,`tree extends beyond mapped cover at ${x}, ${z}`)
+  }
+  assert.equal(bases.length,21)
+})
+
+test('the five site envelopes are disjoint and the additions stay at lower terrace grade', () => {
+  assert.deepEqual(district.landmarks.map(l => l.id),[
+    'dome-of-the-rock','al-qibli','bab-al-asbat','eastern-olive-grove','al-kas',
+  ])
+  const extents = []
+  for (const [site,mesh] of sites) {
+    const x0 = (site.lon-shrine.lon)*94718, z0 = (shrine.lat-site.lat)*110880
+    const v = mesh.vertices
+    let west = Infinity, east = -Infinity, north = Infinity, south = -Infinity
+    for (let i = 0; i < v.length; i += stride) {
+      const x = x0+v[i], z = z0+v[i+2]
+      west = Math.min(west,x)
+      east = Math.max(east,x)
+      north = Math.min(north,z)
+      south = Math.max(south,z)
+      if (site !== shrine && v[i+1] < 0) assert.equal(courtHeight(x,z),0)
+    }
+    for (const [w,e,n,s] of extents) {
+      assert.ok(Math.max(w-east,west-e,n-south,north-s) > 25)
+    }
+    extents.push([west,east,north,south])
+  }
+})
+
+for (const [site,mesh] of sites) {
   test(`${site.name} emits a deterministic, bounded mesh with valid normals and leaves the caller intact`, () => {
     const {vertices:v,indices:ix} = mesh
     assert.deepEqual(build(site),mesh)
