@@ -9,12 +9,38 @@ const shutters=[0x51594d,0x564839,0x5c716e,glass]
 // The old pavement ends at cross walls. The retaining face runs north and
 // south beyond the lane, disappearing behind the adjacent houses.
 function retaining(m:M){
-  block(m,3.8,34,7.6,190,-3.6,19.87,0x988366)
-  block(m,3.8,34,7.88,190.15,19.87,20.28,ashlar)
+  // The ground behind the exposed stone is 10 m above the pavement.
+  // Keep the greater height at the old lane, with lower parapets farther
+  // south. Extend the base through the terrain transition under the wall.
+  block(m,3.8,41,7.6,176,-3.6,11.87,0x988366)
+  // Paired portals at the upper end of Street of the Chain. The adjoining
+  // four bays close the short space to the long western colonnade.
+  block(m,2.7,-66.1,10.41,38.2,-3.6,10.035,old)
+  m.push(3.8,10,-54,pi/2)
+  arcade(m,2,5.98,-.19,3.54,2.01,7.6,1.41,pale)
+  block(m,0,0,14,7.63,5.83,7.52,ashlar)
+  block(m,0,0,14.28,7.86,7.52,7.86,pale)
+  for(const side of [-1,1]){
+    m.push(0,0,0,side<0?pi:0)
+    for(let j=-3;j<4;j++)light(m,j*1.92,6.04,3.84,.74,.69,.38,glass,.12,edge)
+    m.pop()
+  }
+  m.pop()
+  m.push(5.17,10,-73.22,pi/2)
+  block(m,0,-4.67,24.44,4.6,-.36,8.19,old)
+  arcade(m,4,5.79,-.16,4.46,2.29,1.07,1.16,ashlar)
+  block(m,0,-2.03,24.47,5.9,7.33,7.57,edge)
+  block(m,0,-3.71,22.4,6.55,7.57,12.34,ashlar)
+  for(let j=-2;j<=2;j++)light(m,j*4.21,8.6,-.39,1.34,1.88,.64,glass,.19,pale)
+  m.pop()
+  for(const [start,end,top] of [[-47,-21,15.76],[-21,21,17.33],[21,35,14.26],[35,129,11.87]]){
+    if(top>11.87)block(m,3.8,(start+end)*.5,7.6,end-start,11.86,top,old)
+    block(m,3.8,(start+end)*.5,7.75,end-start,top,top+.36,ashlar)
+  }
   m.push(0,0,0,-pi/2)
   let y=.02
-  for(let row=0;row<26;row++){
-    const height=row<6?1.17:row<10?1.04:.53
+  for(let row=0;row<22;row++){
+    const height=row<6?1.067:row<10?1.04:.56
     let x=-21
     for(let i=0;x<21;i++){
       const w=Math.min(21-x,(row<6 ? 3.18 : row<10?2.3:1.08)+((i*5+row*3)%7)*.137)
@@ -26,6 +52,13 @@ function retaining(m:M){
       x+=w
     }
     y+=height
+  }
+  // The upper ranges have smaller stones with fewer changes in color.
+  for(const [left,right,rows] of [[-47,-21,9],[21,35,6],[35,129,2]]){
+    for(let j=0;j<rows;j++){
+      const width=(right-left)/Math.ceil((right-left)/3.5)
+      for(let x=left;x<right-.1;x+=width)panel(m,x+width*.5,10.89+j*.52,.04,width-.04,.49,stones[(j+2)%5])
+    }
   }
   m.pop()
   // 28 by 3.6 m clear strip, offset from the furthest ashlar projection.

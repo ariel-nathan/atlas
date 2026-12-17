@@ -13,26 +13,37 @@ function crest(m:M,length:number,d:number,y:number){
 }
 
 function gateway(m:M){
-  block(m,0,0,15.2,14.81,-1.82,.074,old)
-  block(m,0,5.88,15.2,3.15,-2.18,11.94,old)
-  block(m,-5.68,0,3.96,14.1,-2.12,11.94,ashlar)
-  block(m,0,0,15.2,14.81,6.95,12.01,ashlar)
+  // The landmark coordinate marks the outer threshold. A visitor turns
+  // left within the bay to reach the square, between two open arches.
+  m.push(0,0,0,.82)
+  m.push(0,0,5.4)
+  block(m,0,0,10.8,10.8,-1.82,.074,old)
+  block(m,0,4.32,10.8,2.16,-2.18,11.94,old)
+  block(m,-4.32,0,2.16,10.8,-2.12,11.94,ashlar)
+  block(m,0,0,10.8,10.8,5.24,12.01,ashlar)
   for(const angle of [pi,pi/2]){
     m.push(0,0,0,angle)
-    for(const s of [-1,1])block(m,s*4.95,5.67,5.31,3.52,-1.92,7.22,ashlar)
-    arch(m,0,4.25,5.67,4.59,2.29,7.03,3.52,pale,12)
-    block(m,0,7.57,5.94,.34,6.92,7.18,edge)
-    block(m,0,7.53,3.4,.21,7.46,8.4,old)
-    panel(m,0,7.59,7.79,3.16,.67,0xc8b898)
-    for(const x of [-1.1,0,1.1])m.cylinder(x,8.98,7.74,.31,.31,.13,8,pale,0,pi/2)
+    for(const s of [-1,1])block(m,s*3.59,4.29,3.62,2.22,-1.92,5.24,ashlar)
+    arch(m,0,3.83,4.29,3.56,.68,5.24,2.22,pale,12)
+    block(m,0,5.52,4.89,.34,4.94,5.18,edge)
+    block(m,0,5.49,3.26,.21,5.35,6.25,old)
+    panel(m,0,5.46,5.61,3.02,.68,0xc8b898)
+    for(const x of [-1.04,0,1.04])m.cylinder(x,6.87,5.64,.29,.29,.13,8,pale,0,pi/2)
     for(const s of [-1,1]){
-      block(m,s*2.59,7.54,.4,.38,.09,4.37,pale)
-      block(m,s*2.59,7.54,.6,.5,4.01,4.41,edge)
-      m.beam([s*2.93,8.24,7.76],[0,10.72,7.76],.24,pale,.25)
+      block(m,s*2.16,5.54,.43,.38,.09,3.91,pale)
+      block(m,s*2.16,5.54,.6,.5,3.72,4.09,edge)
+      block(m,s*2.77,5.55,.43,.46,.06,6.29,ashlar)
+      block(m,s*2.77,5.55,.71,.6,6.07,6.38,edge)
+      // The pointed outer frame springs above the lower, flatter arch.
+      const p=(i:number):[number,number,number]=>[
+        s*2.77*(1-(i/7)**1.8),6.38+2.69*i/7,5.72
+      ]
+      for(let j=0;j<7;j++)m.beam(p(j),p(j+1),.32,j%2?ashlar:pale,.28)
     }
     for(let i=0;i<10;i++){
-      const ring=(k:number,r:number):[number,number,number]=>[-r*Math.cos(pi*k/10),4.25+r*Math.sin(pi*k/10),7.64]
-      m.quad(ring(i,2.295),ring(i+1,2.295),ring(i+1,2.74),ring(i,2.74),i%2?old:pale)
+      const ring=(k:number,r:number):[number,number,number]=>[
+        -(1.78+r)*Math.cos(pi*k/10),3.83+(.68+r)*Math.sin(pi*k/10),5.65]
+      m.quad(ring(i,0),ring(i+1,0),ring(i+1,.38),ring(i,.38),i%2?old:pale)
     }
     m.pop()
   }
@@ -40,17 +51,19 @@ function gateway(m:M){
     m.push(0,0,0,i*pi/2)
     for(let row=0;row<15;row++){
       const odd=row%2===1
-      for(let t=0;t<(odd?10:9);t++){
-        const left=Math.max(-7.39,(t-4.5-(odd?.5:0))*1.64)
-        const right=Math.min(7.39,left+(odd&&t===0?.82:1.64))
+      for(let t=0;t<(odd?8:7);t++){
+        const left=Math.max(-5.39,(t-3.5-(odd ? .5:0))*1.54)
+        const right=Math.min(5.39,left+(odd&&t===0 ? .77:1.54))
         const x=(left+right)*.5
-        if((i===1||i===2)&&Math.abs(x)<3.19&&row<9)continue
-        panel(m,x,row*.77+.063,7.7,right-left-.038,.74,[0xb29f80,ashlar,0xbca585,0xcab697][(row*3+t)%4])
+        if((i===1||i===2)&&Math.abs(x)<2.67&&row<7)continue
+        panel(m,x,row*.77+.063,5.43,right-left-.038,.74,[0xb29f80,ashlar,0xbca585,0xcab697][(row*3+t)%4])
       }
     }
-    crest(m,15.17,7.05,12)
+    crest(m,10.78,4.97,12)
     m.pop()
   }
+  m.pop()
+  m.pop()
 }
 
 // A small hotel façade at the head of the street. Deep ground-floor arcades,
@@ -94,14 +107,12 @@ function lodging(m:M,length:number,n:number,h:number){
 }
 
 export const jaffa=mason(m=>{
-  m.push(0,0,0,-.19)
   gateway(m)
-  m.push(31.7,0,.46)
-  lodging(m,33.21,7,12.15)
+  m.push(21.17,0,-17.38,.36)
+  lodging(m,27.18,6,12.15)
   m.pop()
-  m.push(64.28,0,3.22,-.117)
-  lodging(m,26.8,6,12.86)
-  m.pop()
+  m.push(62.23,0,-18.5,.02)
+  lodging(m,29.74,6,12.86)
   m.pop()
 })
 

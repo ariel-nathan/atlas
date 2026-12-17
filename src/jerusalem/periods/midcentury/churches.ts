@@ -216,38 +216,47 @@ export const redeemer=mason(m=>{
 })
 
 export const dormition=mason(m=>{
-  m.push(0,0,0,-.28)
-  disc(m,0,0,14.81,-1.54,13.48,pale,24)
+  m.push(0,0,0,-.09)
+  disc(m,0,0,11.02,-1.54,13.48,pale,24)
   for(let i=0;i<6;i++){
     const a=i*pi/3
     m.push(0,0,0,a)
-    disc(m,0,13.16,4.88,-1.23,9.41,ashlar,12)
-    smooth(m,()=>cap(m,0,13.16,9.41,5.11,2.77,lead))
+    disc(m,0,10.16,3.98,-1.23,9.41,ashlar,12)
+    smooth(m,()=>cap(m,0,10.16,9.41,4.16,2.77,lead))
     for(const j of [-1,0,1]){
-      m.push(0,0,13.16,j*pi/6)
-      light(m,0,3.58,4.76,1.06,2.77,.71,glass,.19,pale)
+      m.push(0,0,10.16,j*pi/6)
+      light(m,0,3.58,3.89,1.06,2.77,.71,glass,.19,pale)
       m.pop()
     }
     m.pop()
   }
-  drum(m,14.44,12.89,7.69,16)
+  drum(m,10.16,12.89,7.69,16)
   smooth(m,()=>{
-    turn(m,[[14.93,20.56],[14.3,21.76],[7.11,32.66],[3.18,37.24],[0,39.67]],24,lead,0x5f676e)
+    turn(m,[[10.65,20.56],[10.38,21.76],[5.41,32.66],[2.57,37.24],[0,39.67]],24,lead,0x5f676e)
     cross(m,39.47,2.28)
   })
   for(let i=0;i<4;i++){
-    const a=pi*.25+i*pi*.5,x=Math.sin(a)*14.29,z=Math.cos(a)*14.29
+    const a=pi*.25+i*pi*.5,x=Math.sin(a)*10.42,z=Math.cos(a)*10.42
     disc(m,x,z,2.19,4.17,24.26,ashlar,10)
     disc(m,x,z,2.4,23.89,24.29,edge,10)
     m.cylinder(x,26.77,z,0,2.49,5.03,10,lead)
   }
-  block(m,20.8,-4.26,25.73,16.96,-1.44,9.46,ashlar)
-  smooth(m,()=>roof(m,20.8,-4.26,26.24,17.52,9.46,2.04,clay))
-  for(const x of [17.16,21.9,26.65,31.36]){
-    light(m,x,4.19,4.28,1.98,2.49,1.02,glass,.16,pale)
-    light(m,x,.37,4.28,1.91,2.19,.96,dusk,.16,pale)
+  // The convent and detached bell tower lie southwest of the round church.
+  for(const [x,z,yaw] of [[-11.43,18.51,0],[-23.92,8.26,pi/2]]){
+    m.push(x,0,z,yaw)
+    block(m,0,0,22.13,9.97,-1.44,9.46,ashlar)
+    smooth(m,()=>roof(m,0,0,22.64,10.51,9.46,2.04,clay))
+    for(const side of [0,pi]){
+      m.push(0,0,0,side)
+      for(const x of [-8.31,-4.15,0,4.15,8.31]){
+        light(m,x,4.19,5.01,1.73,2.49,1.02,glass,.16,pale)
+        light(m,x,.37,5.01,1.91,2.19,.96,dusk,.16,pale)
+      }
+      m.pop()
+    }
+    m.pop()
   }
-  m.push(30.94,0,-10.43)
+  m.push(-28.43,0,32.31)
   block(m,0,0,8.95,8.95,-1.38,29.24,pale)
   for(let i=0;i<4;i++){
     m.push(0,0,0,i*pi/2)

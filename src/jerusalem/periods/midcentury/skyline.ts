@@ -141,7 +141,9 @@ export const rockefeller=mason(m=>{
 })
 
 export const terminus=mason(m=>{
-  m.push(0,0,0,1.1)
+  // The long platform lies west of the building. The line curves east
+  // slightly on its way south through the yard.
+  m.push(0,0,0,-pi/2+.07)
   block(m,0,0,53.16,18.82,-2.36,.47,old)
   block(m,0,0,16.1,11.27,.47,9.11,ashlar)
   block(m,0,0,16.61,11.72,9.11,9.5,pale)
