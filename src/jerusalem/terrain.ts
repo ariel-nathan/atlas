@@ -65,6 +65,13 @@ function split(i:number,j:number,h:number){
   }
   return -1
 }
+// Surface overlays use the very same grid spacing and stitched diagonals.
+// Publish only the horizontal layout, independent of the dated heights.
+export const surfaceBands=grids.map(({inner,outer,step,r,h})=>({
+  inner,outer,step,r,h,stitch:(i:number,j:number)=>split(i,j,h)
+}))
+export const stitchSide={top:TOP,bottom:BOTTOM,left:LEFT,right:RIGHT} as const
+
 function midpoint(i:number,j:number,side:number,h:number,count:number){
   return count+4*((side<2?i:j)+h)+side
 }

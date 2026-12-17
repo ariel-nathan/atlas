@@ -1,3 +1,4 @@
+import {drape} from './drape.ts'
 import {smooth,mix} from '../math.ts'
 import type {Anchor} from './registration.ts'
 import type {MeshBuilder,V3} from '../mesh.ts'
@@ -63,38 +64,29 @@ function way(m:MeshBuilder,g:Ground,s:Point,t:Point,q:Trace,year:number){
   const paved=q.kind==='street'&&year>=1912
   const isPath=q.kind==='path'
   const rail=q.kind==='rail'
-  const runs=Math.ceil(len/(rail?2.3:2.7))
+  const runs=Math.ceil(len/2.3)
   const color=isPath?0xbea682:paved?year>=1945?0x8c8881:0xb5a894:rail?0xa4937a:0xcdbfa3
-  function row(k:number):Row{
-    const x=s[0]+dx*k,z=s[1]+dz*k
-    return (w,h=0)=>{
-      const u=x+nx*w,v=z+nz*w
-      return [u,g(u,v)+.065+h,v]
-    }
-  }
   m.material=rail||isPath||paved?1:7
-  const bands=Math.max(1,Math.ceil(q.width/2.45))
-  let a=row(-Math.min(r*.18,.4)/len)
-  for(let i=0;i<runs;i++){
-    const b=row((i+1)/runs+(i===runs-1?Math.min(r*.18,.4)/len:0))
-    for(let j=0;j<bands;j++)top(m,a,b,-r+q.width*j/bands,-r+q.width*(j+1)/bands,0,color)
-    if(rail){
-      m.material=0
-      for(const side of [-1,1]){
-        // Gauge is measured between the inside faces. At the Jerusalem
-        // end the widened wartime track changed again in June 1918.
-        const inner=year<1915?.5:year<1918?.525:.7175
-        const halfHead=.033
-        const offset=side*Math.min(r-halfHead,inner+halfHead)
-        top(m,a,b,offset-halfHead,offset+halfHead,.15,0x554e42)
-      }
-      for(let k=0;k<3;k++){
-        const f=(i+(k+.5)/3)/runs,l=Math.min(1.2,r)
-        top(m,row(f-.094/len),row(f+.094/len),-l,l,.08,0x715943)
-      }
-      m.material=1
-    }
-    a=b
+  const overlap=Math.min(r*.18,.4)/len
+  function paint(lo:number,hi:number,lift:number,tint:number,start=-overlap,end=1+overlap){
+    const point=(k:number,w:number):Point=>[s[0]+dx*k+nx*w,s[1]+dz*k+nz*w]
+    drape(m,[point(start,lo),point(end,lo),point(end,hi),point(start,hi)],g,lift,tint)
+  }
+  paint(-r,r,.065,color)
+  if(!rail)return
+  m.material=0
+  // Gauge is measured between the inside faces. At the Jerusalem
+  // end the widened wartime track changed again in June 1918.
+  const inner=year<1915?.5:year<1918?.525:.7175
+  const halfHead=.033
+  for(const side of [-1,1]){
+    const offset=side*Math.min(r-halfHead,inner+halfHead)
+    paint(offset-halfHead,offset+halfHead,.215,0x554e42)
+  }
+  m.material=1
+  for(let i=0;i<runs;i++)for(let k=0;k<3;k++){
+    const f=(i+(k+.5)/3)/runs,l=Math.min(1.2,r)
+    paint(-l,l,.145,0x715943,f-.094/len,f+.094/len)
   }
 }
 /** Join the sketched channel ends to the two matching abutments.

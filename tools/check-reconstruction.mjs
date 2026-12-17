@@ -19,7 +19,7 @@ const years=process.argv.slice(2).map(Number)
 for(const y of years)assert.ok(all.some(p=>p.year===y),'No reconstruction for '+y)
 const chosen=all.filter(p=>!years.length||years.includes(p.year)).sort((a,b)=>a.year-b.year)
 assert.ok(chosen.length)
-let total=0
+let total=0,samples=0,worst=0
 for(const p of chosen){
   const start=performance.now()
   const {snapshot,groups}=reconstruct(p,elev,spatial)
@@ -59,6 +59,25 @@ for(const p of chosen){
     assert.ok(Number.isFinite(b.x+b.y+b.z+b.r)&&b.r>0&&b.indices.length%3===0)
     assert.ok(b.paving>=0&&b.paving<=b.indices.length)
     bytes+=b.vertices.byteLength+b.indices.byteLength
+    // Indices after the solid portion are the streets and railway strips.
+    // Read the actual packed geometry including the stitched terrain rings.
+    // Check the inside of each face, not only its snapped end points.
+    const v=b.vertices
+    for(let i=b.paving;i<b.indices.length;i+=3){
+      const a=b.indices[i]*6,b1=b.indices[i+1]*6,c=b.indices[i+2]*6
+      const left=v[a+1]-g(v[a],v[a+2])
+      const expected=left<.105?.065:left<.18?.145:.215
+      for(let k=0;k<4;k++){
+        const s=k===0?1/3:k===1?0:.5,t=k===0?1/3:k===2?0:.5,u=1-s-t
+        const x=v[a]*s+v[b1]*t+v[c]*u
+        const y=v[a+1]*s+v[b1+1]*t+v[c+1]*u
+        const z=v[a+2]*s+v[b1+2]*t+v[c+2]*u
+        const err=Math.abs(y-g(x,z)-expected)
+        if(!(err<.002))throw Error(p.year+' road at '+x+','+z+' off surface by '+err+' m')
+        samples++
+        worst=Math.max(worst,err)
+      }
+    }
   }
   total+=houses
   console.log([p.year,p.id,p.landmarks.length+' sites',houses+' houses',
@@ -66,3 +85,4 @@ for(const p of chosen){
     plants.length/8+' plants',(bytes/1048576).toFixed(1)+' MiB mesh',Math.round(built)+' ms'].join(' · '))
 }
 console.log('Checked '+total.toLocaleString('en')+' footprints across '+chosen.length+' dated scenes.')
+console.log('Checked '+samples.toLocaleString('en')+' road and rail points. Largest height error '+(1000*worst).toFixed(3)+' mm.')

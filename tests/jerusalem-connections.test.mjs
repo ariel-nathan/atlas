@@ -13,8 +13,9 @@ test('The Jerusalem railway records the inner rail gap at each dated terminus',(
     const v=m.build().vertices
     const edges=new Set()
     for(let i=0;i<v.length;i+=VERTEX_STRIDE)if(v[i+1]>.21)edges.add(v[i])
-    const [a,b,c,d]=[...edges].sort((x,y)=>x-y)
-    assert.equal(edges.size,4)
+    // Terrain seams may add vertices in the interior of the rail head.
+    const west=[...edges].filter(x=>x<0),east=[...edges].filter(x=>x>=0)
+    const [a,b,c,d]=[Math.min(...west),Math.max(...west),Math.min(...east),Math.max(...east)]
     assert.ok(Math.abs(c-b-width)<1e-5,year)
     assert.ok(Math.abs(d-c-.066)<1e-5&&Math.abs(b-a-.066)<1e-5)
   }
