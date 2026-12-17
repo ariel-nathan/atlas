@@ -1,0 +1,8 @@
+{
+  "id": "CORE-STREETS",
+  "owner": "streets",
+  "branch": "core/streets",
+  "brief": "docs/research/core-streets.md",
+  "title": "Modern street-level urban architecture",
+  "focus": "Generate mapped, stylized Jerusalem limestone architecture at close range with roofs, balconies, doors and windows. Preserve actual building polygons and heights."
+}
