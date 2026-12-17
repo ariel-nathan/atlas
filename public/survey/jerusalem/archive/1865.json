@@ -1,0 +1,27 @@
+{
+  "year": 1865,
+  "file": "1865.jpg",
+  "west": 35.22160537288225,
+  "south": 31.767170970999857,
+  "east": 35.24018351190162,
+  "north": 31.789804790073582,
+  "width": 2872,
+  "height": 4096,
+  "source": "https://commons.wikimedia.org/wiki/File:1865_Ordnance_Survey_of_Jerusalem_Old_City_full_map.jpg",
+  "title": "Ordnance Survey of Jerusalem, 1864–65",
+  "attribution": "Charles W. Wilson, 1865. Public domain via Wikimedia Commons. Controls © OpenStreetMap contributors (ODbL 1.0).",
+  "errorMetres": 3.84,
+  "controlSource": "https://www.openstreetmap.org/copyright",
+  "originalPixelToMetres": [
+    [
+      0.1613510446776177,
+      -0.00017316707340655634,
+      -1004.3685590255074
+    ],
+    [
+      0.0007046971042041385,
+      0.1651700072564957,
+      -1610.719670886029
+    ]
+  ]
+}
