@@ -32,5 +32,34 @@
     "reviewedAt": "2026-12-16T11:20:58.214Z",
     "receipt": "5c0e28f72fc5625aba9c3e49dd636bb84e4081997ed619c03680257753c65acf",
     "verifiedAt": "2026-12-16T11:22:56.263Z"
+  },
+  {
+    "issue": {
+      "id": "ATLAS-0002",
+      "owner": "sepulchre",
+      "branch": "history/jerusalem-sepulchre",
+      "brief": "docs/research/jerusalem-sepulchre.md",
+      "place": "Jerusalem · Christian Quarter · Church of the Holy Sepulchre",
+      "period": "Present-day reconstruction, December 2026",
+      "from": "2026-12-01",
+      "until": "2027-01-01",
+      "bounds": [
+        [
+          35.22755,
+          31.77705,
+          35.23065,
+          31.78085
+        ]
+      ],
+      "focus": "The church, its contrasting domes, belfry and forecourt, plus the surrounding lanes.",
+      "criteria": [
+        "Use an exclusive WGS 84 anchor inside the assigned box. This is an editing boundary, not a political or neighborhood boundary.",
+        "Research published civilian sources before implementation. Distinguish contemporary evidence, historical context, inferences and illustrative simulation. Date every underlying dataset.",
+        "Deliver the detailed stylized landmark, test, complete brief with source locators and attribution, issue JSON, and proposed PR body on the designated branch.",
+        "Verify dimensions, orientation, material choices, pedestrian scale, surrounding culture and plausible civilian routines. No real personal information or security infrastructure."
+      ]
+    },
+    "status": "claimed",
+    "claimedAt": "2026-12-17T00:52:28.445Z"
   }
 ]
