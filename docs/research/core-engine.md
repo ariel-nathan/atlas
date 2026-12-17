@@ -1,0 +1,30 @@
+# CORE-ENGINE · Walking in Jerusalem in December 2026
+
+This shared system models a fictional street population in central Jerusalem. The engine has no geographic claim or observation of individual people. Its reference point is the project origin at 35.231° E, 31.777° N. The map author supplies public street polylines in tangent metres east and south. The renderer supplies elevation.
+
+## Evidence and chronology
+
+- The [Hebrew University Urban Clinic presentation, תחבורה בעיר העתיקה](https://en.urbanclinic.huji.ac.il/sites/default/files/urbanclinic/files/merav_transportation.pdf#page=4), undated, slides 2–4, describes a roughly square-kilometre Old City. The street photograph and accessibility map on slide 4 distinguish ramped lanes and stairways. This gives context for short trips, turns and slow links. The model does not infer which lanes any particular person could navigate.
+- [Access Israel, The Old City of Jerusalem](https://aisrael.org/en/useful-info/accessible-tourism/the-old-city-of-jerusalem/), 23 March 2024, opening paragraphs and “Accessible JLM Application”, records partial accessibility improvements and describes the separate maps for step-free movement. The public graph has no such audit. A graph route in this reconstruction makes no claim about current access.
+- [Jerusalem Municipality, מסלולי הליכה בשכונות העיר](https://jerusalem.datacity.org.il/dataset/walking-roads), “נתונים וקבצים”, lists a December 2023 resource and July 2025 Hebrew, English and Arabic editions of neighborhood walking routes. The portal distinguishes upload and update dates below “מידע נוסף”. This supports leisure walking as a modeled activity. No coordinates or tables were extracted.
+- [iTravelJerusalem, Old City Marketplaces](https://www.itraveljerusalem.com/tour/marketplaces-in-the-old-city), undated, tour description, describes markets used by merchants, visitors and local residents. [The Jerusalem Convention Bureau's seasonal guide](https://conventions.itraveljerusalem.com/article/the-magic-of-jerusalem-in-q-4), 14 October 2026, sections “Christmas in Jerusalem” and “Christmas Market at the New Gate”, proposes evening walks and a market at New Gate. Dates and times for that market were still pending. The simulation includes work, shopping and evening visits without claiming a particular crowd, venue, holiday schedule or opening time.
+
+These sources describe different years, purposes and levels of access. None gives a December 2026 pedestrian census, a complete map of all public connections or a record of individual journeys. Count, proximity to the origin, activity times, lane offsets, and the number and length of trips are simulation choices. Destinations represent street frontages rather than verified addresses.
+
+## Movement scale
+
+Murtagh et al., [Outdoor Walking Speeds of Apparently Healthy Adults](https://link.springer.com/article/10.1007/s40279-020-01351-3), online 8 October 2020, *Sports Medicine* 51 (2021), pp. 125–141, abstract results and §4, found pooled outdoor speeds of 0.82, 1.31 and 1.72 m/s under slow, usual and fast instructions. These are broad adult comparisons from multiple countries. A walking pace near 1.3 m/s on level streets and slower movement on stairs are plausible visual settings. The exact spread and step penalty are design choices. Weather, crowd pressure, age and individual mobility are outside this model.
+
+## Registration and reuse
+
+The simulated civil clock starts at 00:00 on 1 December 2026 in Jerusalem, Gregorian calendar. The geographic target is the month ending just before 1 January 2027. The standalone demonstration can replay a synthetic day. It supplies no evidence about other periods. Geometry, labels, landmarks, building dates, clothing and ground conditions belong to their respective authors. This issue redistributes no third-party map, image, dataset or code. See the supplying street dataset for its source and reuse terms.
+
+## Implementation choices
+
+The adapter admits footways, paths, pedestrian streets, living streets and steps. Shared residential, service, cycle, track and unclassified links receive lower origin weights. Tertiary streets require at least 4.7 m of mapped width, a visual clearance rule agreed with the vehicle author. The adapter excludes major through roads, their ramps, city walls and unknown features. It assumes the map author has selected public links. It cannot decide legal access or closures from geometry alone.
+
+The compiler matches explicitly shared vertices on a centimetre grid. Long spans receive private intermediate points so a crossing above another street does not silently become a junction. The root distribution weights segment length, foot traffic preference and distance bands at 600, 900 and 1,150 m from the origin. The bands focus detail around the Old City, including Jaffa and Damascus Gate streets, and leave a smaller sample in the wider city. They are rendering choices without demographic meaning.
+
+Up to 768 local trees search outward by cumulative walking cost from sampled origins. A tree stops at 640 vertices or 500 equivalent metres. Stairs cost 1.38 times horizontal distance. A household shares a home frontage and individuals select separate activity points inside that connected tree. Trips use the common branch between two points, including partial street segments and return journeys from dead ends. A trip can be less direct than a citywide shortest route. No trip needs an invented connector across a disconnected street component.
+
+Nominal individual paces range from 1.03 to 1.59 m/s. People ease into walks, anticipate turns, stop, and sometimes make short trips during an activity. Lateral offsets narrow at junctions. Individuals can overlap each other or traffic and do not queue. An idle figure at a street frontage represents a person at the associated activity, including indoor activity if the renderer chooses to display it. See [the engine notes](../../engine/README.md) for clock conventions, activity codes, build checks and the separate household integration.
