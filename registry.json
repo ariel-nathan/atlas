@@ -797,5 +797,34 @@
     },
     "status": "claimed",
     "claimedAt": "2026-12-17T05:24:47.888Z"
+  },
+  {
+    "issue": {
+      "id": "ATLAS-0026",
+      "owner": "hasmonean",
+      "branch": "history/jerusalem-hasmonean",
+      "brief": "docs/research/jerusalem-hasmonean.md",
+      "place": "Jerusalem · Hasmonean Jerusalem",
+      "period": "Circa 100 BCE",
+      "from": "-0100-01-01",
+      "until": "-0099-01-01",
+      "bounds": [
+        [
+          35.146,
+          31.705,
+          35.316,
+          31.849
+        ]
+      ],
+      "focus": "Reconstruct the city c. 100 BCE. Distinguish pre-Herodian construction, the debated course of walls, Hellenistic water systems, valleys, burials and the district of the sanctuary. Avoid projecting the Herodian platform or late paving backwards.",
+      "criteria": [
+        "One original Jerusalem reconstruction anchored in a dated archaeological or survey horizon. Map the extent of settlement and surrounding land, streets and public architecture in metres.",
+        "No demographic modeling, people, economics, weapons or operational security details. A model represents the fabric of a place.",
+        "Provide thorough primary and scholarly research, precise source locators, chronological comparisons, a geographic control table, explicit uncertainty, original code and tests, attribution and a pull request.",
+        "Use only the project’s native geometry writer and period schema. Keep historical assumptions visible."
+      ]
+    },
+    "status": "claimed",
+    "claimedAt": "2026-12-17T05:24:49.400Z"
   }
 ]
