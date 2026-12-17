@@ -1,4 +1,6 @@
 import type {Period} from '../period.ts'
+import {railwayStops,railwayPad} from './clocktower/terminus.ts'
+import {colony} from './clocktower/colony.ts'
 import {gates} from './clocktower/gate.ts'
 import {precinct} from './clocktower/court.ts'
 import {oldCity} from './clocktower/oldcity.ts'
@@ -19,11 +21,15 @@ const clocktower:Period={
     'A line of new neighborhoods follows Jaffa Road northwest.',
     'The tall roof of the Dormition church overlooks Mount Zion.'
   ],
-  landmarks:[...gates,...precinct,...oldCity,...outskirts,mamillaStop],
+  landmarks:[...gates,...precinct,...oldCity,...outskirts,...railwayStops,...colony,mamillaStop],
   zones,buildings,routes,
   pads:[
     {outline:enclosure,altitude:739},
-    {outline:[[-641,1067],[-584,1065],[-576,1189],[-634,1191]],altitude:747},
+    // Wilson gives 2528.2 feet outside the gate and 2528 in the hotel street.
+    {outline:[[-374,27],[-351,13],[-318,21],[-295,18],[-245,7],[-216,17],
+      [-211,36],[-246,41],[-277,46],[-304,57],[-323,68],[-339,68],[-358,50],[-374,43]],
+      altitude:770.58},
+    railwayPad,
     mamillaBed
   ]
 }

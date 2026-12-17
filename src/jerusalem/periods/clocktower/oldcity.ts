@@ -113,49 +113,129 @@ function rose(m:M,r:number){
   m.cylinder(0,0,.419,.18*r,.18*r,.09,10,honey,0,pi/2)
 }
 
+function westPortal(m:M){
+  // Recessed orders, paired columns and console cornice in matpc.07343.
+  m.push(-20.43,0,-3.19,-pi/2)
+  for(let i=0;i<4;i++){
+    const w=5.76-i*.77
+    windowBay(m,0,-.18,.12*i,w,3.97,w/2,.183,i%2?bone:lime,false,bone,14)
+    for(const s of sides){
+      const x=s*(w*.5+.04)
+      m.cylinder(x,1.74,.12*i+.143,.12,.158,3.78,8,bone)
+      m.box(x,3.64,.12*i+.15,.38,.33,.38,lime)
+      m.cylinder(x,3.51,.12*i+.15,.227,.153,.27,6,bone)
+      stone(m,x,.12*i+.19,-.23,.27,.44,.41,lime)
+    }
+  }
+  m.box(0,1.62,.486,3.19,3.71,.118,0x674733)
+  m.box(0,1.74,.583,.21,3.84,.19,bone)
+  m.box(0,3.58,.52,3.79,.311,.32,bone)
+  m.cylinder(0,4.55,.538,.54,.54,.227,12,lime,0,pi/2)
+  for(const y of [.52,1.92,3.06])for(const s of sides){
+    m.box(s*.906,y,.561,1.28,.093,.058,iron)
+    for(const x of [.48,1.05,1.43])m.box(s*x,y,.617,.122,.122,.08,brass,0,0,pi/4)
+  }
+  for(let j=-5;j<=5;j++)m.box(j*.588,7.18,.21,.254,.48,.44,lime,.32)
+  m.box(0,7.47,.2,6.74,.294,.64,bone)
+  m.push(0,11.32,0)
+  rose(m,2.22)
+  m.pop().pop()
+}
+
 function redeemer(m:M){
-  m.push(0,0,0,.101)
-  body(m,0,0,10.78,38.52,19.84,honey)
-  body(m,0,0,15.98,38.56,10.65,lime,10.28)
-  hip(m,0,0,16.11,39,11.01,2.71,0x996143,.95)
+  m.push(0,0,0,.012)
+  body(m,-3.21,0,10.78,34.19,13.31,lime)
+  body(m,-3.21,0,15.42,34.22,8.32,bone,10.28)
+  hip(m,-3.21,0,15.61,34.54,8.75,2.41,0x96694f,.98)
+  body(m,9.6,0,14.47,8.22,23.28,lime)
+  m.push(9.6,0,0,pi/2)
+  hip(m,0,0,14.69,23.74,8.95,2.39,0xa66c48,.97)
+  m.pop()
   for(const side of sides){
-    m.box(0,11.69,7.7*side,38.82,.28,5.51,0xab6845,side*.31)
-    for(let i=0;i<6;i++){
-      m.push(-15.52+i*6.17,0,side*9.95,side>0?0:pi)
+    m.box(-7.51,11.37,5.41*side,25.59,.24,3.28,0xaa6b47,0,side*.38)
+    for(let i=0;i<4;i++){
+      m.push(-17.46+i*6.41,0,side*6.69,side>0?0:pi)
       windowBay(m,0,4.39,0,1.53,3.22,.84,.21,glass)
-      m.box(-2.85,4.82,.18,.71,9.68,.71,buff)
-      windowBay(m,0,12.46,-4.55,1.53,1.68,.81,.23,glass)
+      m.box(-2.79,4.82,.18,.58,9.68,.71,buff)
+      windowBay(m,0,12.07,-2.51,1.46,1.57,.742,.23,glass)
+      m.pop()
+    }
+    m.push(9.6,0,side*11.71,side>0?0:pi)
+    for(const i of [-1,1]){
+      windowBay(m,i*1.37,5.1,.009,2.31,4.84,1.23,.32,glass)
+      for(let j=-2;j<=2;j++){
+        panel(m,i*1.37+j*.426,5.14,.072,.055,4.76,j%2?0xab553b:0xc08d56)
+      }
+      for(let j=0;j<8;j++)panel(m,i*1.37,5.52+j*.572,.079,2.17,.035,iron)
+    }
+    m.pop()
+  }
+  // Three apses, around the east arm, below the pale crossing drum.
+  for(const s of [-1,0,1]){
+    const x=s?13.63:15.38,z=s*7.34,r=s?2.74:4.69,h=s?9.17:11.87
+    m.cylinder(x,(h-2)/2,z,r,r,h+2,16,honey)
+    m.cylinder(x,h+.07,z,r+.23,r+.23,.37,16,bone)
+    m.cylinder(x,h+1.13,z,.06,r+.35,1.96,16,0x9d6a4c)
+    for(const angle of [-.65,0,.65]){
+      m.push(x,0,z,pi/2+angle)
+      windowBay(m,0,h-5.81,r+.01,.97,3.36,.54,.15,glass)
+      for(const d of sides)panel(m,d*.19,h-5.76,r+.093,.121,3.27,d===1?0xb35b42:0xc6a05c)
       m.pop()
     }
   }
-  m.cylinder(18.7,5.12,0,5.61,5.61,13.92,12,honey)
-  m.cylinder(18.7,13.03,0,0,5.88,2.39,12,lead)
-  drum(m,4,0,15.4,4.42,6.23,buff,12)
-  dome(m,4,0,19.98,6.38,4.34,lead)
-  cross(m,4,0,24.26,2.04)
-  m.push(-19.36,0,0,-pi/2)
-  for(let j=0;j<3;j++)windowBay(m,0,0,.15*j,5.77-j*.78,4.1,2.88-j*.41,.28,j===2?cedar:ashlar)
-  m.push(0,11.32,0)
-  rose(m,2.37)
-  m.pop().pop()
-  m.push(-13.7,0,10.1)
-  body(m,0,0,29.6,7.83,7.83,lime)
-  for(const h of [12,23.17,29.44])m.box(0,h,0,8.19,.34,8.19,honey)
-  facades(m,7.83,7.83,()=>{
+  drum(m,9.6,0,15.34,4.7,5.11,lime,10)
+  dome(m,9.6,0,20.11,5.37,4.01,0xc7bda7)
+  cross(m,9.6,0,24.04,1.86)
+  westPortal(m)
+  // The square tower occupies the SW bay. ZDPV 1898 reports 45.5 m.
+  m.push(-16.62,0,3.85)
+  body(m,0,0,28.17,7.16,7.16,lime)
+  for(const h of [11.32,16.74,27.98])m.box(0,h,0,7.63,.32,7.63,bone)
+  facades(m,7.16,7.16,()=>{
     for(const s of sides){
-      m.box(s*3.44,14,.11,.85,28,.46,buff)
-      for(const y of [13,24.42])windowBay(m,s*1.14,y,0,1.29,2.82,.73,.19,glass)
+      m.box(s*3.08,14,.062,.927,27.93,.313,bone)
+      windowBay(m,s*1.24,12.54,.069,1.99,2.14,.91,.19,buff)
+      windowBay(m,s*1.24,13.42,.136,.44,1.28,.22,.094,glass)
+      windowBay(m,s*.321,21.17,.081,.42,1.94,.26,.111,glass)
     }
+    for(let j=-2;j<=2;j++)windowBay(m,j*.864,25.91,.017,.83,.31,.43,.11,buff)
+    m.cylinder(0,23.94,.087,.571,.571,.159,10,bone,0,pi/2)
+    m.cylinder(0,23.94,.191,.411,.411,.085,10,glass,0,pi/2)
   })
-  for(const b of [29.63,35.16]){
-    facades(m,6.39,6.39,()=>{
-      arcade(m,3,2.13,b,b+3.21,b+4.82,.95,.64,1.32,false,honey,6)
-    })
-    m.box(0,b+5.19,0,8.08,.77,8.08,lime)
+  facades(m,5.61,5.61,()=>{
+    arcade(m,2,2.805,28.21,32.81,36.82,1.08,.79,1.52,false,lime,8)
+    for(let i=-3;i<=3;i++)m.box(i*.67,35.19,.83,.523,.523,.21,buff,0,0,pi/4)
+  })
+  for(const s of [-1,0,1]){
+    m.cylinder(s*1.49,32.22,0,.431,.688,1.37,9,0x887751)
+    m.cylinder(s*1.49,31.48,0,.73,.82,.17,9,brass)
+    m.box(s*1.49,33.83,0,.12,2.11,.11,iron)
   }
-  hip(m,0,0,40.73,8.15,8.15,5.48,lead,0)
-  cross(m,0,0,46.12,2.02)
-  m.pop().pop()
+  m.box(0,34.94,0,4.99,.16,.18,cedar)
+  facades(m,5.86,5.86,()=>{
+    arcade(m,4,1.465,36.94,38.17,39.31,.56,.41,1.13,false,honey,6)
+    for(let j=-4;j<=4;j++)m.box(j*.807,39.53,.602,.247,.62,.51,lime)
+  })
+  m.box(0,39.88,0,7.86,.31,7.86,bone)
+  hip(m,0,0,40.12,8.08,8.08,4.68,0x7f8182,0)
+  m.cylinder(0,45.07,0,.031,.071,.82,8,brass)
+  m.pop()
+  // Retain part of the older southern cloister around its square walk.
+  for(const s of sides){
+    m.push(5,0,26+s*9.85,s<0?0:pi)
+    arcade(m,4,4.78,-1.53,2.71,5.52,1.94,.96,1.77,false,buff)
+    m.pop()
+    m.push(5+s*9.85,0,26,-s*pi/2)
+    arcade(m,4,4.78,-1.53,2.71,5.52,1.94,.96,1.77,false,buff)
+    m.pop()
+  }
+  body(m,-12.83,28.49,8.11,12.09,22.39,honey)
+  for(const k of [-2,-1,0,1,2]){
+    m.push(-18.98,0,28.49+k*4.28,-pi/2)
+    windowBay(m,0,4.29,.024,1.52,1.93,.91,.21,glass)
+    m.pop()
+  }
+  m.pop()
 }
 
 function synagogue(m:M,high:boolean){
@@ -195,7 +275,7 @@ export const oldCity=[
   at('sepulchre','Church of the Holy Sepulchre',-122,-165,30,116,.13,
     'Two arches face the forecourt. One is closed. The western dome has a small glazed opening above its lead roof.',holy),
   at('redeemer','Church of the Redeemer',-42,-99,20,133,-1.13,
-    'The tall Lutheran belfry beside the Muristan opened with the church in 1898. Two tiers of arcades rise over the roofs.',redeemer),
+    'The tall Lutheran belfry beside the Muristan opened with the church in 1898. The southwest tower has two large bell openings under a smaller four-arch gallery.',redeemer),
   at('hurva','Hurva Synagogue',36,186,15,78,-.56,
     'The large dome of the 1864 synagogue stood west of Tiferet Yisrael. The roof finish is inferred.',m=>synagogue(m,false)),
   at('tiferet','Tiferet Yisrael Synagogue',125,180,14,79,.61,
@@ -203,28 +283,28 @@ export const oldCity=[
 ]
 
 function muristan(m:M){
-  m.push(0,0,0,.086)
-  // Short bays around the new square. Open lanes continue on four sides.
-  for(let i=0;i<4;i++){
-    m.push(0,0,0,i*pi/2)
-    for(const side of sides){
-      m.push(side*8.33,0,-15.62)
-      const h=(i+side)%2?8.34:5.56
-      body(m,0,0,h,11.9,6.34,i%2?buff:lime,-2)
-      for(let k=-1;k<=1;k++){
-        const x=k*3.92
-        windowBay(m,x,.09,3.23,3.05,2.43,1.54,.17,k===0?ebony:cedar)
-        panel(m,x,.17,3.3,2.83,2.31,0x514437)
-        if(h>6)windowBay(m,x,5.06,3.23,1.12,1.44,.61,.13,glass)
-        if(k!==0){
-          m.box(x,3.12,4.03,3.72,.1,1.72,side>0?0xae916a:0x817969,.22)
-          m.beam([x,2.88,4.78],[x,2.18,3.15],.073,iron)
-        }
+  // Five streets converge on the 1903 market. Each row faces an open
+  // apron or a short side of the central space, following the town sheet.
+  for(const [u,v,yaw,n,d,h] of [
+    [-18.61,0,pi/2,6,9.63,8.34],[-1.14,-20.91,0,2,7.35,5.56],
+    [19.96,-15.87,-.51,4,7.92,8.34],[19.58,7,-pi/2,3,9.73,8.34],
+    [.74,25.26,pi,4,8.11,5.56]
+  ]){
+    m.push(u,0,v,yaw)
+    body(m,0,0,h,n*3.92,d,h>6?buff:lime,-3.46)
+    for(let k=0;k<n;k++){
+      const x=(k-(n-1)/2)*3.92
+      windowBay(m,x,.09,d*.5+.06,3.05,2.43,1.54,.17,k%2?ebony:cedar)
+      panel(m,x,.17,d*.5+.13,2.83,2.31,0x514437)
+      if(h>6)windowBay(m,x,5.06,d*.5+.06,1.12,1.44,.61,.13,glass)
+      if(k%3!==1){
+        m.box(x,3.12,d*.5+.86,3.72,.1,1.72,k%2?0xae916a:0x817969,0,.22)
+        m.beam([x,2.88,d*.5+1.61],[x,2.18,d*.5-.02],.073,iron)
       }
-      m.pop()
     }
     m.pop()
   }
+  m.push(0,0,0,.086)
   m.cylinder(0,.04,0,3.04,3.62,.42,8,ashlar,pi/8)
   m.cylinder(0,.53,0,2.55,2.81,.64,8,lime,pi/8)
   m.cylinder(0,.9,0,2.66,2.52,.18,8,bone,pi/8)
@@ -278,7 +358,7 @@ function damascus(m:M){
 
 oldCity.push(
   at('muristan','Muristan fountain',-101,-53,22,57,-.19,
-    'The new square and its fountain date to the 1903 market. Only the inner shop fronts are drawn individually.',muristan),
+    'Five lanes open around the fountain of the 1903 Greek market. The individual arches, awnings and upper rooms are estimates.',muristan),
   at('damascus','Damascus Gate',-59,-514,18,68,-2.56,
     'Four roads meet on the open ground outside Bab al-Amud. The streets inside divide toward the central lanes and the valley.',damascus)
 )
