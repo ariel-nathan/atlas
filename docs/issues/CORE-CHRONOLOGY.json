@@ -1,0 +1,8 @@
+{
+  "id": "CORE-CHRONOLOGY",
+  "owner": "chronology",
+  "branch": "core/chronology",
+  "brief": "docs/research/core-chronology.md",
+  "title": "Signed historical years and Jerusalem period vocabulary",
+  "focus": "Add explicit Common Era and Before Common Era date labels and test the calendar boundary before admitting five new Jerusalem periods. Establish the shared style names without adding any architecture or claiming a location."
+}
