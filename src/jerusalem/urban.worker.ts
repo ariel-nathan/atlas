@@ -45,7 +45,7 @@ function init(input:Start){
   for(const way of plan.roads){
     const points=way.points
     const p=points[points.length>>1]
-    cell(...p,points).roads.push(way)
+    cell(p[0],p[1],points).roads.push(way)
   }
   emit(blocks.map(({x,z,radius})=>({x,z,radius})))
 }
