@@ -1,8 +1,8 @@
 import type { Period } from '../../period.ts'
 import type { Sheet } from './survey.ts'
-import { city, north, read, town, west } from './survey.ts'
+import { city, fourteenA, fourteenC, north, read, south, thirteenD, town, west } from './survey.ts'
 
-/** Secondary dark building symbols on Survey of Palestine sheet 2.
+/** Secondary roof symbols on Survey of Palestine sheets.
  * Preserve enclosed and open yards instead of infilling the compounds.
  * Heights in metres are illustrative, not elevations printed on the sheet. */
 export function institutions():NonNullable<Period['buildings']> {
@@ -83,5 +83,92 @@ export function institutions():NonNullable<Period['buildings']> {
   out(11,985,200,1013,224,1005,233,978,211)
   out(13,805,566,836,547,844,556,813,576)
   out(12,1472,974,1495,974,1495,992,1472,992)
+
+  // Quarter-sheets at 1:1,250 provide the finer outline of structures
+  // carried through into sheet 4. The last viewport reads sheet 4 itself.
+  function view(sheet:Sheet,u:number,v:number,scale:number,kind='institution'){
+    const project:Sheet=(a,b)=>sheet(u+a/scale,v+b/scale)
+    return (height:number,...uv:number[])=>{
+      masses.push({height,points:read(project,uv),kind})
+    }
+  }
+  // Both sides of the Bethlehem road, above the station. Keep the two
+  // St John hospital ranges separate, including the central courtyard.
+  const ridge=view(fourteenA,167,1130,1.24)
+  ridge(8,219,405,232,398,255,398,255,423,219,419)
+  ridge(9,460,410,507,383,513,392,465,418)
+  ridge(9,467,422,475,417,494,454,486,459)
+  ridge(9,499,405,513,397,537,440,523,446)
+  ridge(9,488,460,533,444,537,449,493,468)
+  ridge(11,531,345,563,322,578,338,543,361)
+  ridge(11,552,372,582,341,605,365,594,378,582,367,559,382)
+  ridge(10,566,397,583,386,615,450,594,468)
+  ridge(9,609,435,644,414,655,436,620,450)
+  ridge(7,604,250,616,241,639,276,628,283)
+  ridge(9,470,67,497,53,538,138,515,149)
+  // 14.C. School buildings below the assembly hall, small station
+  // structures and the electrical works. The printing office has its own mesh.
+  const yard=view(fourteenC,54,313,.86)
+  yard(8,61,303,86,301,86,311,62,314)
+  // The second school lies just over the seam on 13.D.
+  yard(8,41,422,56,421,56,431,41,432)
+  yard(9,60,457,100,456,100,470,81,471,81,485,100,485,99,492,68,491,69,471,60,471)
+  yard(7,46,508,60,509,60,528,45,528)
+  yard(7,68,523,82,523,82,545,89,549,86,557,68,541)
+  yard(6,80,504,99,504,99,518,80,518)
+  yard(7,81,579,96,579,96,588,81,588)
+  yard(6,154,605,174,606,174,617,154,617)
+  yard(11,159,671,202,672,200,688,193,688,191,746,156,745)
+  yard(8,261,682,281,683,276,752,257,751)
+  yard(7,255,833,280,835,277,885,252,884)
+  yard(5,296,190,306,188,308,204,316,204,316,216,306,218)
+  yard(6,350,357,370,357,370,370,350,370)
+  yard(7,425,421,442,424,435,451,418,448)
+  yard(10,418,460,446,464,444,475,429,474,428,487,443,490,440,500,414,498)
+  yard(8,456,510,474,512,471,533,453,532)
+  yard(8,455,604,475,605,474,625,454,625)
+  yard(8,445,640,472,641,471,668,444,667)
+  yard(7,405,649,427,650,426,671,403,670)
+  // Outer reservoir, the smaller trackside blocks north of the
+  // pavilion, and the long single-storey annex south of Customs.
+  const trackside=view(fourteenC,54,313,1.3)
+  trackside(5,531,147,565,143,569,177,535,181)
+  trackside(4,304,121,318,120,320,134,305,135)
+  trackside(4,309,96,316,96,316,106,310,106)
+  trackside(4,303,73,313,73,313,87,304,87)
+  trackside(4,346,551,363,550,370,708,354,708)
+  // Along the main German Colony street and the two tennis courts.
+  const colony=view(thirteenD,892,383,1.2,'tiled')
+  colony(10,55,198,85,179,100,198,72,221)
+  colony(8,125,251,145,234,176,265,157,283)
+  colony(8,68,291,81,281,110,299,99,314)
+  colony(8,16,367,51,354,55,369,19,379)
+  colony(7,28,390,65,378,73,405,36,417)
+  colony(8,107,445,129,430,142,445,120,462)
+  colony(10,333,377,381,322,402,339,352,395)
+  colony(10,369,380,398,344,418,360,391,395)
+  colony(9,515,368,530,342,549,351,548,389)
+  colony(8,435,457,465,431,492,453,468,489)
+  colony(10,237,470,274,424,302,446,261,493)
+  colony(8,286,482,309,455,331,472,311,501)
+  colony(8,230,514,244,499,285,531,277,543)
+  colony(7,198,585,219,560,238,575,214,603)
+  colony(8,391,519,410,491,435,506,413,534)
+  colony(7,340,579,357,560,380,578,365,595)
+
+  const east=view(south,363,40,2.12)
+  east(7,566,547,579,547,579,559,566,559)
+  east(7,567,564,579,564,579,579,565,579)
+  east(7,564,603,577,603,577,616,563,616)
+  east(9,564,622,575,623,574,638,563,639)
+  east(7,564,643,575,643,575,652,564,652)
+  east(7,565,655,574,655,574,665,564,665)
+  east(8,562,674,572,674,572,686,561,686)
+  east(7,589,675,603,675,603,686,588,686)
+  east(8,619,551,626,551,626,572,619,572)
+  east(7,628,553,642,553,642,565,629,565)
+  east(7,647,551,673,549,673,563,647,565)
+  east(9,663,614,677,615,672,625,664,625)
+  east(8,664,638,678,634,686,642,672,652)
   return masses
 }

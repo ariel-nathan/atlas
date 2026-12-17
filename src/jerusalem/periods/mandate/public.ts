@@ -1,6 +1,6 @@
 import type { M } from './craft.ts'
 import { arcade, around, ash, block, cross, dome, facade, glass, iron, lead, light, pale,
-  pi, row, shade, stone, tier, windowArch, wood, zinc } from './craft.ts'
+  pi, row, shade, stone, tier, windowArch, wood } from './craft.ts'
 
 /** The museum has a nearly east–west pool axis, a tower over the east
  * entrance and wings enclosing smaller open courts on either side. */
@@ -66,38 +66,6 @@ export function museum(m:M) {
     block(m,3.17,16.07,0,.46,8.31,.61,pale)
   })
   m.pop()
-  m.pop()
-}
-
-export function station(m:M) {
-  m.push(0,0,0,-pi/2+.07)
-  block(m,0,-1.7,3.51,70,1.93,24.11,0xb5a58f)
-  block(m,0,.23,0,18.56,10,14.42,stone)
-  block(m,0,10.23,0,19.21,.6,15.06,0xa59b89)
-  facade(m,18.56,14.42,(w,i)=>{
-    const n=i%2===0?5:3
-    row(n,3.49,x=>{
-      windowArch(m,x,.62,1.8,3.81,wood,pale)
-      windowArch(m,x,6.36,1.53,2.83,glass,pale)
-    })
-    block(m,0,5.25,0,w,.27,.49,pale)
-  })
-  for(const s of [-1,1]){
-    block(m,s*19.73,.23,0,20.91,5.21,11.63,stone)
-    block(m,s*19.73,5.44,0,21.39,.49,12.32,0xa69c8d)
-    for(const j of [-1,1]){
-      m.push(19.73*s,0,5.82*j,j>0?0:pi)
-      row(5,3.78,(x,i)=>windowArch(m,x,.43,1.99,3.81,i%2?wood:glass,pale))
-      m.pop()
-    }
-  }
-  block(m,0,4.56,10.48,65.21,.31,8.53,zinc,0)
-  row(12,5.74,x=>{
-    tier(m,x,.23,13.88,.12,4.33,iron,7,.12,0)
-    m.material=0
-    m.beam([x,3.19,13.88],[x,4.57,11.73],.11,iron)
-    m.beam([x,3.19,13.88],[x+1.42,4.56,13.88],.095,iron)
-  })
   m.pop()
 }
 

@@ -29,6 +29,19 @@ export const north = sheet(75,1904,379.5,378)
 export const hills = sheet(1074,72,377.5,377)
 export const south = sheet(75,45,379.5,377,.0016)
 
+export function grid(easting:number,northing:number):Point {
+  const e=easting-171971.187,n=northing-131589.122
+  return [1.0001305*e+.0002416*n,.0002464*e-1.000102*n]
+}
+
+/** Surveyed urban quarter-sheets measure 625 m on a side. */
+function quarter(e:number,n:number,x:number,y:number,width:number,height:number):Sheet {
+  return (u,v)=>grid(e+(u-x)*625/width,n-(v-y)*625/height)
+}
+export const fourteenA=quarter(171250,131250,102,371,1244,1244)
+export const fourteenC=quarter(171250,130625,100,368,1249,1253)
+export const thirteenD=quarter(170625,130625,100,369,1249,1250)
+export function metres(x:number,z:number):Point{return [x,z]}
 export function read(project:Sheet, uv:number[]):Point[] {
   const points:Point[] = []
   for (let i=0; i<uv.length; i+=2) points.push(project(uv[i],uv[i+1]))
