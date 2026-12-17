@@ -106,7 +106,8 @@ Coordinates identify model anchors. The last decimal helps reproduce placement a
 | Western court | 35.228013, 31.776052 | −283.0, 105.1 | Minaret on southwest plinth, shaft base to tip 12.75, width 2.95 |
 | Karm al-Khalili | 35.235084, 31.784384 | 386.9, −818.8 | Stone house about 26 × 15, long axis 99° |
 | St Saviour’s | 35.227404, 31.779065 | −340.7, −229.0 | Eastern viewing terrace about 12.6 above base, estimated |
-| Al-Shurbaji | 35.230845, 31.780971 | −14.6, −440.4 | North-facing fountain about 4.47 × 4.28 |
+| Bab al-Amud | 35.230334, 31.781664 | −63.1, −517.2 | 41.85 m façade, axis 40.7° north of east |
+| Al-Shurbaji | 35.230845, 31.781023 | −14.6, −446.2 | North-facing fountain about 4.47 × 4.28 |
 | Mawlawi lodge | 35.231811, 31.781802 | 76.8, −532.5 | Hall about 31.4 square metres inside, minaret on south |
 | Hurva ruins | 35.231349, 31.775305 | 33.1, 187.9 | Yard about 27 × 25, estimated |
 | Sephardi rooms | 35.231496, 31.774636 | 47.0, 262.2 | Joined halls about 23 × 19, estimated |
@@ -119,6 +120,38 @@ Coordinates identify model anchors. The last decimal helps reproduce placement a
 | Nabi Samwil | 35.180210, 31.832810 | −4811.6, −6189.1 | West hall 21.5 × 11.5, minaret 13.5 above roof |
 | Monastery of the Cross | 35.2082523, 31.7720294 | −2155.0, 551.2 | Church about 27.5 × 17.6, apses east |
 | Mar Elias | 35.211120, 31.734720 | −1883.3, 4688.7 | Church about 20 along east–west axis, estimated |
+
+### From the Nablus road into al-Wad
+
+The northern gate belongs to the first Ottoman wall campaign. The [architectural account of Bab al-ʿAmud, sections Plan and Architecture](https://enjoyjerusalem.org/node/144) transcribes the dedication of 944 AH, corresponding to 1537–38. Its English date contains an apparent typing error. The [wall guide](https://enjoyjerusalem.org/sites/default/files/t1.pdf) also places the gate in 1538. The model shows the 1.80 × 0.60 m stone panel without attempting its script. Across a front about 41.85 m wide, a 19.95 m central stretch is set back between two angled returns, measured as 6.15 and 6.27 m at about 110°. I use 16.8 m to the start of the upper courses. The heights of the sculpted skyline are less certain.
+
+The [1865 survey photograph](https://cojs.org/damascus_gate-_1538/) and [Ermete Pierotti, *Jerusalem Explored*, II, plate VII, nos. 3–5](https://www.gutenberg.org/files/44241/44241-h/44241-h.htm) show the earlier northern road sloping between banks. The present-day semicircular steps and the excavated lower arch are absent. A square doorway stands back under the carved pointed arch. The discs, joints and mouldings are simplified. On the city side I follow [Auguste Salzmann, *Jérusalem, Porte de Damas, Intérieur*, 1854, Met 287038](https://www.metmuseum.org/art/collection/search/287038), for the much lower inner block, double arch and circular stone above it. Some recesses are shallow relief. The heights and internal vault profiles are estimated from these much later views.
+
+The gate center at 35.230334° E, 31.781664° N is (−63.1, −517.2) m. Along the façade the positive axis points 40.7° north of east. The second axis leads into the city, 40.7° east of south. I compared the 1865 plan with [Survey of Palestine, Jerusalem, sheet 170-130 10.B, p. 24 of the Exeter set](https://humanities-collections.exeter.ac.uk/dame/s/en/item/2355), surveyed in 1935 and issued in 1938. The Wilson author provided local enlargements of both. The 1935 sheet distinguishes the two turns especially well. About 6 m inside, the lane turns east across the hall, then resumes its inward course about 8.6 m east of the first axis. I infer a roughly 4.1 m entrance between the inner jambs and 3.1 m clear at the second passage. The street emerges about 17 m behind the front.
+
+The lead and Wilson author identified the jamb benchmark and upper descent. I checked the plans and followed the street south on the [1864–65 city sheet](https://commons.wikimedia.org/wiki/File:1865_Ordnance_Survey_of_Jerusalem_Old_City_full_map.jpg), using the atlas1865 registration of the public-domain scan. The table gives approximate reading locations. The 1935 jamb mark is 754.02 m, close to Wilson’s 753.86 m. Both describe a mark on masonry. I put the estimated street support at 753.50 m and let the paving sit a little above it.
+
+| Position in east, south metres | Wilson feet | Converted metres | Ground in the model |
+| --- | ---: | ---: | ---: |
+| Nablus road (−101, −615) | 2491 | 759.26 | 759.24 |
+| Jamb (−63, −517) | 2473.3 | 753.86 | 753.49 |
+| Inner street (−44, −509) | 2462 | 750.42 | 750.53 |
+| Mid-descent (−21, −477) | 2449 | 746.46 | 746.38 |
+| Fork (−17, −457) | 2442.1 | 744.35 | 744.33 |
+| Al-Wad (50, −382) | 2427 | 739.75 | 740.01 |
+| Near the eastern cross street (93, −332) | 2418 | 737.01 | 737.45 |
+| Next lane (134, −286) | 2412 | 735.18 | 735.78 |
+| Bab al-Nazir junction (180, −227) | 2407 | 733.65 | 734.56 |
+| By the Iron Gate lane (197, −156) | 2402 | 732.13 | 733.18 |
+| Near the cotton market (206, −96) | 2399.4 | 731.34 | 732.60 |
+| Below the market (215, −34) | 2404 | 732.74 | 734.07 |
+| Chain Street junction (234, −3) | 2423 | 738.53 | 739.75 |
+
+The modern grid puts the fork around 753.2 m, almost 9 m above the survey mark. I give the valley street and its banks a separate profile. From the fork south to the cotton market the adjustment grows from zero to 1.26 m. This reconciles the northern benchmarks with the 739 m project level for the eastern court, which Wilson records as 2420.4 ft. South of this junction the road rises gently to the 2404 ft mark, then climbs more steeply toward Chain Street. The 2423 ft mark constrains the top of the climb. I have used a continuous slope for that stretch. The reading near (39, −396) is about 2429 ft and hard to distinguish from the hatching. The lower junction also uses the larger-scale court sheet discussed below. Side slopes follow selected nearby heights, among them 2440 ft at (−24, −417), 2457 at (−16, −310), 2421 at (77, −271), 2422 at (140, −217) and 2418 at (199, −295). The computed profiles interpolate between readings, take account of the junctions and taper into the adjoining hills. They leave the underlying elevation file unchanged.
+
+At the fork I shifted the estimated center of al-Shurbaji’s 1685 fountain 5.8 m north, between the two markets’ approaches. Its apron follows the fork at about 743.92 m. The Haseki courts stand on a higher shelf at 739.72 m. I blend that shelf into the lane at the earlier al-Nazir fountain, here at 734.56 m. Farther south, the 1713 al-Khalidi room sits at about 738.20 m. Its floor stays level where the street beside it rises. In the model the climb peaks at about 19% along this last lane. The original steps and plinth heights are uncertain.
+
+I checked the final terrain with the [shared grading code](https://github.com/ariel-nathan/atlas/blob/72cf40b3b388716b708d2a6d1f5c61f0fbc4b470/src/jerusalem/grading.ts) and the local elevation grid. Of 35,625 samples across the 2.73 m road and approaches, 30,304 were covered. The lowest overhead surface cleared the ground by 3.69 m. A separate 5,411 samples down to the cotton market found a minimum horizontal gap of about 0.55 m between the road edge and generated house footprints. These numbers check the built scene. They cannot fix the historic paving, small changes in level, precise room dimensions or the positions of individual houses in 1800.
 
 ### Through the Cotton Merchants’ street
 
@@ -148,4 +181,4 @@ The four water surfaces have centers near (−188.9, −21.5) at the Patriarch�
 
 One check revisits the Cassas composition. From (−318.6, −227.0), at about 802 m above sea level on the modeled convent, the great church lies roughly 208 m away at bearing 108°. The Dome of the Rock lies about 737 m away at 99°, nine degrees to the left. A local software projection of the graded model shows that order and both great church roofs. The viewpoint is a plausible reading of the published description. It cannot recover the position of the draughtsman.
 
-I checked the build at all 35 stops. Their individual meshes total 369,562 vertices and 185,163 triangles. The 110 routes and 116 zones include 15 village groups. An additional local check used the project elevation grid, basin and terrain functions, and generated buildings. I sampled the route lines against nearby architecture in horizontal sections at 1.4 and 4.1 m above local grade and checked projected views at close and wider scales. These tests cannot identify every small contact or certify the appearance of lighting, vegetation and shadows on a graphics processor. The incidental roofs and field patterns show plausible types and spacing. They have no parcel-level authority.
+I checked the build at all 35 stops. Their individual meshes total 374,479 vertices and 187,148 triangles. The 111 routes and 116 zones include 15 village groups. An additional local check used the project elevation grid, basin and terrain functions, and generated buildings. I sampled the route lines against nearby architecture in horizontal sections at 1.4 m, then at 3.1 m in the northern gate and 4.1 m in the covered market above local grade and checked projected views at close and wider scales. These tests cannot identify every small contact or certify the appearance of lighting, vegetation and shadows on a graphics processor. The incidental roofs and field patterns show plausible types and spacing. They have no parcel-level authority.

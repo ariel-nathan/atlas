@@ -1,4 +1,5 @@
 import { ll } from '../period.ts'
+import type { Ground } from '../types.ts'
 import type { Period } from '../period.ts'
 import { place, survey } from './eighteenth/survey.ts'
 import { podium, routes, zones } from './eighteenth/plan.ts'
@@ -6,14 +7,16 @@ import { shrine, rock } from './eighteenth/rock.ts'
 import { courts, western, southCourt, qibli, cotton, cottonHall, cottonFooting, cottonPads } from './eighteenth/haram.ts'
 import { aqueductBridge, nazir, southernFountain } from './eighteenth/water.ts'
 import { church, muristan } from './eighteenth/church.ts'
-import { damascus, eastern, jaffa, sahira, southOpening, westCourt, zion } from './eighteenth/gates.ts'
+import { damascus } from './eighteenth/damascus.ts'
+import { threshold, bearing, gateFooting, valleyGrade, imaretEdge, nazirEdge, shurbajiEdge, khalidiEdge } from './eighteenth/north.ts'
+import { eastern, jaffa, sahira, southOpening, westCourt, zion } from './eighteenth/gates.ts'
 import { ascent, james, kidron, mary, nabiDaud, salahiyya } from './eighteenth/town.ts'
 import { budayri, khalidi, shurbaji } from './eighteenth/sabil.ts'
 import { hurva, imaret, mawlawi, ramban, saviour, sephardi } from './eighteenth/precincts.ts'
 import { cross } from './eighteenth/cross.ts'
 import { elias, orchard, samwil } from './eighteenth/hills.ts'
 
-const eighteenth: Period = {
+const eighteenth: Period & { grade: (base: Ground) => Ground } = {
   id: 'eighteenth', issue: 'ATLAS-0030', year: 1800, style: 'ottoman',
   name: 'Jerusalem before the fire',
   summary: 'The Holy Sepulchre still has an open timber roof. From the Latin convent, the view crosses crowded terraces to the blue tiles and lead dome of the eastern shrine.',
@@ -34,14 +37,14 @@ const eighteenth: Period = {
     { outline: [[199,-114],[208,-115],[212,-99],[212,-80],[203,-79],[201,-97]], altitude: 732.6 },
     { outline: [[193,-96],[198,-97],[199,-89],[194,-88]], altitude: 733.58 }
   ],
-  routes, zones,
+  routes, zones, grade: valleyGrade,
   landmarks: [
     place('sepulchre','Church of the Holy Sepulchre',survey(1160,1897),36,108,-.23,
       'An opening admits light to the rotunda. Work in 1719 renewed the timber roof and shortened the damaged bell tower. Fire would destroy the cone in 1808.',
       church,.104),
-    place('imaret','Haseki Sultan’s courtyards',survey(1539,1869),36,86,-2.74,
+    Object.assign(place('imaret','Haseki Sultan’s courtyards',survey(1539,1869),36,86,-2.74,
       'Built from 1552 to about 1557, the foundation joins two hillside lanes. The kitchen faces a northern court. Arcades surround the southern court. The lost wings are estimates.',
-      imaret,.137),
+      imaret,.137), { footing: imaretEdge }),
     place('rock','Dome of the Rock',rock,34,109,.59,
       'Blue tiles cover the upper walls below a lead dome. Dated work on the drum and octagon spans 1545–52. The tile patterns and distribution of later repairs are approximate.',
       shrine),
@@ -54,9 +57,9 @@ const eighteenth: Period = {
     place('saviour','St Saviour’s terraces',survey(829,1797),30,75,-1.97,
       'Cassas placed the church roofs in the middle of his view from the Latin convent. Its earlier chapel, workshops, garden and shaded terrace are reconstructed in outline.',
       saviour,.176),
-    place('shurbaji','Al-Shurbaji fountain',survey(1321,1478),6.8,14,2.94,
+    Object.assign(place('shurbaji','Al-Shurbaji fountain',survey(1321,1469.3),6.8,14,2.94,
       'Two grilles face the fork in the street just inside Damascus Gate. Red and pale arch stones and a shallow dome distinguish this small room endowed in 1685.',
-      shurbaji,-3.02),
+      shurbaji,-3.02), { footing: shurbajiEdge }),
     place('mawlawi','Al-Mawlawiyya lodge',survey(1459,1339),14,42,.48,
       'A minaret and an upper hall were added to this lodge in 1586–87. A much later earthquake damaged both. The shallow roof and the height of the shaft are estimates.',
       mawlawi,.11),
@@ -69,15 +72,15 @@ const eighteenth: Period = {
     place('budayri','Mustafa Agha’s fountain',survey(1789,1818),4.6,6.55,-.36,
       'Three horseshoe arches cover a single stone trough at the corner of a raised prayer terrace. This small fountain of 1740–41 is also called al-Budayri.',
       budayri,.17),
-    place('khalidi','Al-Khalidi fountain',survey(1697,2120),5.4,11.4,-.24,
+    Object.assign(place('khalidi','Al-Khalidi fountain',survey(1697,2120),5.4,11.4,-.24,
       'A room adapted in 1713 stands at the head of a stepped lane. A pair of openings faces Chain Street. The recess is about 70 cm deep. The trough is conjectural.',
-      khalidi,.233),
+      khalidi,.233), { footing: khalidiEdge }),
     place('qibli','Al-Aqsa • southern hall',qibli,29,153,-2.64,
       'Seven porch arches open into the congregational hall. The high central aisle leads to the dome. The side roofs follow early descriptions of timber and lead.',
       southCourt),
-    place('damascus','Bab al-Amud • Damascus Gate',survey(1249,1362),17.3,54,-2.25,
-      'The 1538 arch faces the road towards Nablus. Inside it a street runs to the fork of al-Wad and Khan al-Zayt.',
-      damascus,-2.43),
+    Object.assign(place('damascus','Bab al-Amud • Damascus Gate',threshold,21.2,55,-2.25,
+      'The gate of 1537–38 opens from a sloping approach. Two turns lead into a descending street. Al-Shurbaji’s fountain faces the fork. The grades are estimates.',
+      damascus,bearing), { footing: gateFooting }),
     place('jaffa','Bab al-Khalil • Jaffa Gate',survey(855,2203),10.3,38,-2.37,
       'An inscription dates this recessed arch to 1538–39. The street turns through it. The later broad roadway beside the western courts has yet to be opened.',
       jaffa,-2.87),
@@ -87,9 +90,9 @@ const eighteenth: Period = {
     place('qaytbay','Qaytbay’s fountain and school',western,11,81,1.68,
       'The high carved dome of the fountain stands in front of the Ashrafiyya. The lost upper rooms of the school are shown in outline.',
       courts),
-    place('nazir','Fountain of Bab al-Nazir',survey(1612,1786),7.9,20,.39,
+    Object.assign(place('nazir','Fountain of Bab al-Nazir',survey(1612,1786),7.9,20,.39,
       'A fountain dated 1537 faces down the valley street near the foot of the climb to the Haseki Sultan foundation. The attached room is approximate.',
-      nazir,.13),
+      nazir,.13), { footing: nazirEdge }),
     place('james','Armenian Cathedral of St James',survey(1068,2558),21,94,-1.09,
       'The stone porch shelters an older domed church. Inside, glazed tiles made at Kütahya in 1718–19 had found a home here. Nearby wings are estimates.',
       james,.07),
