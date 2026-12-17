@@ -1,0 +1,25 @@
+{
+  "id": "ATLAS-0023",
+  "owner": "mamluk",
+  "branch": "history/jerusalem-mamluk",
+  "brief": "docs/research/jerusalem-mamluk.md",
+  "place": "Jerusalem · Late Mamluk city",
+  "period": "Circa 1490 CE",
+  "from": "1490-01-01",
+  "until": "1491-01-01",
+  "bounds": [
+    [
+      35.146,
+      31.705,
+      35.316,
+      31.849
+    ]
+  ],
+  "focus": "Reconstruct Jerusalem near the end of the Mamluk period. Emphasize monumental schools, fountains, public markets, distinctive alternating stone bands, the plateau, Holy Sepulchre and surviving city approaches. Establish which wall sections were standing before the major sixteenth-century Ottoman rebuild.",
+  "criteria": [
+    "One original Jerusalem reconstruction anchored in a dated archaeological or survey horizon. Map the extent of settlement and surrounding land, streets and public architecture in metres.",
+    "No demographic modeling, people, economics, weapons or operational security details. A model represents the fabric of a place.",
+    "Provide thorough primary and scholarly research, precise source locators, chronological comparisons, a geographic control table, explicit uncertainty, original code and tests, attribution and a pull request.",
+    "Use only the project’s native geometry writer and period schema. Keep historical assumptions visible."
+  ]
+}
