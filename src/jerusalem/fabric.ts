@@ -233,9 +233,9 @@ function oriel(m:MeshBuilder, y:number, wood:number) {
 
 function facade(m:MeshBuilder, a:number, pitch:number, floors:number, seed:number, style:Style,
   modern:boolean, villa:boolean, village:boolean, setback:number, slots:number, detail:0|1) {
-  const classical=style==='herodian'
+  const classical=style==='herodian' || style==='roman'
   const early=style==='byzantine' || style==='umayyad'
-  const medieval=style==='medieval'
+  const medieval=style==='medieval' || style==='mamluk'
   const paired=!classical && !early && !modern && !medieval
   const wood=timber[seed&3]
   const paint=shutters[(seed>>>3)%6]
@@ -265,6 +265,10 @@ function facade(m:MeshBuilder, a:number, pitch:number, floors:number, seed:numbe
   const wide=medieval && sample(seed,14)<.43
   const trim=villa && style!=='late-ottoman' && sample(seed,20)<.4 ? 0xc89179 : reveal
   entrance(m,door,arch,modern ? paint : wood,modern,trim)
+  if(style==='mamluk'&&sample(seed,31)<.16&&!village){
+    for(const dir of [-1,1])for(let k=0;k<3;k++)
+      panel(m,door+dir*.745,.18+k*.58,.16,.14,.25,0x926752)
+  }
   for (let i=0;i<floors;i++) {
     const upper=i>0, y=i*pitch
     const group=pair && i===floors-1
@@ -343,13 +347,82 @@ function secondary(m:MeshBuilder, length:number, pitch:number, floors:number, mo
   }
 }
 
+// Courtyard and terrace types are analogies for the two ridge settlements.
+// Use a separate shell so no later villa, shutter or vault can enter these dates.
+const earth=[0xc39873,0xb99873,0xb9916e,0xc3a27e,0xb38a69,0xc59f7c,0xbb976e,0xcba886]
+function earlyHouse(m:MeshBuilder,h:House,iron:boolean,tint:number,detail:0|1){
+  const {seed}=h,a=h.w*.5,b=h.d*.5
+  const footprint={l:-a,r:a,back:-b,front:b}
+  const pitch=(iron?3.14:3.02)+sample(seed,2)*.21
+  const height=pitch*Math.max(1,Math.round(h.floors))
+  const plinth=(iron?.74:.51)+sample(seed,3)*.21
+  const court=a>=3.75&&b>=4.1&&sample(seed,4)<(iron?.7:.48)
+  const timberTint=timber[seed&3]
+  const x=iron?0:(sample(seed,5)-.5)*a*.3
+  const w=a*(iron?.34:.41),d=b*(iron?.49:.36)
+  const cut=court?{l:x-w,r:x+w,back:-d,front:d}:{l:-a+.32,r:a-.32,back:-b+.32,front:b-.32}
+  const base=court?.17:height-.24
+  const door=iron?0:(sample(seed,9)-.5)*a*.85
+  const coating=iron?stone[(tint+3)&7]:earth[tint]
+  walls(m,footprint,skirt,plinth,stone[(tint+1)&7])
+  m.material=0
+  walls(m,footprint,plinth,height,coating)
+  rim(m,a,b,height,cut,terrace[tint%6])
+  walls(m,cut,height,base,iron?0xa18b73:0x946e50)
+  top(m,cut,base,court?0x9b7959:earth[(tint+4)&7])
+  panel(m,door,-.02,b+.01,1.06,2,shadow)
+  for(const sign of [-1,1])panel(m,sign*a*.67,height-1.38,b+.012,.37,.52,shadow)
+  if(!detail)return
+
+  // Timber lintel, raised threshold and a single plank door.
+  m.box(door,.05,b+.115,1.27,.18,.28,0xb09979)
+  m.box(door,2.05,b+.075,1.56,.16,.23,timberTint)
+  for(let i=-2;i<=2;i++)panel(m,door+i*.18,.13,b+.035,.168,1.72,timberTint)
+  for(const y of [.41,1.45])panel(m,door,y,b+.056,.96,.09,0x483228)
+  for(let i=0;i<4;i++){
+    const length=i%2?b:a,edge=i%2?a:b
+    m.push(0,0,0,i*Math.PI/2)
+    // Short ends of beams at the roof line and small ventilation slots.
+    const n=Math.min(8,Math.ceil(length/1.03))
+    for(let j=0;j<n;j++)panel(m,length*((j+.5)*2/n-1),height-.48,edge+.022,.14,.13,timberTint)
+    if(i!==0)for(const sign of [-1,1]){
+      const u=sign*length*.53
+      panel(m,u,height-1.42,edge+.014,.31,.54,shadow)
+      panel(m,u,height-.88,edge+.032,.58,.1,timberTint)
+    }
+    panel(m,0,plinth-.09,edge+.021,length*2,.087,0x9e8164)
+    m.pop()
+  }
+  if(!court)return
+  panel(m,x,base,-d+.05,1.09,1.88,shadow)
+  panel(m,x,base+1.88,-d+.075,1.36,.15,timberTint)
+  // The interior rows are an interpretation of a pillared plan. Their
+  // spanning beams give the well a long axis even in the overhead view.
+  if(iron){
+    for(const side of [-1,1]){
+      const u=side*(w-.28)
+      for(const step of [-1,0,1]){
+        const lower=base+.12,upper=height-.34
+        m.box(u,(lower+upper)/2,step*d*.78,.31,upper-lower,.34,stone[(tint+1)&7])
+        m.box(u,base+.06,step*d*.78,.44,.12,.48,0xc9af91)
+      }
+      m.box(u,height-.24,0,.35,.2,d*2,timberTint)
+    }
+  }else{
+    // One small hearth in a larger open court. Leave the centre free.
+    m.cylinder(x+w-.68,base+.29,d-.73,.34,.48,.58,8,0xa35e3c)
+    m.cylinder(x+w-.68,base+.59,d-.73,.23,.23,.025,8,shadow)
+  }
+}
+
 // 'dense' favours inherited Old City forms even in the later scenes.
 // Weights are artistic choices, independent of generated plot density.
 function form(style:Style, seed:number, use:Use, a:number, b:number, floors:number) {
   const n=sample(seed,1), rural=use==='village', core=use==='dense'
   const suburb=use==='suburb'
-  const recent=style==='mandate' || style==='midcentury'
-  const modern=recent && n<(core ? .026 : rural ? .125 :
+  const recent=style==='mandate' || style==='midcentury' || style==='contemporary'
+  const modern=recent && n<(core ? (style==='contemporary' ? .065 : .026) : rural ? .125 :
+    style==='contemporary' ? (suburb ? .96 : .84) :
     style==='midcentury' ? (suburb ? .88 : .71) : (suburb ? .51 : .39))
   const villa=!modern && (recent || style==='late-ottoman') &&
     sample(seed,2)<(core ? .091 : rural ? .13 : suburb ? .88 : .72)
@@ -358,11 +431,12 @@ function form(style:Style, seed:number, use:Use, a:number, b:number, floors:numb
   let roof:Roof='terrace'
   if (villa) roof=roofRoll<.79 ? 'hip' : 'terrace'
   else if (!modern) {
-    if (old && roofRoll<.36) roof='dome'
+    if (style==='mamluk' && roofRoll<.27) roof='vault'
+    else if (old && roofRoll<.36) roof='dome'
     else if (old && roofRoll<.5) roof='vault'
     else if ((style==='byzantine' && roofRoll<.26) || (style==='umayyad' && roofRoll<.074)) roof='gable'
     else if (a>=4 && b>=4.35 && sample(seed,4)<(rural ? .18 : old ? .52 :
-      style==='medieval' ? .4 : .6)) roof='court'
+      style==='medieval' ? .4 : style==='roman' ? .71 : .6)) roof='court'
   }
   if (roof==='terrace' && floors>1 && !villa && sample(seed,17)<(modern ? .27 : .59)) roof='step'
   return {modern,villa,roof}
@@ -377,6 +451,7 @@ function house(m:MeshBuilder, h:House, style:Style, detail:0|1) {
   m.material=14
   if (use==='ruin') return ruins(m,a,b,seed,stone[tint],detail)
 
+  if(style==='bronze'||style==='iron')return earlyHouse(m,h,style==='iron',tint,detail)
   const rural=use==='village'
   const floors=Math.max(1,Math.round(h.floors))
   const {modern,villa,roof}=form(style,seed,use,a,b,floors)
@@ -394,7 +469,7 @@ function house(m:MeshBuilder, h:House, style:Style, detail:0|1) {
   let court:Rect|undefined, room:Rect|undefined
   let base=height, roomHeight=0, ridge=0
 
-  if (modern && style==='midcentury' && sample(seed,8)<.49) m.material=0
+  if (modern && (style==='midcentury' || style==='contemporary') && sample(seed,8)<.49) m.material=0
   walls(m,footprint,skirt,sloped ? height-.12 : setback ? height-pitch : height,wall)
   if (sloped) {
     ridge=pitched(m,a,b,height,rise,roof==='hip',tile)
@@ -479,8 +554,30 @@ function house(m:MeshBuilder, h:House, style:Style, detail:0|1) {
       if (floors>1) panel(m,0,height-2.26,.036,1.2,1.26,shadow)
       m.pop()
     }
+    if (style==='roman' && court.r-court.l>3 && court.front-court.back>3 && sample(seed,32)<.25) {
+      // A short porch along the inner range of a larger court.
+      const dz=court.front-.72,span=court.r-court.l-.16
+      for(const sign of [-1,1]){
+        const dx=x+sign*span*.34
+        walls(m,{l:dx-.15,r:dx+.15,back:dz-.15,front:dz+.15},base,base+2.42,0xe0c8ac)
+      }
+      m.box(x,base+2.51,dz+.27,span,.18,.9,0xd8bda3)
+    }
     m.box(x,base+.21,z,.66,.42,.66,0xc6ad88)
     panel(m,x,base+.05,z+.35,.46,.21,0x826958)
+  }
+
+  if (modern && style==='contemporary' && roof==='terrace' && a>=3 && b>=3 &&
+      sample(seed,33)<.41 && (room?.front??-b)<=-.18){
+    // The dark sloping surface collects heat for the water cylinder.
+    // Choose the side clear of any stairwell and face geographical south.
+    m.push(-side*(a-1.72),base,1.27,-h.yaw)
+    m.quad([-.55,.07,.74],[.55,.07,.74],[.55,1,-.74],[-.55,1,-.74],0x405466)
+    m.quad([-.55,1,-.74],[.55,1,-.74],[.55,0,-.74],[-.55,0,-.74],0x777468)
+    m.tri([-.55,.07,.74],[-.55,1,-.74],[-.55,0,-.74],0x746d5d)
+    m.tri([.55,.07,.74],[.55,0,-.74],[.55,1,-.74],0x746d5d)
+    m.cylinder(0,1.225,-.7,.26,.26,1.15,5,0xe6e1d4,0,0,Math.PI/2)
+    m.pop()
   }
 
   // Strong eaves and a dark setback at the foot help the block read

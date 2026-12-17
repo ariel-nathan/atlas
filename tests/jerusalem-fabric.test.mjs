@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { MeshBuilder, VERTEX_STRIDE as stride } from '../src/mesh.ts'
 import { emitHouse } from '../src/jerusalem/fabric.ts'
 
-const styles=['herodian','byzantine','umayyad','medieval','ottoman','late-ottoman','mandate','midcentury']
+const styles=['herodian','byzantine','umayyad','medieval','ottoman','late-ottoman','mandate','midcentury','bronze','iron','roman','mamluk','contemporary']
 const uses=['dense','residential','suburb','village','ruin']
 const plot={x:0,y:0,z:0,w:11,d:12,yaw:0,floors:2,seed:918735,use:'dense'}
 
@@ -119,6 +119,11 @@ test('roofs and openings change with the horizon while later dense blocks retain
   assert.ok(e.tiles===0 && e.crowns>80)
   assert.ok(f.tiles>g.tiles && g.tiles>h.tiles && h.tiles>0)
   assert.ok(f.glass===0 && g.glass>40 && h.glass>g.glass)
+  const [bronze,iron,roman,mamluk,latest]=styles.slice(-5).map(style=>summary(style,'suburb'))
+  assert.ok(iron.courts>bronze.courts && bronze.courts>40)
+  assert.ok(roman.courts>a.courts && mamluk.crowns>30)
+  for(const s of [bronze,iron,roman,mamluk])assert.equal(s.glass+s.tiles,0)
+  assert.ok(latest.glass>h.glass)
   const core=summary('midcentury','dense')
   assert.ok(core.crowns>75 && core.glass<20)
 })

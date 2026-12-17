@@ -4,7 +4,7 @@ Atlas keeps the camera at one geographic location while the city changes. The fo
 
 ## What a date means
 
-The timeline uses selected reconstructions in the Common Era. Each is a hypothesis about a period indexed by a year. A source may date a wall closely and leave the roof uncertain. The display makes a discrete change between dates. Interpolating the architecture would give an invented construction date to every wall.
+The timeline uses selected reconstructions in historical BCE and CE numbering. See the [calendar and archaeological horizons](core-chronology.md). Intervals vary, even though the stops are evenly spaced for selection. Each is a hypothesis about a period indexed by a year. A source may date a wall closely and leave the roof uncertain. The display makes a discrete change between dates. Interpolating the architecture would give an invented construction date to every wall.
 
 One example is the valley street. The [Area S2 excavation, Hagbi and Uziel, abstract](https://publications.iaa.org.il/atiqot/vol120/iss1/13/) records a Byzantine paved route. [Taxel’s pottery report, abstract paragraphs 2 and 3](https://publications.iaa.org.il/atiqot/vol120/iss1/14/) places the initial construction somewhere in the middle or late sixth century and the end of that stretch in the first half of the eighth. Seeing it in 570 and comparing it with 740 gives the viewer a useful question to investigate. Those dates do not establish a precise year of construction or closure.
 
