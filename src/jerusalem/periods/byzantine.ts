@@ -52,19 +52,19 @@ site('sion','Holy Zion',sion,
   [-147,522],22,121,-1.09,769,rectangle(-147,522,96,50))
 site('probatica','Probatica pools',probatica,
   'The forecourt straddles the divide between two basins. The basilica rests on firmer ground to the east. Water levels are illustrative.',
-  [455,-464],32,141,-.76,738,rectangle(452,-464,90,72))
+  [455,-479],32,141,-.76,738,rectangle(452,-479,90,72))
 site('siloam','Church at Siloam',siloam,
   'A pool arcade supports the church’s south aisle low in the valley. Both the church and the water lie within the city walls.',
-  [344,737],17,79,-.57,649,rectangle(342,737,60,41))
+  [333,680],17,79,-.57,654,rectangle(330,678,70,50))
 site('stephen','St Stephen’s Basilica',stephen,
-  'A large church anchors the monastic quarter along the north road. Its side buildings and roof heights are interpretive.',
-  [44,-812],18,91,-.71,772,rectangle(44,-812,67,43))
+  'A large church anchors the monastic quarter west of the north road. Its side buildings and roof heights are interpretive.',
+  [-116,-853],18,91,-.71,772,rectangle(-116,-853,67,43))
 site('eleona','Eleona',eleona,
   'A basilica and mosaic court occupy a terrace on the Mount of Olives. The slope and surviving foundations guide the placement.',
-  [1254,-79],12,91,-.78,792,rectangle(1252,-79,74,30))
+  [1294,-123],12,91,-.78,798,rectangle(1292,-123,74,30))
 site('imbomon','Imbomon',imbomon,
   'An open ring marks the Ascension shrine near the summit. The surviving curve suggests a rotunda. Its porch and roof are approximate.',
-  [1231,-208],12,39,-.82,800,rectangle(1231,-208,28,28))
+  [1325,-212],12,39,-.82,805,rectangle(1325,-212,28,28))
 site('kathisma','Kathisma',kathisma,
   'Three concentric octagons surround a rock beside the road to Bethlehem. The stepped roofs follow the plan, with uncertain heights.',
   [-1712,4191],20,63,1.12,781,rectangle(-1711,4191,48,44))
