@@ -358,7 +358,10 @@ test('both angled passages and the 1898 carriage opening stay clear at street he
 })
 
 test('the terminal, wheels, station width and independent elevation control share a single alignment',()=>{
-  const [X,Z]=anchor(site('station')),C=Math.cos(.062),S=Math.sin(.062)
+  // ll() estimates the anchor. The exact tangent coordinates after WGS84
+  // projection are used by the tracks and mesh in the integrated model.
+  const [u,v]=anchor(site('station')),X=-617,Z=1059,C=Math.cos(.062),S=Math.sin(.062)
+  assert.ok(Math.hypot(u-X-.04551,v-Z-.01923)<.0001)
   const local=([x,z])=>[C*(x-X)-S*(z-Z),S*(x-X)+C*(z-Z)]
   const world=(x,z)=>[X+C*x+S*z,Z-S*x+C*z]
   const pad=scene.pads.find(p=>p.altitude===753.814)
@@ -381,7 +384,7 @@ test('the terminal, wheels, station width and independent elevation control shar
       assert.ok(contains(world(x,z),pad.outline))
       if(Math.abs(y-.215)<.0001){
         const side=Math.sign(x+9.8)
-        assert.ok(Math.abs(x+9.8-side*.525)<.068)
+        assert.ok(Math.abs(x+9.8-side*.533)<.068)
         contacts.add(side+':'+Math.round(z*100))
       }
     }
@@ -390,6 +393,19 @@ test('the terminal, wheels, station width and independent elevation control shar
   assert.ok(max>1.3&&max<=1.401)
   // One leading axle, three coupled axles, four under the tender and four under the coach.
   assert.equal(contacts.size,24)
+  // The two shed roads and the turntable bridge all have a metre between
+  // inside faces. Measure both edges of their 66 mm heads from the axis.
+  const deck=mesh(site('shed')).vertices
+  for(const axis of [-25.2,-3.45,3.45]){
+    const heads=new Set()
+    for(let i=0;i<deck.length;i+=stride)if(Math.abs(deck[i+1]-.215)<.00001){
+      const x=deck[i]*C-deck[i+2]*S-axis
+      if(Math.abs(x)<1)heads.add(Math.round(1000*x))
+    }
+    assert.deepEqual(heads,new Set([-566,-500,500,566]))
+  }
+  const lead=route('Turntable lead').points[0],[a,b]=local(lead)
+  assert.ok(Math.abs(a+38.45)<.001&&Math.abs(b+59-6.71-2.16*.09)<.001)
   for(const z of [-968,-814,-687,-560])for(const side of [-1,1])assert.ok(contacts.has(side+':'+z))
   assert.ok(distance(world(-9.8,0),...through.slice(0,2))<.001)
   for(const [x,z] of [[-618,1454],[-1500,1981],[-2748,3221],[-3822,3297],[-6620,3341]]){
@@ -432,4 +448,24 @@ test('the new carriage road climbs via the northern ridge and stops on the villa
   assert.ok(contains(ridge.points.at(-1),zone('Al-Tur').points))
   assert.deepEqual(ridge.points.at(-1),route('Walk from the new road to the Russian convent').points[0])
   assert.equal(route('Zion approach').kind,'street')
+})
+
+test('the Dung Gate orchard path joins the southern lanes without a doubled approach',()=>{
+  const fork=route('Orchard lane to the Dung Gate')
+  const meets=(name,p)=>route(name).points.some(q=>p.every((u,i)=>u===q[i]))
+  assert.ok(meets('Southern Maghrebi courts',fork.points[0]))
+  assert.ok(meets('East toward the Dung Gate',fork.points.at(-1)))
+  for(const name of ['Valley street','Southern Maghrebi courts',fork.name,'East toward the Dung Gate']){
+    const t=route(name)
+    for(let i=1;i<t.points.length-1;i++){
+      const [[a,b],[x,z],[c,d]]=t.points.slice(i-1,i+2)
+      assert.ok((x-a)*(c-x)+(z-b)*(d-z)>0,name+' turns back at '+[x,z])
+    }
+    for(const wall of scene.routes.filter(q=>q.kind==='wall')){
+      for(let i=1;i<t.points.length;i++)for(let j=1;j<wall.points.length;j++){
+        const gap=separation(t.points[i-1],t.points[i],wall.points[j-1],wall.points[j])
+        assert.ok(gap>(t.width+wall.width)/2,t.name+' by '+wall.name)
+      }
+    }
+  }
 })
