@@ -1,5 +1,5 @@
 import type { Period } from '../../period.ts'
-import { fourteenA, fourteenC, nineB, nineD, read, tenA, tenC, thirteenB, thirteenD, town } from './survey.ts'
+import { fourteenA, fourteenC, metres, nineB, nineD, read, tenA, tenC, thirteenB, thirteenD, town } from './survey.ts'
 import type { Sheet } from './survey.ts'
 
 /** Smaller measured roof outlines. The arguments identify a viewport
@@ -205,5 +205,16 @@ export function institutions():NonNullable<Period['buildings']>{
   sports(8,505,130,540,126,544,147,507,153)
   sports(7,563,126,602,114,612,141,603,149,593,139,571,145)
   sports(8,481,292,505,261,519,269,501,305)
+  const frontage=view(metres,0,0,1)
+  // Salmon J3–4. The rectangle enclosing the uphill court lies apart
+  // from the five balcony bays. The low strip by the gate stays separate.
+  frontage(11,-333.66,-35.44,-311.34,-63.56,-310.17,-46.79,-320.83,-33.21)
+  frontage(11,-310.69,-63.73,-290.31,-46.27,-304.09,-42.07,-309.91,-46.93)
+  frontage(11,-290.33,-45.57,-311.67,-17.44,-314.83,-28.21,-304.17,-41.79)
+  frontage(11,-312.33,-17.27,-333.67,-34.73,-320.91,-32.93,-315.09,-28.07)
+  frontage(9,-329,13,-315,0,-298,20,-313,26)
+  frontage(5,-317,29,-298,22,-296,27,-313,32)
+  frontage(10,-256,24,-260,1,-249,0,-247,24)
+  frontage(11,-243,24,-241,10,-218,7,-217,24)
   return masses
 }

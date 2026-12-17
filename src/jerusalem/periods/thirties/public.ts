@@ -1,6 +1,6 @@
 import type { M } from './craft.ts'
 import { arcade, around, ash, block, cross, dome, facade, glass, iron, lead, light, pale,
-  pi, row, shade, stone, tier, windowArch, wood } from './craft.ts'
+  pi, row, shade, stone, terrace, tier, windowArch, wood } from './craft.ts'
 
 const verdigris=0x517864
 
@@ -170,25 +170,120 @@ export function gethsemane(m:M) {
   m.pop()
 }
 
+/** Hotel Citadel. Salmon 1936 no. 31 and 1945 no. 45. The main
+ * entrance faces the square. The diagonal lane passes the west corner. */
 export function imperial(m:M) {
-  m.push(0,0,0,-.619)
-  block(m,0,-2.21,13.14,38,15.42,11.32,stone)
-  block(m,0,13.21,13.14,38.57,.57,11.83,pale)
-  block(m,0,0,-13.14,38,11.84,11.33,ash)
-  for(const s of [-1,1]) block(m,s*13.46,0,0,11.08,12.43,15.66,stone)
-  block(m,0,-1,0,16.45,1.13,15.47,0xc3b290)
-  m.push(0,0,18.81)
-  row(9,3.93,(x,i)=>{
-    windowArch(m,x,.12,2.76,4.11,i===4?shade:wood,pale,.14,1.58)
-    for(const y of [5.17,9.14]){
-      windowArch(m,x,y,1.62,2.95,glass,pale)
-      if(i%2!==0) continue
-      block(m,x,y,.8,3.41,.22,1.62,pale)
-      block(m,x,y+1.12,1.52,3.41,.1,.13,iron,0)
-      row(9,.39,u=>block(m,x+u,y+.21,1.52,.057,.91,.06,iron,0))
+  const shutter=0x687567, linen=0xe3d4b3
+  m.push(0,0,0,.09)
+  const balcony=(x:number,y:number,w:number)=>{
+    block(m,x,y,.42,w,.16,.88,pale)
+    block(m,x,y+.99,.86,w,.09,.074,iron,0)
+    for(const s of [-1,1])block(m,x+s*w/2,y+.99,.43,.061,.09,.86,iron,0)
+    row(6,(w-.12)/5,(u,i)=>{
+      block(m,x+u,y+.16,.86,.047,.8,.056,iron,0)
+      if(i<5) m.beam([x+u,y+.18,.86],[x+u+(w-.12)/5,y+.93,.86],.041,iron)
+    })
+  }
+  const upper=(x:number,y:number,arched=false)=>{
+    if(arched)windowArch(m,x,y+.18,1.24,2.59,glass,pale,.074,.63)
+    else {
+      light(m,x,y+.18,1.51,2.46)
+      block(m,x,y+2.67,.08,1.98,.2,.32,pale)
+      for(const s of [-1,1]){
+        block(m,x+s*.82,y+.18,.084,.15,2.46,.16,pale)
+        block(m,x+s*.578,y+.18,.079,.39,2.45,.074,shutter,0)
+      }
     }
-  })
+    block(m,x,y+.18,.1,.071,2.11,.09,pale)
+    balcony(x,y,arched?1.58:2.39)
+  }
+  const shop=(x:number)=>{
+    light(m,x,.32,2.92,3.19,shade)
+    for(const dx of [-.69,.69]){
+      block(m,x+dx,.32,.08,.079,3.18,.08,wood,0)
+      block(m,x+dx,.33,.09,1.29,.61,.09,wood,0)
+    }
+    block(m,x,3.72,.09,3.31,.48,.16,shutter,0)
+    m.material=0
+    m.box(x,2.98,.87,3.26,.096,1.93,linen,0,.51,0)
+    block(m,x,2.33,1.69,3.28,.23,.08,linen,0)
+    for(const s of [-1,1])m.beam([x+s*1.56,2.18,.15],[x+s*1.56,2.46,1.66],.065,iron)
+  }
+  // The solid lintel spans a free passage through the shop floor.
+  terrace(m,[[-11,-3.7],[-1.58,-3.7],[-1.58,3.7],[-9.25,3.7],[-11,1.95]],-1.43,4.19,stone,stone)
+  block(m,6.29,-1.43,0,9.42,5.62,7.4,stone)
+  block(m,0,-.66,0,3.17,.77,8.17,ash)
+  terrace(m,[[-11,-3.7],[11,-3.7],[11,3.7],[-9.25,3.7],[-11,1.95]],4.19,13.31,stone,stone)
+  terrace(m,[[-11.2,-3.91],[11.2,-3.91],[11.2,3.91],[-9.32,3.91],[-11.2,2.03]],13.31,13.66,pale,pale)
+  m.push(0,0,3.7)
+  for(const y of [4.22,8.73,12.79])block(m,.81,y,0,20.31,.24,.42,pale)
+  for(const x of [-7.27,-3.71,3.71,7.27]){
+    shop(x)
+    for(const y of [4.83,9.01])upper(x,y)
+  }
+  for(const s of [-1,1]){
+    for(const x of [1.47,1.96]){
+      block(m,x*s,0,.14,.49,.61,.67,ash)
+      tier(m,x*s,.61,.18,.214,3.21,pale,8,.19)
+      block(m,x*s,3.82,.14,.51,.31,.68,pale)
+    }
+    tier(m,s*1.35,4.61,.15,.203,3.84,pale,9)
+    tier(m,s*1.35,8.98,.15,.203,3.52,pale,9)
+  }
+  block(m,0,4.06,.18,4.58,.25,.81,pale)
+  for(const y of [4.83,9.01]){
+    for(const x of [-.44,.44])windowArch(m,x,y+.17,.72,2.54,glass,pale,.075,.39)
+    balcony(0,y,2.18)
+  }
+  for(const x of [-8.94,-5.48,-1.89,1.89,5.48,9.83]){
+    block(m,x,13.66,-.21,.69,.81,.69,stone)
+    tier(m,x,14.47,-.21,.19,.35,pale,8,.34)
+    tier(m,x,14.82,-.21,.34,.28,pale,8,.21)
+  }
+  block(m,.81,13.66,-.21,20.17,.56,.42,stone)
   m.pop()
+  // Chamfered corner over the old shopfront, visible in Matson 15155.
+  m.push(-10.125,0,2.825,-pi/4)
+  windowArch(m,0,.67,1.37,3.01,wood,pale,.07,.74)
+  for(const y of [4.83,9.01])upper(0,y,true)
+  m.pop()
+  // A short return beside the clipped corner also overlooks the Latin lane.
+  m.push(-11,0,-.87,-pi/2)
+  for(const x of [-1.29,1.29]){
+    windowArch(m,x,.37,1.37,3.08,wood,pale)
+    for(const y of [4.83,9.01])upper(x,y,true)
+  }
+  for(const y of [4.22,8.73,12.79])block(m,0,y,0,5.68,.23,.32,pale)
+  m.pop()
+  m.push(11,0,0,pi/2)
+  for(const x of [-1.81,1.81]){
+    light(m,x,.31,2.4,3.27,wood)
+    for(const y of [5.18,9.34])light(m,x,y,1.23,2.11)
+  }
+  m.pop()
+  // Shop courts behind the central passage. Leave the passage open
+  // throughout, with galleries directed inward and shutters on both lanes.
+  block(m,0,-1.2,-13.32,4.12,1.31,19.25,0xcab697)
+  for(const s of [-1,1]){
+    const len=s===1?21.21:16.32
+    const w=s===1?8.56:11.3
+    const x=s*(2.02+w/2),z=-3.68-len/2
+    block(m,x,-1.62,z,w,13.04,len,stone)
+    block(m,x,11.42,z,w+.25,.33,len+.28,pale)
+    block(m,x,11.75,z,w,.47,len,ash)
+    m.push(s*2.02,0,z,-s*pi/2)
+    row(s>0?5:4,3.89,u=>{
+      windowArch(m,u,.21,2.19,3.42,wood,pale)
+      for(const y of [4.93,8.51])light(m,u,y,1.22,2.07)
+    })
+    m.pop()
+    m.push(s*(w+2.02),0,z,s*pi/2)
+    row(s>0?6:5,3.1,u=>{
+      light(m,u,.4,1.89,3.11,wood)
+      for(const y of [4.98,8.67])light(m,u,y,1.23,1.99)
+    })
+    m.pop()
+  }
   m.pop()
 }
 

@@ -1,5 +1,5 @@
 import type { Trace, Zone } from '../../period.ts'
-import { city, fixed, plot, read } from './survey.ts'
+import { city, fixed, metres, plot, read } from './survey.ts'
 
 // The lower pavement and the terrace share the same footprints and
 // elevations as the 1945 scene. The older wall is visible between them.
@@ -65,7 +65,8 @@ export function oldCity(zones:Zone[], routes:Trace[]) {
   land('Forecourt of Damascus Gate','square',488,275,537,263,536,338,506,352,501,312)
   land('Market approach to Jaffa Gate','square',227,843,298,835,347,833,353,848,295,866,233,883)
   land('West of the Jaffa Gate arch','square',198,854,232,829,262,863,226,895)
-  land('Square inside the west gate','square',200,768,249,740,292,764,269,819,252,826)
+  const local=plot(metres,zones,routes)
+  local.land('Court above the Latin lane','square',-321,-33,-310,-47,-304,-42,-315,-28)
   land('Citadel court and moat','open',240,891,276,867,334,842,361,901,312,984,225,982)
   land('Christ Church · enclosure','garden',400,917,449,914,448,971,407,970)
   land('Armenian seminary','garden',284,1021,351,1034,337,1165,279,1146)
@@ -94,10 +95,10 @@ export function oldCity(zones:Zone[], routes:Trace[]) {
 
   // Named roads and bazaars from the 1936 key. A label on a paper
   // plan can obscure the bends, so minor turns remain schematic.
-  line('David Street','lane',4.3,239,843,253,855,301,837,377,841,453,843,560,833,586,848)
+  line('David Street','lane',4.3,239,843,253,855,286,846,312,842,340,841,377,841,453,843,560,833,586,848)
   line('Chain Street','lane',4,586,848,675,831,743,819,806,803,864,791,887,788)
   line('Street of the Jews','lane',3.3,586,848,585,877,565,905,551,990,539,1090,551,1177,536,1218)
-  line('Armenian Patriarchate Street','street',5.8,302,837,340,841,362,882,365,945,358,1037,348,1164,351,1251,433,1260,454,1270,454,1296,391,1321)
+  line('Armenian Patriarchate Street','street',5.8,340,841,362,882,365,945,358,1037,348,1164,351,1251,433,1260,454,1270,454,1296,391,1321)
   line('St James Street','lane',3.7,359,1034,372,1017,437,1014,462,1005,531,1000,557,1009,610,1010,628,1000,677,1006,762,985)
   line('Al-Husur','lane',3,426,843,483,866,549,859,586,848)
   line('Jews’ Quarter terrace','lane',3.25,541,1056,586,1054,633,1062,653,1051,731,1024,780,1000)
@@ -105,7 +106,11 @@ export function oldCity(zones:Zone[], routes:Trace[]) {
   line('From the Valley to Dung Gate','lane',4.1,792,808,802,870,822,918,859,939,870,1007,871,1050,878,1091)
   line('Pavement access','path',2.55,870,791,881,803,887,819)
   line('Franciscan Street','lane',3.1,113,559,138,581,179,541,205,592,257,599,313,587,405,553,437,541)
-  line('Patriarchate Street','lane',3.5,256,598,246,651,267,682,270,690,283,743,303,802,307,836)
+  line('Patriarchate Street','lane',3.5,256,598,246,651,267,682,270,690,283,743)
+  local.line('Latin Patriarchate lane','lane',4.1,-352,-73,-365,-62,-366,-54,-347,-37,
+    -319,-10,-303,7,-289,29,-285,35)
+  local.line('Greek Catholic Patriarchate lane','lane',3.41,
+    -288,-68,-284,-35,-266,-12,-261,19,-259,31)
   line('Christian Quarter Road','lane',3.9,429,843,416,799,406,673,405,608,407,527,424,482)
   line('St George Monastery lane','lane',3.3,265,690,381,664,402,659)
   line('Muristan lane','lane',3.6,504,838,504,698,534,695,563,682)

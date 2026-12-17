@@ -365,3 +365,30 @@ test('each stop projects visible architecture at its initial distance and at an 
     }
   }
 })
+
+test('Hotel Citadel sits above the shop passage between the two survey lanes',()=>{
+  const hotel=landmark('imperial'),q=loc(hotel)
+  assert.match(hotel.name,/Hotel Citadel/)
+  assert.ok(distance(q,ll(35.228065,31.776820))<1)
+  assert.ok(distance(q,loc(landmark('jaffa')))<53)
+  const [west,east]=['Latin','Greek Catholic'].map(s=>line(s+' Patriarchate lane'))
+  assert.ok(west.points.at(-1)[0]<q[0]&&east.points.at(-1)[0]>q[0])
+  const {vertices:v,indices}=mesh(hotel),c=Math.cos(.09),s=Math.sin(.09)
+  const strip=[],side=new Set()
+  for(let k=0;k<indices.length;k+=3){
+    const tri=[]
+    for(let j=0;j<3;j++){
+      const i=indices[k+j]*VERTEX_STRIDE
+      const x=c*v[i]-s*v[i+2],z=s*v[i]+c*v[i+2],h=v[i+1]
+      if(z>4.6&&h>2&&h<3.8)side.add(Math.round(x/3.7))
+      tri.push([x,h,z])
+    }
+    if(tri.every(([,h,z])=>h<=.15||z<-3.75)||tri.every(([,h])=>h>3.8))continue
+    if(tri.some(([,h])=>h>.15))strip.push(tri)
+  }
+  assert.ok(strip.length>100)
+  assert.ok(side.has(-2)&&side.has(-1)&&side.has(1)&&side.has(2))
+  for(const tri of strip){
+    assert.ok(tri.every(([x])=>x>1.1)||tri.every(([x])=>x< -1.1),'keep the central passage clear')
+  }
+})
