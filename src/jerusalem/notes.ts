@@ -8,7 +8,7 @@ export type Panel='notes'|'settings'|'places'|'help'|'place'
 export const heading:Record<Panel,string>={
   notes:'Historical notes',settings:'Light and camera',places:'Explore Jerusalem',help:'Using Atlas',place:'Place notes'
 }
-const brief=(owner:string,label='Read the research brief')=>link('/docs/research/jerusalem-'+owner+'.md',label)
+const brief=(owner:string,label='Read the research brief')=>link('/survey/jerusalem/library/'+owner+'.html',label)
 
 export const coordinates=(lat:number,lon:number,precision=5)=>
   Math.abs(lat).toFixed(precision)+'° '+(lat<0?'S':'N')+'  '+Math.abs(lon).toFixed(precision)+'° '+(lon<0?'W':'E')
@@ -27,7 +27,7 @@ export function placeNotes(site:Destination,page:Entry){
     <h2>${e(site.name)}</h2>${languages?'<p>'+languages+'</p>':''}
     <p>${e(site.note)}</p>
     <div class="j-coords">${coordinates(lat,lon)}</div>
-    <p>${site.owner==='gazetteer'?link('/docs/research/core-gazetteer.md','Location sources'):brief(site.owner)}</p>
+    <p>${site.owner==='gazetteer'?link('/survey/jerusalem/library/gazetteer.html','Location sources'):brief(site.owner)}</p>
     <button class="j-link" data-action="places">${glyph('back',14)} All places in ${date(page.year)}</button>`
 }
 export function notes(page:Entry,map:boolean){
@@ -42,6 +42,7 @@ export function notes(page:Entry,map:boolean){
     ${page.period?`<p>Individual sites use historical evidence. Ordinary buildings illustrate local forms and density. A roof changing between dates does not by itself mean a building was demolished.</p>${brief(page.id)}`:''}
     ${page.id==='modern'?link('/survey/jerusalem/map.md','Data sources and methods'):''}
     ${!map?plate:''}
+    <p>${link('/survey/jerusalem/library/index.html','Browse all research')}</p>
     ${highlights?`<h3>Explore this date</h3>${highlights}<br><button class="j-link" data-action="places">${glyph('search',16)} All ${page.stops.length} places</button>`:''}`
 }
 
@@ -76,6 +77,7 @@ export const usage=`<div class="j-keys">
   <p>The globe uses modern satellite imagery. Historical reconstructions focus on Jerusalem, especially the Old City. Outside the reconstructed area the landscape is illustrative. The cloud motion is animated.</p>
   <p>Distances are in metres at the centre of the view. Surface relief derives from a modern elevation grid. Local platforms and foundations are modeled.</p>
   <h3>Sources and licences</h3>
+  <p>${link('/survey/jerusalem/library/index.html','Browse historical research')}</p>
   <p>${link('/globe/credits.txt','NASA Earth Observatory and global sources')}</p>
   <p>Contains modified Copernicus Sentinel data 2026<br>${link('/survey/jerusalem/imagery/manifest.json','Satellite mosaic')}</p>
   <p>${link('/survey/jerusalem/dem.md','Copernicus DEM notices and data')}</p>

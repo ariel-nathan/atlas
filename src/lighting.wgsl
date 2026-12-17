@@ -159,7 +159,7 @@ fn paintSurface(v:Vary) -> vec4f {
     base=mix(base,vec3f(.91,.95,1.),g.other.y*.74);
     gloss=wet*.22*pow(saturate(dot(reflect(-view,n),lightRay)),20.);
   } else if (m==0 && dist<120.){
-    let wallUV=vec2f(p.x+p.z,p.y);
+    let wallUV=select(vec2f(p.x+p.z,p.y),p.xz,abs(n.y)>.72);
     let stone=noise2(wallUV*4.)-.5;
     let grit=noise2(wallUV*23.)-.5;
     base*=1.+(stone*.078+grit*.095)*detail;

@@ -3,7 +3,7 @@
 import {chromium} from '@playwright/test'
 import assert from 'node:assert/strict'
 import {mkdirSync,writeFileSync} from 'node:fs'
-const url=new URL(process.argv[2]??'http://127.0.0.1:5174/')
+const url=new URL(process.argv[2]??'http://127.0.0.1:5175/')
 const folder='test-results/amboise/'
 mkdirSync(folder,{recursive:true})
 const options={headless:true,channel:process.env.ATLAS_CHANNEL||(process.platform==='win32'?'msedge':undefined)}
@@ -28,6 +28,7 @@ try{
   async function launch(query){
     const dst=new URL(url)
     dst.search=query
+    if(!dst.searchParams.has('mode'))dst.searchParams.set('site','amboise')
     await page.goto(dst.toString(),{waitUntil:'domcontentloaded'})
     await wait(()=>window.atlas?.fps>0&&!document.querySelector('#boot'))
     await sleepFrames(20)

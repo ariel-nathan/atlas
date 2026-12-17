@@ -20,7 +20,7 @@ try{
   page.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url())})
   const snap=name=>page.screenshot({path:folder+name+'.png'})
   const button=id=>page.locator('[data-do="'+id+'"]').first().click()
-  await page.goto(url+'?tour=1')
+  await page.goto(url+'?site=amboise&tour=1')
   await page.locator('#orbitalMarkers .pin').first().waitFor()
   const report=await page.evaluate(async()=>{
     const info=(await navigator.gpu.requestAdapter()).info
