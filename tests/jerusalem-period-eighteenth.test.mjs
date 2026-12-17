@@ -1,0 +1,362 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { MeshBuilder, VERTEX_STRIDE as stride } from '../src/mesh.ts'
+import { ll } from '../src/jerusalem/period.ts'
+import period from '../src/jerusalem/periods/eighteenth.ts'
+
+const issue = JSON.parse(readFileSync(new URL('../docs/issues/ATLAS-0030.json', import.meta.url)))
+const [west,south,east,north] = issue.bounds[0]
+const [left,top] = ll(west,north), [right,bottom] = ll(east,south)
+const inScope = ([x,z]) => x >= left && x < right && z > top && z <= bottom
+const sites = new Map(period.landmarks.map(l => [l.id,l]))
+const site = id => sites.get('eighteenth-'+id)
+const center = ({lon,lat}) => ll(lon,lat)
+const distance = ([x,z],[u,v]) => Math.hypot(x-u,z-v)
+const segments = pts => pts.slice(1).map((pt,i) => [pts[i],pt])
+const loop = pts => segments([...pts,pts[0]])
+const area = pts => loop(pts).reduce((a,[[x,z],[u,v]]) => a+(x*v-u*z)/2,0)
+const turn = ([x,z],[u,v],[s,t]) => (u-x)*(t-z)-(v-z)*(s-x)
+const crosses = ([a,b],[c,d]) =>
+  turn(a,b,c)*turn(a,b,d) < -1e-8 && turn(c,d,a)*turn(c,d,b) < -1e-8
+
+function inside(points, p) {
+  let hit = false
+  for (const [a,b] of loop(points)) {
+    if (Math.abs(turn(a,b,p)) < 1e-7 &&
+        distance(a,p)+distance(b,p)-distance(a,b) < 1e-7) return false
+    if ((a[1] > p[1]) !== (b[1] > p[1]) &&
+        p[0] < a[0]+(p[1]-a[1])*(b[0]-a[0])/(b[1]-a[1])) hit = !hit
+  }
+  return hit
+}
+
+function build(l) {
+  const m = new MeshBuilder()
+  m.material = 7
+  l.build(m)
+  assert.equal(m.material,7,l.id)
+  assert.throws(() => m.pop(), RangeError, l.id)
+  return m.build()
+}
+
+test('1800 belongs to the assigned place, year and owner', () => {
+  assert.equal(period.issue,issue.id)
+  assert.equal(period.id,issue.owner)
+  assert.equal(period.style,'ottoman')
+  assert.equal(period.year,1800)
+  assert.equal(issue.from,'1800-01-01')
+  assert.equal(issue.until,'1801-01-01')
+  assert.equal(period.changes.length,3)
+  assert.equal(sites.size,period.landmarks.length)
+  assert.ok(sites.size >= 35)
+  assert.ok([...sites.keys()].every(id => id.startsWith('eighteenth-')))
+  for (const l of sites.values()) {
+    assert.ok(inScope(center(l)) && l.clear > 0 && l.range > l.clear,l.id)
+    assert.ok(l.name && l.note && Number.isFinite(l.yaw),l.id)
+  }
+  assert.ok(distance(center(site('rock')),ll(35.23532,31.778)) < 8)
+  assert.ok(distance(center(site('james')),ll(35.229058,31.774616)) < 15)
+  assert.ok(distance(center(site('jaffa')),ll(35.2276,31.7766)) < 8)
+})
+
+test('streets stay in bounds and developed areas have disjoint interiors', () => {
+  const built = []
+  for (const zone of period.zones) {
+    const p = zone.points, edges = loop(p)
+    assert.ok(p.length >= 3 && p.every(inScope) && area(p) > 0,zone.name)
+    assert.ok(edges.every(e => distance(...e) > .1 && !edges.some(f => crosses(e,f))),zone.name)
+    if (['dense','residential','village','suburb'].includes(zone.use)) {
+      assert.ok(zone.density > 0 && zone.density <= 1 && zone.floors > 0)
+      for (const q of built) {
+        const context = zone.name+' / '+q.name
+        const other = loop(q.points)
+        assert.ok(!edges.some(e => other.some(f => crosses(e,f))),context)
+        assert.ok(!p.some(t => inside(q.points,t)) && !q.points.some(t => inside(p,t)),context)
+      }
+      built.push(zone)
+    }
+  }
+  for (const {name,points,width,kind} of period.routes) {
+    assert.ok(points.length >= 2 && points.every(inScope) && width > 0,name)
+    assert.ok(segments(points).every(e => distance(...e) > .1),name)
+    assert.notEqual(kind,'rail')
+  }
+  assert.ok(built.some(z => z.name.includes('Maghariba')))
+  assert.ok(built.filter(z => z.use === 'village').length >= 10)
+  assert.ok(period.zones.some(z => z.use === 'water' && z.name.includes('Siloam')))
+})
+
+test('six wall intervals meet the entrances and leave Mount Zion outside', () => {
+  const spans = period.routes.filter(r => r.kind === 'wall')
+  const gates = ['jaffa','damascus','sahira','asbat','maghariba','zion'].map(site)
+  assert.equal(spans.length,gates.length)
+  for (const [i,{points}] of spans.entries()) {
+    const a = gates[i], b = gates[(i+1)%gates.length]
+    assert.ok(distance(points[0],center(a)) < a.clear,a.id)
+    assert.ok(distance(points.at(-1),center(b)) < b.clear,b.id)
+  }
+  const outline = spans.flatMap(r => r.points)
+  assert.ok(area(outline) > 800000 && area(outline) < 920000)
+  const length = loop(outline).reduce((d,e) => d+distance(...e),0)
+  assert.ok(length > 3800 && length < 4350)
+  assert.ok(!loop(outline).some(e => loop(outline).some(f => crosses(e,f))))
+  for (const id of ['rock','qibli','james','sepulchre','synagogue','salahiyya','hurva','sephardi','shurbaji','saviour','imaret','mawlawi','khalidi','budayri']) {
+    assert.ok(inside(outline,center(site(id))),id)
+  }
+  for (const id of ['nabi-daud','bridge','pool-fountain','kidron','mary','ascent','orchard','cross','samwil','elias']) {
+    assert.ok(!inside(outline,center(site(id))),id)
+  }
+  const [pad] = period.pads
+  assert.equal(pad.altitude,739)
+  for (const id of ['rock','cotton','qaytbay','qibli','budayri']) assert.ok(inside(pad.outline,center(site(id))),id)
+})
+
+test('the aqueduct meets both sides of the bridge and branches to the fountain', () => {
+  const lines = period.routes.filter(r => r.kind === 'aqueduct')
+  const endpoints = lines.flatMap(r => [r.points[0],r.points.at(-1)])
+  const [x,z] = center(site('bridge'))
+  for (const side of [-1,1]) {
+    const end = [x+side*28.6,z-side*10.5]
+    assert.ok(endpoints.some(p => distance(p,end) < 2))
+  }
+  assert.ok(endpoints.some(p => distance(p,center(site('pool-fountain'))) < .1))
+})
+
+// In the project frame, x increases eastward and z increases southward.
+// Mamilla falls west of Wilson. Its control is Survey of Palestine sheet 2.
+// The other three are independent readings on the 1945 Old City sheet.
+test('the four reservoirs agree with the surveys and preserve the banks at Mamilla', () => {
+  const controls = [
+    ['Mamilla basin',-980,-111],
+    ['Hezekiah’s Pool',-190,-23],
+    ['Sultan’s Pool',-446,531],
+    ['Pool of Siloam',344,681]
+  ]
+  for (const [name,x,z] of controls) {
+    const water = period.zones.find(q => q.use === 'water' && q.name === name)
+    const mid = a => (Math.max(...a)+Math.min(...a))*.5
+    const position = [mid(water.points.map(p => p[0])),mid(water.points.map(p => p[1]))]
+    assert.ok(distance(position,[x,z]) < 9,name)
+  }
+  const pool = period.zones.find(q => q.name === 'Mamilla basin').points
+  const [a,b,c] = pool
+  assert.ok(Math.abs(distance(a,b)-89) < 2)
+  assert.ok(Math.abs(distance(b,c)-59) < 2)
+  assert.ok(b[1]-a[1] > 3 && b[1]-a[1] < 10)
+  const cemetery = period.zones.filter(q => q.use === 'cemetery' && q.name.includes('Mamilla'))
+  // Burial area on every side of the basin, including the ground to the north.
+  for (const p of [[-1020,-230],[-1100,-108],[-844,-115],[-1002,-54]]) {
+    assert.ok(cemetery.some(q => inside(q.points,p)))
+  }
+  for (const q of cemetery) {
+    assert.ok(!pool.some(p => inside(q.points,p)))
+    assert.ok(!q.points.some(p => inside(pool,p)))
+    assert.ok(!loop(q.points).some(e => loop(pool).some(f => crosses(e,f))))
+  }
+})
+
+function pointSegmentDistance(p,a,b) {
+  const x = b[0]-a[0], z = b[1]-a[1]
+  const t = Math.max(0,Math.min(1,((p[0]-a[0])*x+(p[1]-a[1])*z)/(x*x+z*z)))
+  return distance(p,[a[0]+t*x,a[1]+t*z])
+}
+
+test('the full width of each approach clears the modeled water', () => {
+  for (const pool of period.zones.filter(z => z.use === 'water')) {
+    for (const r of period.routes) {
+      const context = r.name+' / '+pool.name
+      assert.ok(!r.points.some(p => inside(pool.points,p)),context)
+      for (const [a,b] of segments(r.points)) {
+        for (const [c,d] of loop(pool.points)) {
+          assert.ok(!crosses([a,b],[c,d]),context)
+          const gap = Math.min(
+            pointSegmentDistance(a,c,d),pointSegmentDistance(b,c,d),
+            pointSegmentDistance(c,a,b),pointSegmentDistance(d,a,b)
+          )
+          assert.ok(gap > r.width/2,context)
+        }
+      }
+    }
+  }
+})
+
+test('landmarks are deterministic, within budget and have valid indexed faces', () => {
+  let total = 0
+  for (const l of sites.values()) {
+    const mesh = build(l)
+    const { vertices:v, indices:f } = mesh
+    total += v.length/stride
+    assert.deepEqual(mesh,build(l),l.id)
+    assert.ok(f.length > 0 && f.length%3 === 0 && v.length%stride === 0,l.id)
+    const [x,z] = center(l)
+    let min = Infinity, max = -Infinity
+    for (let i = 0; i < v.length; i += stride) {
+      assert.ok(inScope([v[i]+x,v[i+2]+z]),l.id)
+      const n = Math.hypot(v[i+3],v[i+4],v[i+5])
+      assert.ok(Math.abs(n-1) < 1e-5,l.id)
+      for (let j = 6; j < 9; j++) assert.ok(v[i+j] >= 0 && v[i+j] <= 1,l.id)
+      assert.ok(v[i+9] === 0 || v[i+9] === 14,l.id)
+      min = Math.min(min,v[i+1])
+      max = Math.max(max,v[i+1])
+    }
+    assert.ok(min < 0 && min > -15 && max > 3 && max < 50,l.id)
+    for (let i = 0; i < f.length; i += 3) {
+      const a = f[i]*stride, b = f[i+1]*stride, c = f[i+2]*stride
+      assert.ok(a < v.length && b < v.length && c < v.length,l.id)
+      const x = v[b]-v[a], y = v[b+1]-v[a+1], z = v[b+2]-v[a+2]
+      const u = v[c]-v[a], w = v[c+1]-v[a+1], t = v[c+2]-v[a+2]
+      const dot = (y*t-z*w)*v[a+3]+(z*u-x*t)*v[a+4]+(x*w-y*u)*v[a+5]
+      assert.ok(dot > 1e-8,l.id)
+    }
+  }
+  assert.ok(total < 370000,'vertices '+total)
+})
+
+test('the two principal roofs preserve the period profiles', () => {
+  const rock = build(site('rock')).vertices
+  let metal = 0
+  for (let i = 0; i < rock.length; i += stride) {
+    if (rock[i+1] < 26 || rock[i+1] > 36) continue
+    assert.equal(rock[i+9],0)
+    assert.ok(rock[i+6] < rock[i+8],'grey lead with a cool cast')
+    metal++
+  }
+  assert.ok(metal > 500)
+  const church = build(site('sepulchre')).vertices
+  let high = 0, rim = 0
+  for (let i = 0; i < church.length; i += stride) {
+    const x = church[i]*Math.cos(.104)-church[i+2]*Math.sin(.104)+16.1
+    const z = church[i]*Math.sin(.104)+church[i+2]*Math.cos(.104)+4.19
+    const y = church[i+1], radius = Math.hypot(x,z)
+    if (y > 30) assert.ok(radius > 2.39,'open oculus')
+    if (y > 32 && radius < 2.71) rim++
+    high = Math.max(high,y)
+  }
+  assert.ok(rim > 64 && high < 33 && high > 32,'the open cone rises above the shortened bell tower')
+})
+
+function eachVertex(id, fn) {
+  const {vertices:v} = build(site(id))
+  for (let i = 0; i < v.length; i += stride) fn(v[i],v[i+1],v[i+2],v[i+6],v[i+7],v[i+8])
+}
+
+test('glazed panels, a reduced tower and two Ottoman minarets date the skyline', () => {
+  let blues = 0, bell = 0, west = 0, zion = 0
+  eachVertex('rock',(_x,y,_z,r,g,b) => {
+    if (y > 8 && y < 25 && b > .39 && b > 1.8*r && g > r) blues++
+  })
+  eachVertex('sepulchre',(x,y,z) => {
+    const u = x*Math.cos(.104)-z*Math.sin(.104)
+    const v = x*Math.sin(.104)+z*Math.cos(.104)
+    if (Math.abs(u+3.25) < 4.3 && Math.abs(v-17.05) < 4.25) bell=Math.max(bell,y)
+  })
+  eachVertex('western-court',(x,y,z) => {
+    if (x < -18 && z > 21) west=Math.max(west,y)
+  })
+  eachVertex('nabi-daud',(_x,y) => { zion=Math.max(zion,y) })
+  assert.ok(blues > 1200)
+  assert.ok(bell > 22 && bell < 24)
+  assert.ok(west > 29 && west < 31)
+  assert.ok(zion > 22 && zion < 23)
+  assert.ok(west > zion)
+  for (const id of ['hurva','sephardi','synagogue']) eachVertex(id,(_x,y) => assert.ok(y < 8,id))
+})
+
+test('the Latin terrace frames the two church roofs to the right of the eastern shrine', () => {
+  const [sx,sz]=center(site('saviour'))
+  const bearings = id => {
+    const [x,z] = center(site(id))
+    return Math.atan2(z-sz-2,x-sx-22)
+  }
+  const offset = (bearings('sepulchre')-bearings('rock'))*180/Math.PI
+  assert.ok(offset > 7 && offset < 11)
+  assert.ok(distance(center(site('saviour')),ll(35.22739,31.77901)) < 10)
+  assert.ok(distance(center(site('sephardi')),ll(35.23149,31.7746)) < 9)
+  const northernLane = period.routes.find(q => q.name.startsWith('Aqabat al-Takiyya'))
+  const southernLane = period.routes.find(q => q.name === 'Aqabat al-Saraya')
+  for (const r of [northernLane,southernLane]) {
+    const d = Math.min(...segments(r.points).map(([a,b]) => pointSegmentDistance(center(site('imaret')),a,b)))
+    assert.ok(d > 28 && d < 41,r.name)
+  }
+})
+
+test('the isolated courtyard and western monastery agree with the 1865 environs sheet', () => {
+  // A second, wider print. This check does not use the main-sheet transform.
+  const wide = (u,v) => ll(35.2035550219+u*.0441230802/4096,31.7918788054-v*.0275032463/2989)
+  assert.ok(distance(center(site('orchard')),wide(2926,816)) < 9)
+  assert.ok(distance(center(site('cross')),wide(431,2155)) < 12)
+  const [a,b] = period.pads
+  assert.ok(inside(b.outline,center(site('bridge'))))
+  assert.ok(a.altitude-b.altitude > 6)
+  assert.ok(!period.zones.filter(z => z.use === 'water').some(z => z.points.some(p => inside(b.outline,p))))
+  for (const [id,p] of [['samwil',ll(35.1801,31.8327)],['elias',ll(35.21115,31.73472)]]) {
+    assert.ok(distance(center(site(id)),p) < 20,id)
+  }
+})
+
+test('the 95 m vaulted street descends to the lower portal without burying its doorway', () => {
+  const market = site('cotton'), [x,z] = center(market)
+  const {footing} = market
+  const descent = d => footing(-Math.cos(.158)*d,Math.sin(.158)*d)
+  // Relative level on Wilson's sheet, about 2399 ft versus 2420 ft
+  // in the vicinity of the eastern court. The two spot levels do not
+  // establish a constant historical slope or the height of every sill.
+  assert.ok(Math.abs(descent(0)) < .001)
+  assert.ok(Math.abs(descent(95)-(2399-2420)*.3048) < .55)
+  assert.equal(descent(116),descent(95))
+  for (let d = 1; d <= 95; d++) assert.ok(descent(d) < descent(d-1))
+  const lane = period.routes.find(q => q.name === 'Street of the cotton merchants')
+  assert.ok(distance([x,z],lane.points.at(-1)) < .25)
+  assert.ok(distance([x-95*Math.cos(.158),z+95*Math.sin(.158)],lane.points[1]) < .55)
+  const {vertices:v} = build(market)
+  let floorPoints = 0
+  for (let i = 0; i < v.length; i += stride) {
+    const y = v[i+1] - footing(v[i],v[i+2])
+    if (v[i] < -92 && Math.abs(y) < .15) floorPoints++
+  }
+  assert.ok(floorPoints > 0)
+})
+
+// Intersect the mesh at a representative height. A covered street is free
+// to pass under a high arch. A wall at waist level should stop at the verge.
+function sections(l) {
+  const [x,z] = center(l)
+  const {vertices:v,indices:f} = build(l)
+  const out = []
+  for (let i = 0; i < f.length; i += 3) {
+    const hits = []
+    for (let j = 0; j < 3; j++) {
+      const a = f[i+j]*stride, b = f[i+(j+1)%3]*stride
+      const h = n => v[n+1]-(l.footing?.(v[n],v[n+2])??0)
+      const lo = h(a), hi = h(b)
+      if ((lo > 1.4) === (hi > 1.4)) continue
+      const t = (1.4-lo)/(hi-lo)
+      hits.push([x+v[a]+t*(v[b]-v[a]),z+v[a+2]+t*(v[b+2]-v[a+2])])
+    }
+    if (hits.length === 2 && distance(...hits) > .001) out.push(hits)
+  }
+  return out
+}
+
+test('street surfaces clear raised masonry, including the three new fountains', () => {
+  const ways = period.routes.filter(r => ['street','path','lane'].includes(r.kind))
+  for (const l of sites.values()) {
+    const [x,z] = center(l), lines = sections(l)
+    const extent = lines.reduce((d,[a,b]) => Math.max(d,distance([x,z],a),distance([x,z],b)),0)
+    for (const r of ways) {
+      for (const [a,b] of segments(r.points)) {
+        if (pointSegmentDistance([x,z],a,b) > extent+r.width) continue
+        for (const [c,d] of lines) {
+          const gap = Math.min(
+            pointSegmentDistance(c,a,b),pointSegmentDistance(d,a,b),
+            pointSegmentDistance(a,c,d),pointSegmentDistance(b,c,d)
+          )
+          const label = l.id+' / '+r.name
+          assert.ok(!crosses([a,b],[c,d]),label)
+          assert.ok(gap >= r.width/2-.03,label+' gap '+gap.toFixed(2))
+        }
+      }
+    }
+  }
+})
