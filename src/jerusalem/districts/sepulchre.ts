@@ -513,10 +513,12 @@ function southWall(m:MeshBuilder) {
 
   // A palm and a narrow evergreen break the skyline beyond the steps.
   m.material = 0
+  m.push(7.21,0,0)
   m.box(.2,6.98,42.57,6.04,.58,1.59,shade)
   m.cylinder(-1.7,8.41,42.54,.27,.32,3.71,7,0x8e7355)
   m.sphere(-1.7,12.81,42.54,1.73,5.08,1.57,0x465a40,8)
   m.sphere(-1.87,15.9,42.54,1.28,3.35,1.26,0x496244,6)
+  m.push(-.56,1.44,0)
   m.cylinder(2.1,8.69,42.64,.28,.25,4.21,7,0x876549)
   for (let i=0;i<11;i++) {
     m.push(2.1,10.8,42.64,i*tau/11)
@@ -528,6 +530,8 @@ function southWall(m:MeshBuilder) {
     m.tri([0,0,0],right,left,leaf).tri(tip,left,right,leaf)
     m.pop()
   }
+  m.pop()
+  m.pop()
 
   // A shop bay faces the lane beyond the last chapel.
   m.push(-11.4,.64,37.92)
@@ -560,17 +564,629 @@ function build(m:MeshBuilder) {
   m.material = old
 }
 
+const pearl = 0xd9cbb1, chalk = 0xe8dbc0, buff = 0xc4b395, ochre = 0x9e845f
+const quarterTurn = Math.PI/2
+
+/** A shallow moulding in the plane of a facade. r1 and r2 are the
+ * outer and inner edge at their respective depths. */
+function rim(m:MeshBuilder, x:number, y:number, r1:number, r2:number,
+  outer:number, inner:number, color:number, n = 20) {
+  for (let i=0;i<n;i++) {
+    const at = (j:number,r:number,z:number):V3 =>
+      [x+r*Math.cos(j*tau/n),y+r*Math.sin(j*tau/n),z]
+    m.quad(at(i,r1,outer),at(i+1,r1,outer),at(i+1,r2,inner),at(i,r2,inner),color)
+  }
+}
+
+function boss(m:MeshBuilder, x:number, y:number, z:number, r:number, color:number) {
+  m.cylinder(x,y,z,r,r*1.07,.072,16,color,0,quarterTurn)
+}
+
+/** Outline one loop per petal, facing +Z. The steel and relief designs
+ * share the construction, with the latter filling the centre of each loop. */
+function petals(m:MeshBuilder,x:number,y:number,z:number,r:number,n:number,color:number,fill?:number) {
+  for (let i=0;i<n;i++) {
+    m.push(x,y,z,0,0,i*tau/n)
+    const w = .63*r*Math.sin(Math.PI/n)
+    function edge(j:number,inset:number):V3 {
+      const a=tau*j/10
+      return [(w-inset)*Math.sin(a),r*.54+(.46*r-inset)*Math.cos(a),0]
+    }
+    const stroke = Math.min(.024,w*.31)
+    for (let j=0;j<10;j++) {
+      const a=edge(j,0), b=edge(j+1,0), c=edge(j+1,stroke), d=edge(j,stroke)
+      m.quad(b,a,d,c,color)
+      if (fill!==undefined) m.tri(c,d,[0,r*.54,.03],fill)
+    }
+    m.pop()
+  }
+  boss(m,x,y,z+.012,r*.125,color)
+}
+
+/** Stone arch and wrought flower on the western street entrance. */
+function omarGate(m:MeshBuilder) {
+  m.push(-14.27,1.76,.19,-quarterTurn)
+  const half = 1.88, rose = 0xb98668, iron = 0xc7c2b1
+  // The arch has a real return down to the two door leaves.
+  block(m,-half,half,-.24,.08,6.16,buff,2.93)
+  for (let j=0;j<16;j++) {
+    const y=j*.385
+    for (const side of [-1,1]) {
+      let left = y<2.94 ? .755 : 1.48
+      const span = half-left
+      m.box(side*(half-span/2),y+.1925,.085,span,.385,.23,j%4===1 ? rose : j%4===2 ? 0xcdad8d : cream)
+    }
+  }
+  m.material=0
+  for (const side of [-1,1]) {
+    m.box(side*1.55,2.79,.207,.09,5.28,.12,pearl)
+    m.box(side*1.11,1.58,.212,.083,2.43,.1,ochre)
+    boss(m,side*1.46,.41,.26,.205,stone)
+    rim(m,side*1.46,.41,.22,.14,.286,.35,cream,14)
+    boss(m,side*1.46,.41,.35,.062,ochre)
+    m.box(side*.80,1.48,-.24,.132,2.98,.67,buff)
+  }
+  m.box(0,.031,.027,1.85,.064,.731,cream)
+  m.box(0,1.51,-.49,1.57,3.06,.12,0x423e37)
+  m.box(0,2.98,-.19,1.75,.15,.57,shade)
+  m.box(0,3.31,.153,1.69,.58,.17,0xdaccb4)
+  for (const x of [-.675,0,.675]) m.box(x,1.54,-.12,.042,2.94,.047,iron)
+  for (const h of [.11,1.58,2.95]) m.box(0,h,-.13,1.4,.048,.055,iron)
+  petals(m,0,2.28,-.078,.596,10,0xeee7d6)
+  for (const side of [-1,1]) {
+    for (let i=0;i<4;i++) {
+      const x = side*(.143+.16*i)
+      const a:V3 = [side*.057,.12,-.16], b:V3 = [x*.56,1.17-i*.2,-.165]
+      m.beam(a,b,.023,iron).beam(b,[x,1.73-i*.11,-.165],.024,iron)
+    }
+    for (let j=0;j<11;j++)
+      m.box(side*.593,.22+j*.234,-.13,.11,.11,.047,iron,0,0,Math.PI*.25)
+  }
+  // Stepped bands and flutes form a deep border around the fan.
+  light(m,0,3.56,.105,.823,3.61,1.03,0xb59975)
+  arch(m,0,3.61,.108,.823,1.03,[[.05,.11,cream],[.13,.19,stone],
+    [.31,.22,0xe1c8aa,true],[.41,.31,shade],[.52,.4,cream],[.62,.06,stone]],10)
+  for (let j=-3;j<=3;j++) {
+    m.push(0,3.64,.159,0,0,j*Math.PI/7)
+    m.box(0,.465,0,.04,.61,.064,cream)
+    m.cylinder(0,.697,0,.131,.158,.084,10,cream,0,quarterTurn)
+    m.pop()
+  }
+  boss(m,0,3.64,.219,.234,cream)
+  boss(m,0,3.64,.276,.118,shade)
+  for (const side of [-1,1]) petals(m,side*1.129,5.024,.194,.259,7,pearl,stone)
+  m.box(0,5.61,.16,3.25,.116,.17,chalk)
+  boss(m,0,5.57,.256,.245,cream)
+  rim(m,0,5.57,.208,.115,.296,.355,ochre,16)
+  m.box(0,6.119,.188,3.98,.17,.4,pearl)
+  m.tri([-1.89,6.19,.115],[1.89,6.19,.115],[0,7.2,.115],cream)
+  m.tri([1.89,6.19,-.366],[-1.89,6.19,-.366],[0,7.2,-.366],buff)
+  for (const side of [-1,1]) {
+    m.beam([0,7.204,-.115],[side*1.99,6.119,-.115],.66,pearl,.138)
+    m.beam([0,7.217,.175],[side*1.99,6.132,.175],.079,chalk)
+  }
+  boss(m,0,6.535,.163,.264,pearl)
+  m.material=ashlar
+  m.pop()
+}
+
+function omarMinaret(m:MeshBuilder) {
+  // The mapped point is independent of the centroid of the prayer hall.
+  m.push(7.36,0,-7.03)
+  const half = 1.425
+  block(m,-1.68,1.68,-1.68,1.68,5.58,0xc0a886)
+  block(m,-half,half,-half,half,16.41,0xd3c2a6,5.45)
+  for (const h of [5.59,9.02,12.03,14.49,16.33])
+    m.box(0,h,0,2.963,.095,2.963,h===9.02?0xaf9675:buff)
+  m.material=0
+  for (let side=0;side<4;side++) {
+    m.push(0,0,0,side*quarterTurn)
+    boss(m,0,7.28,half+.024,.128,0xc1a781)
+    light(m,0,9.167,half+.032,.383,10.542,.405,0xb19877)
+    arch(m,0,10.542,half+.04,.399,.421,
+      [[.06,.06,ochre],[.11,.085,pearl],[.24,.07,stone],[.29,.008,ochre]],7)
+    m.box(0,9.676,half+.041,.155,.69,.073,deep)
+    for (const sign of [-1,1]) {
+      m.box(.971*sign,10.525,half+.034,.938,.073,.126,buff)
+      m.box(.435*sign,9.82,half+.054,.083,1.447,.132,pearl)
+      const x=.308*sign
+      light(m,x,12.217,half+.027,.236,13.298,.275,0xaa906d)
+      arch(m,x,13.298,half+.036,.236,.275,[[.092,.047,pearl],[.142,.01,buff]],6)
+      m.box(x,12.641,half+.037,.117,.647,.065,0x453829)
+    }
+    m.box(0,14.893,half+.019,.106,.12,.064,shade)
+    boss(m,0,15.405,half+.019,.243,pearl)
+    rim(m,0,15.405,.269,.194,half+.043,half+.085,0xb59d80,14)
+    m.pop()
+  }
+
+  // An octagonal gallery with brackets under the flats, set back from
+  // the corners of the square shaft.
+  const turn = Math.PI/8, canopy=0x68473a
+  m.cylinder(0,16.32,0,2.081,1.57,.55,8,0xb09a7c,turn)
+  m.cylinder(0,16.588,0,2.121,2.081,.16,8,pearl,turn)
+  m.cylinder(0,17.537,0,1.061,1.108,1.87,12,0xbda181)
+  m.cylinder(0,18.315,0,2.198,2.205,.14,8,canopy,turn)
+  m.cylinder(0,18.476,0,1.041,2.198,.206,8,0x976451,turn)
+  m.cylinder(0,18.901,0,.963,1.023,.929,8,pearl,turn)
+  for(let i=0;i<8;i++) {
+    m.push(0,0,0,i*tau/8)
+    for (const dx of [-.417,.417]) {
+      m.beam([dx,15.987,1.44],[dx,16.531,1.9],.212,buff)
+      m.box(dx,16.39,1.771,.241,.182,.29,pearl)
+    }
+    m.box(-.786,17.439,1.897,.065,1.74,.072,0x684333)
+    m.box(0,17.508,1.897,1.639,.059,.081,0x918272)
+    for (let j=-4;j<=4;j++) m.box(j*.158,17.084,1.897,.027,.856,.028,0xb19c7e)
+    if(i%2===0) light(m,0,16.677,1.118,.236,17.714,.241,shade)
+    arch(m,0,18.882,.959,.203,.209,[[.073,.052,0xb7a07d],[.098,.01,stone]],4)
+    boss(m,0,18.901,.967,.102,shade)
+    m.pop()
+  }
+  m.cylinder(0,19.373,0,1.047,.972,.157,12,0xcab495)
+  const tip=shell(m,19.421,.951,.788,.131,16,4,[0xbda787,0xcbb598,0xd2bd9e])
+  m.cylinder(0,tip+.136,0,.055,.119,.33,8,shade)
+  // The stone crescent tapers toward two separate tips.
+  const curve = (j:number):V3 => {
+    const a=(j-6)*.358
+    return [.261*Math.sin(a),tip+.52-.261*Math.cos(a),0]
+  }
+  for(let i=0;i<12;i++) m.beam(curve(i),curve(i+1),.033+.079*Math.sin(Math.PI*(i+.5)/12),pearl)
+  m.material=ashlar
+  m.pop()
+}
+
+function buildOmar(m:MeshBuilder) {
+  const old=m.material
+  m.material=ashlar
+  // The threshold is higher than the planted court. The street apron
+  // narrows to the west face of the gate. Eleven treads descend inside.
+  block(m,-15.91,-13.86,-2.43,2.72,1.76,0xc5b092)
+  for (const side of [-1,1]) for (let i=0;i<10;i++) {
+    const h=1.6-i*.16
+    m.box(-15.184,(h-.8)/2,.145+side*(2.745+i*.34),1.45,h+.8,.34,0xcab697)
+  }
+  for (let i=0;i<11;i++) {
+    const x=-13.93+i*.36
+    block(m,x,x+.36,-1.32,1.51,1.76-.157*i,0xc9b99e)
+  }
+  block(m,-14.24,-8.9,-2.53,-.6,7.38,0xbda383)
+  block(m,-14.24,-8.9,.978,2.59,7.38,0xb59b79)
+  block(m,-14.24,-11.22,-2.16,2.34,7.38,stone,5.05)
+  block(m,-10.64,6,-2.23,3.56,.102,0xcabd9e)
+  block(m,-8.93,7.42,-2.85,-2.32,3.71,0xbca384)
+  block(m,-8.93,7.41,-2.32,-1.82,.72,0xbba383)
+  m.box(-.77,3.79,-2.55,16.58,.19,.79,pearl)
+  m.box(-11.54,7.389,-1.56,5.47,.157,2.11,cream)
+  m.box(-11.54,7.389,1.823,5.47,.157,1.683,cream)
+  block(m,5.53,14.58,-8.671,-4.445,4.65,0xc5ae90)
+  block(m,7.29,10.912,-5.24,3.1,5.71,0xb9a184)
+  m.box(10.153,4.683,-6.54,9.196,.217,4.56,cream)
+  m.box(9.08,5.756,-1.06,3.946,.196,8.58,coping)
+  // Low, shallow roof behind the courtyard.
+  block(m,-14.16,10.936,2.52,9.406,5.059,0xbfa789)
+  m.box(-1.61,5.071,5.963,25.616,.241,7.243,cream)
+  m.material=0
+  for(let i=0;i<7;i++) {
+    const x=-7.073+i*2.226
+    m.cylinder(x,.746,-2.098,.073,.089,1.317,6,0x715a3d)
+    m.sphere(x,1.518,-2.03,.739,.586,.35,i%2 ? 0x6d7341 : 0x6d7b55,6)
+    for (const side of [-1,1]) m.sphere(x+side*.278,1.844,-1.813,.076,.083,.071,0xb57b6d,4)
+  }
+  m.push(-1.59,5.204,5.965)
+  const a=12.595,b=3.502,h=1.05,r=a-b
+  m.quad([-a,0,b],[a,0,b],[r,h,0],[-r,h,0],0xcfbca0)
+  m.quad([a,0,-b],[-a,0,-b],[-r,h,0],[r,h,0],0xb9a68b)
+  for (const side of [-1,1]) {
+    m.tri([a*side,0,b*side],[a*side,0,-b*side],[r*side,h,0],0xc7b599)
+    for (const end of [-1,1]) m.beam([a*side,0,b*end],[r*side,h,0],.083,cream)
+  }
+  m.pop()
+  for (let side=0;side<2;side++) {
+    m.push(-1.61,0,side?2.486:9.431,side*Math.PI)
+    for (let i=-3;i<=3;i++) {
+      const x=3.25*i
+      light(m,x,1.68,0,.456,3.18,.512,0x493c33,3,0x897f62)
+      arch(m,x,3.18,.032,.456,.512,[[.13,.082,cream],[.193,0,stone]],5)
+      m.box(x,1.65,.027,1.25,.135,.212,stone)
+    }
+    if (side) {
+      light(m,1.647,.11,.063,.781,2.61,.922,deep,6)
+      arch(m,1.647,2.61,.071,.781,.922,[[.181,.113,pearl],[.258,.045,buff]],7)
+    }
+    m.pop()
+  }
+  for(const x of [10.16,12.58]) {
+    m.push(x,0,-8.694,Math.PI)
+    light(m,0,1.04,0,.438,2.93,.474,glass,3,0xb1a17e)
+    arch(m,0,2.93,0,.438,.474,[[.161,.085,cream],[.224,.004,stone]],6)
+    m.pop()
+  }
+  m.material=ashlar
+  omarGate(m)
+  omarMinaret(m)
+  m.material=old
+}
+
+/** A line of round arches with an open back and a visible stone soffit.
+ * Piers stop at spring level. Corner blocks complete the four-sided tower. */
+function gallery(m:MeshBuilder,count:number,left:number,sill:number,spring:number,top:number,
+  z:number,depth:number,pier:number) {
+  const bay=left*2/count, radius=(bay-pier)/2
+  for (let j=0;j<count;j++) {
+    const x = -left+bay*(j+.5)
+    const cut = (i:number):V3 => [x-radius*Math.cos(Math.PI*i/8),spring+radius*Math.sin(Math.PI*i/8),z]
+    for (let i=0;i<8;i++) {
+      const a=cut(i), b=cut(i+1)
+      const c:V3=[a[0],a[1],z-depth], d:V3=[b[0],b[1],z-depth]
+      m.quad(a,b,[b[0],top,z],[a[0],top,z],pearl)
+      m.quad(a,c,d,b,ochre)
+      m.quad(d,c,[c[0],top,z-depth],[d[0],top,z-depth],buff)
+    }
+    if(j) {
+      const u = x-bay/2
+      m.box(u,(top+spring)/2,z-depth/2,pier,top-spring,depth,pearl)
+      m.box(u,spring-.059,z-depth/2,pier+.135,.142,depth+.15,chalk)
+      m.box(u,sill+.091,z-depth/2,pier+.133,.212,depth+.065,buff)
+      m.cylinder(u,(spring+sill)/2,z-depth/2,pier*.43,pier*.495,spring-sill,8,pearl)
+    }
+  }
+}
+
+// Repeated corbel tables beneath the ledges and roof.
+function corbels(m:MeshBuilder,y:number,z:number,count:number,span:number) {
+  const w=span/count
+  for(let i=0;i<count;i++) {
+    const x=(i-(count-1)/2)*w
+    const r=w*.421
+    light(m,x,y-.112,z+.018,r,y,r,0xa5977e)
+    arch(m,x,y,z+.022,r,r,[[w*.081,.106,pearl]],4)
+    m.box(x+w/2,y-.082,z+.072,w*.218,.218,.196,buff)
+  }
+}
+
+function redeemerTower(m:MeshBuilder) {
+  m.push(-16.89,0,7.89)
+  const half=3.856
+  block(m,-half,half,-half,half,19.22,0xd2c2a7)
+  block(m,-3.68,3.68,-3.68,3.68,28.641,0xd7c7af,19.216)
+  for(const h of [12.72,19.19,28.469,34.782,38.226]) {
+    m.box(0,h-.108,0,8.03,.174,8.03,buff)
+    m.box(0,h+.063,0,8.19,.174,8.19,chalk)
+  }
+  // Through openings in the paired belfry and four-light upper arcade.
+  for (const [n,sill,spring,top,face,span,pier] of [
+    [2,29.366,31.81,34.73,3.667,2.446,.379],[4,35.168,36.64,38.18,3.852,2.714,.275]
+  ]) {
+    const edge=span-pier/2, corner=3.85-edge
+    m.box(0,sill-.361,0,7.619,.773,7.619,pearl)
+    for (const side of [-1,1]) for (const end of [-1,1])
+      m.box(side*(edge+corner/2),(top+sill)/2,end*(edge+corner/2),corner,top-sill,corner,pearl)
+    for (let i=0;i<4;i++) {
+      m.push(0,0,0,i*quarterTurn)
+      gallery(m,n,span,sill,spring,top,face,.855,pier)
+      if(n===2) {
+        m.box(0,sill+.086,3.694,4.805,.157,.767,chalk)
+        m.box(0,sill+.565,3.538,4.53,.05,.059,bronze)
+        m.box(0,sill+.873,3.538,4.53,.05,.059,bronze)
+        corbels(m,33.81,face,5,4.55)
+      } else corbels(m,37.609,face,9,7.58)
+      m.pop()
+    }
+  }
+  m.material=0
+  for (let i=0;i<4;i++) {
+    m.push(0,0,0,i*quarterTurn)
+    // A deep blind bay containing a single slit and small round light.
+    for(const side of [-1,1]) {
+      m.material=ashlar
+      m.box(side*3.048,23.838,3.688,1.654,9.051,.354,pearl)
+      m.material=0
+      const x=side*1.292
+      light(m,x,13.398,3.887,.806,16.515,.81,0xb9ab90)
+      arch(m,x,16.515,3.891,.806,.81,[[.156,.109,pearl],[.223,.031,buff]],6)
+      m.box(x,15.101,3.925,.327,1.684,.071,0x9b896e)
+    }
+    corbels(m,27.391,3.68,5,4.444)
+    light(m,0,22.514,3.698,.659,25.622,.696,0x8d7b64)
+    arch(m,0,25.622,3.715,.659,.696,[[.142,.131,chalk],[.252,.072,buff]],6)
+    for(const side of [-1,1])
+      m.box(side*.317,23.669,3.762,.175,2.151,.075,0x4c4036)
+    boss(m,0,25.607,3.764,.284,0x514638)
+    rim(m,0,25.607,.368,.273,3.813,3.84,buff,12)
+    m.pop()
+  }
+  // Three bells hang behind the recessed paired lights.
+  m.push(0,6.986,1.581)
+  m.box(0,25.894,-1,6.51,.228,.301,bronze)
+  bell(m,-1.361,1.066)
+  bell(m,1.361,.902)
+  m.pop()
+  m.push(0,6.986,-.29)
+  m.box(0,25.891,-1,6.51,.228,.301,bronze)
+  bell(m,0,.768)
+  m.pop()
+
+  // Light stone pyramid, each horizontal course laid separately.
+  m.box(0,38.394,0,8.577,.236,8.577,0xb0a48c)
+  for(let side=0;side<4;side++) {
+    m.push(0,0,0,side*quarterTurn)
+    for(let j=0;j<11;j++) {
+      const a=4.289-.38*j, b=a-.38, h=38.512+j*.63
+      m.quad([-a,h,a],[a,h,a],[b,h+.63,b],[-b,h+.63,b],j%3===1?0xd3c2a5:pearl)
+    }
+    m.pop()
+  }
+  m.cylinder(0,45.551,0,.169,.255,.316,8,pearl)
+  m.box(0,46.158,0,.134,1.077,.133,0x403e37)
+  m.box(0,46.313,0,.866,.124,.126,0x403e37)
+  for (const side of [-1,1]) m.box(.392*side,46.313,0,.096,.258,.126,0x403e37)
+  m.box(0,46.683,0,.221,.1,.147,0x403e37)
+  m.pop()
+}
+
+function pitched(m:MeshBuilder,x:number,z:number,yaw:number,w:number,d:number,h:number,rise:number) {
+  const a=w/2,b=d/2
+  m.push(x,h,z,yaw)
+  m.tri([-a,0,b],[a,0,b],[0,rise,b],pearl)
+  m.tri([a,0,-b],[-a,0,-b],[0,rise,-b],pearl)
+  m.material=0
+  for (const side of [-1,1]) {
+    m.quad([a*side,0,b*side],[a*side,0,-b*side],[0,rise,-b*side],[0,rise,b*side],0x655f58)
+    m.beam([0,rise,b],[a*side,0,b],.196,pearl,.202)
+    m.beam([0,rise,-b],[a*side,0,-b],.196,pearl,.202)
+    m.box(a*side,-.015,0,.226,.154,d+.26,0x60574d)
+  }
+  m.pop()
+  m.material=ashlar
+}
+
+function redeemerCupola(m:MeshBuilder) {
+  m.push(8.98,0,0)
+  m.cylinder(0,19.549,0,5.568,5.568,5.659,8,pearl,Math.PI/8)
+  m.cylinder(0,22.269,0,5.737,5.639,.26,8,buff,Math.PI/8)
+  m.material=0
+  for (let i=0;i<8;i++) {
+    m.push(0,0,0,i*tau/8)
+    light(m,0,18.815,5.161,.443,20.503,.47,0x4b4f4d,2,0x786e5d)
+    arch(m,0,20.503,5.165,.443,.47,[[.089,.094,chalk],[.215,.052,0xcab79b]],6)
+    m.box(0,18.832,5.174,1.176,.105,.263,cream)
+    m.pop()
+  }
+  m.cylinder(0,22.468,0,5.673,5.821,.197,8,0x484340,Math.PI/8)
+  m.cylinder(0,22.577,0,5.277,5.343,.138,32,0x4b4641)
+  const tip=shell(m,22.602,5.265,4.78,.33,32,7,[0x3e4243,0x4a4f54,0x515558,0x464b4f])
+  m.cylinder(0,tip+.08,0,.175,.373,.241,12,0x584939)
+  m.box(0,tip+1.014,0,.113,1.846,.107,0xb88942)
+  m.box(0,tip+1.318,0,1.295,.113,.107,gold)
+  for(let i=0;i<16;i++) {
+    const pt=(j:number):V3=>[.394*Math.cos(j*tau/16),tip+1.318+.394*Math.sin(j*tau/16),0]
+    m.beam(pt(i),pt(i+1),.065,gold)
+  }
+  m.material=ashlar
+  m.pop()
+}
+
+function redeemerApse(m:MeshBuilder,side:number) {
+  const x=side?12.777:15.842,r=side?3.595:4.605,h=side?7.889:11.161
+  m.push(x,0,side*7.654)
+  m.cylinder(0,(h-.8)/2,0,r,r,h+.8,20,pearl)
+  m.cylinder(0,h,0,r+.162,r+.049,.255,20,buff)
+  m.material=0
+  m.cylinder(0,h+.573,0,.163,r+.262,.942,20,0x615e59)
+  for(let j=-4;j<=4;j++) {
+    m.push(0,0,0,quarterTurn+j*tau/20)
+    if (!(j%2)) {
+      m.box(0,(h-.796)/2,r,.576,h-.77,.419,0xd4c5a8)
+      m.box(0,h-.664,r,.674,.262,.539,chalk)
+    } else {
+      light(m,0,h-4.602,r+.021,.464,h-2.552,.506,glass,2,bronze)
+      arch(m,0,h-2.552,r+.058,.464,.506,[[.126,.104,chalk],[.226,.03,stone]],5)
+    }
+    m.box(0,h-.221,r+.101,.221,.339,.244,pearl)
+    m.pop()
+  }
+  m.material=ashlar
+  m.pop()
+}
+
+function redeemerWest(m:MeshBuilder) {
+  m.push(-20.286,0,0,-quarterTurn)
+  const wood=0x614332
+  // Three-quarter-metre returns frame the pair of timber doors.
+  block(m,-4.791,-1.56,-1.146,0,16.368,pearl)
+  block(m,1.56,4.791,-1.146,0,16.368,pearl)
+  block(m,-1.56,1.56,-1.146,0,16.368,pearl,4.021)
+  for(const sign of [-1,1]) {
+    m.box(sign*3.583,5.11,.486,1.274,10.67,1.032,0xd5c7ae)
+    m.box(sign*3.583,10.429,.48,1.398,.282,1.2,pearl)
+    m.box(sign*3.583,.416,.549,1.47,.885,1.187,buff)
+    m.box(sign*4.415,13.336,.115,.743,5.889,.263,0xd8c7ad)
+  }
+  m.box(0,.127,.604,5.951,.254,2.875,0xc1af93)
+  m.box(0,.277,.285,5.541,.143,2.396,pearl)
+  m.box(0,4.272,.025,5.12,.483,.552,pearl)
+  m.box(0,10.273,.04,8.799,.468,2.12,pearl)
+  for(let j=-5;j<=5;j++) m.box(j*.514,9.867,.55,.324,.438,.853,buff)
+  m.material=0
+  for(const sign of [-1,1]) {
+    const x=sign*.817
+    m.box(x,2.165,-.443,1.496,3.727,.255,wood)
+    for(let j=-3;j<=3;j++) m.box(x+j*.195,2.176,-.307,.013,3.587,.033,0x463126)
+    for(const h of [.42,1.097,2.435,3.45]) {
+      m.box(x,h,-.262,1.433,h===2.435?.203:.093,.099,0x443a32)
+      for (const u of [-1,1]) {
+        const a=x+u*.472
+        m.box(a,h,-.209,.122,.127,.049,0x806348,0,0,.785)
+        if(h!==.42) rim(m,a,h+.093,.143,.107,-.245,-.186,bronze,9)
+      }
+    }
+    boss(m,x-sign*.504,1.772,-.226,.103,0xa98248)
+    for (let j=0;j<3;j++) colonnette(m,sign*(1.723+.372*j),.335,-.166+.278*j,3.727,j===1?buff:pearl)
+  }
+  colonnette(m,0,.35,-.105,3.709,pearl)
+  // Carved tympanum with a small animal relief in a roundel.
+  light(m,0,4.385,.076,1.677,4.465,1.677,0xb8a88d)
+  for(let row=0;row<5;row++) for(let j=-6;j<=6;j++) {
+    const x=.231*j,y=.279*row+.152
+    if (x*x+y*y>2.373 || x*x+(y-.781)**2<.452) continue
+    m.box(x,y+4.491,.113,.117,.117,.059,pearl,0,0,.785)
+  }
+  arch(m,0,4.484,.128,1.688,1.688,[[.122,.185,shade],[.229,.276,chalk],
+    [.293,.125,buff],[.466,.346,pearl],[.578,.19,ochre],[.713,.429,chalk],[.879,.228,buff],
+    [1.01,.548,pearl],[1.113,.46,cream],[1.202,.016,buff]],10)
+  boss(m,0,5.289,.174,.656,pearl)
+  rim(m,0,5.289,.624,.541,.221,.268,stone,24)
+  m.sphere(0,5.307,.253,.302,.165,.094,buff)
+  m.sphere(-.267,5.445,.273,.116,.103,.081,cream)
+  for(const side of [-1,1]) m.box(.132*side,5.123,.261,.049,.217,.076,buff)
+  m.box(.073,5.321,.345,.038,.847,.052,chalk,0,0,-.3)
+  m.tri([.168,5.515,.349],[.411,5.577,.349],[.201,5.712,.349],chalk)
+  // The wheel is set deep inside the broad circular reveal.
+  boss(m,0,13.295,.015,1.535,0x776650)
+  rim(m,0,13.295,1.833,1.554,.091,.39,cream,32)
+  rim(m,0,13.295,1.554,1.297,.39,.078,0x9b846b,32)
+  boss(m,0,13.295,.118,1.148,pearl)
+  for(let i=0;i<8;i++) {
+    m.push(0,13.295,.164,0,0,i*tau/8)
+    boss(m,0,.737,0,.235,glass)
+    rim(m,0,.737,.281,.208,.064,.027,stone,12)
+    m.pop()
+  }
+  boss(m,0,13.295,.173,.351,glass)
+  rim(m,0,13.295,.434,.341,.213,.28,chalk,16)
+  m.pop()
+  m.material=ashlar
+}
+
+function redeemerNorth(m:MeshBuilder) {
+  m.push(-6.828,0,-11.156,Math.PI)
+  // An open porch with a deep soffit, between the two lengths of railing.
+  for(const side of [-1,1]) {
+    block(m,side*4.288-1.044,side*4.288+1.044,-.339,2.584,11.928,0xccbc9e)
+    m.box(side*3.369,2.556,1.41,.447,5.863,2.839,buff)
+    m.box(side*3.328,5.494,1.414,.596,.225,2.875,pearl)
+  }
+  const radius=3.268
+  const pt=(i:number,z:number):V3=>[radius*Math.cos(i*Math.PI/16),5.654+radius*Math.sin(i*Math.PI/16),z]
+  for(let i=0;i<16;i++) {
+    const a=pt(i,2.582), b=pt(i+1,2.582), u=pt(i,-.2),v=pt(i+1,-.2)
+    m.quad(b,a,[a[0],11.928,2.582],[b[0],11.928,2.582],0xbfab8b)
+    m.quad(b,v,u,a,0x9e876c)
+  }
+  m.box(0,11.986,1.175,10.743,.201,3.004,pearl)
+  m.box(0,.162,1.035,6.766,.324,3.561,buff)
+  m.material=0
+  arch(m,0,5.654,2.579,radius,radius,[[.172,.142,stone],[.345,.224,buff,true],[.491,.08,ochre]],10)
+  m.material=ashlar
+  light(m,0,.3,.059,2.941,5.061,2.937,0xbfab91)
+  arch(m,0,5.061,.082,2.942,2.949,[[.142,.077,stone],[.229,.02,buff]],9)
+  m.box(0,4.147,.161,3.902,.318,.231,buff)
+  m.material=0
+  light(m,0,.316,.114,1.681,4.188,1.714,0x867359)
+  arch(m,0,4.188,.155,1.681,1.714,[[.163,.172,pearl],[.326,.061,buff]],9)
+  for (const side of [-1,1]) {
+    m.box(side*1.782,2.33,.201,.384,4.054,.421,stone)
+    for(const h of [4.18,1.917,.612]) m.box(side*1.782,h,.25,.676,.222,.552,buff)
+    petals(m,side*3.929,8.403,2.64,.546,7,buff,cream)
+  }
+  m.box(0,1.996,.129,3.242,3.52,.154,0x544337)
+  for(let j=-13;j<=13;j++) {
+    m.box(j*.231,1.924,2.227,.044,3.207,.044,0xbaaf8b)
+    m.cylinder(j*.231,3.587,2.227,0,.065,.237,4,0x95805b)
+  }
+  for (const side of [-1,1]) {
+    m.beam([0,4.401,2.238],[side*1.406,3.361,2.238],.074,buff)
+    m.box(side*1.352,1.903,2.241,.083,3.188,.061,pearl)
+  }
+  m.box(0,4.45,2.236,.094,1.106,.091,buff)
+  m.box(0,4.685,2.235,.603,.09,.091,buff)
+  rim(m,0,4.672,.194,.148,2.269,2.287,cream,12)
+  for(const h of [.42,1.117,3.296]) m.box(0,h,2.227,6.319,.081,.081,0xbaa885)
+  for(let j=-3;j<=3;j++) {
+    const x=j*.903
+    m.box(x,11.622,2.619,.438,.578,.392,buff)
+    m.box(x,11.792,2.733,.606,.224,.461,pearl)
+  }
+  // Simple flanking boundary piers and slender iron pickets.
+  for (const [a,b] of [[-22.754,-5.298],[5.291,12.978]]) {
+    m.box((a+b)/2,.418,2.363,b-a,1.417,.562,0xd6c7ae)
+    m.box((a+b)/2,1.127,2.363,b-a,.157,.693,pearl)
+    m.box((a+b)/2,2.496,2.363,b-a,.07,.073,buff)
+    for(let j=a+.39;j<b;j+=.282) {
+      for(const sign of [-1,1]) {
+        const left = j-sign*.021, right=j+sign*.021
+        m.quad([left,1.209,2.382],[right,1.209,2.382],[right,2.716,2.382],[left,2.716,2.382],0xad996e)
+        m.tri([j-sign*.051,2.714,2.382],[j+sign*.051,2.714,2.382],[j,2.877,2.382],0xb19d79)
+      }
+    }
+    for(let j=a+.138;j<=b;j+=4.232) {
+      m.box(j,1.496,2.396,.471,3.192,.623,pearl)
+      m.cylinder(j,3.191,2.396,.095,.512,.241,4,cream,Math.PI/4)
+    }
+  }
+  m.pop()
+  m.material=ashlar
+}
+
+function buildRedeemer(m:MeshBuilder) {
+  const old=m.material
+  m.material=ashlar
+  block(m,-19.437,15.742,-4.755,4.755,16.372,pearl)
+  block(m,-20.231,12.973,-11.15,-4.723,11.743,0xd5c4a8)
+  block(m,-19.223,13.01,4.742,11.15,11.729,0xcdbda4)
+  block(m,4.708,13.265,-11.495,11.495,16.373,pearl)
+  m.box(0,11.774,-8.01,25.796,.155,6.427,buff)
+  m.box(0,11.774,8.01,25.796,.155,6.427,buff)
+  pitched(m,-2.276,0,-quarterTurn,9.725,36.19,16.374,2.112)
+  pitched(m,8.98,0,0,8.62,23.109,16.376,1.832)
+  for(const side of [-1,1]) {
+    m.push(0,0,side*11.154,side===1?0:Math.PI)
+    m.box(-7.212*side,.719,.021,24.035,.624,.194,0xc1b29a)
+    m.box(-7.212*side,1.051,.092,24.105,.109,.219,pearl)
+    m.box(-7.212*side,8.748,.021,24.012,.09,.121,buff)
+    m.box(8.971*side,16.198,.399,8.921,.221,.413,0xe0d4ba)
+    for(const x of [-16.514,-13.776,-.349,2.178]) {
+      light(m,x*side,5.696,.026,.752,8.729,.856,0x514940,3,0x6c6659)
+      arch(m,x*side,8.729,.037,.752,.856,[[.064,.098,buff],[.172,.153,chalk,true],[.256,.065,buff]],6)
+      for (const dx of [-.861,.861]) m.box(x*side+dx,7.221,.07,.111,3.028,.183,pearl)
+      m.box(x*side,5.65,.051,2.026,.135,.224,pearl)
+    }
+    for(const x of [5.059,12.929]) m.box(x*side,8.15,.452,.635,16.424,.572,pearl)
+    for(const x of [7.737,10.223]) {
+      light(m,x*side,10.678,.368,.708,13.584,.722,glass,3,0x786851)
+      arch(m,x*side,13.584,.375,.708,.722,[[.12,.11,chalk],[.244,.02,stone]],6)
+    }
+    m.pop()
+    m.push(13.282,0,side*7.669,quarterTurn)
+    light(m,0,10.193,.027,.551,12.963,.601,glass,3,0x806b50)
+    arch(m,0,12.963,.031,.551,.601,[[.138,.137,chalk],[.233,.034,buff]],5)
+    m.box(0,10.164,.033,1.739,.152,.269,pearl)
+    m.pop()
+  }
+  m.push(-20.272,0,-7.681,-quarterTurn)
+  light(m,0,5.483,.064,.683,8.824,.746,glass,3,bronze)
+  arch(m,0,8.824,.069,.683,.746,[[.186,.192,chalk],[.301,.069,buff]],6)
+  m.box(-3.122,5.796,.059,.726,11.962,.493,pearl)
+  m.box(0,11.739,-4.118,7.024,.274,8.72,pearl)
+  m.pop()
+  for(const side of [-1,0,1]) redeemerApse(m,side)
+  redeemerCupola(m)
+  redeemerWest(m)
+  redeemerNorth(m)
+  redeemerTower(m)
+  m.material=old
+}
+
 const district:District = {
   id:'sepulchre',
   name:'Christian Quarter',
   issue:'ATLAS-0002',
-  summary:'Pilgrims cross a limestone court to the Church of the Holy Sepulchre. A red roof caps the bell tower, and two grey domes rise over the terraces behind it.',
+  summary:'A red roof caps the Holy Sepulchre’s bell tower. Across the court stands the square minaret of the Mosque of Omar. A pale stone pyramid tops the Redeemer’s tower farther east.',
   activities:[
-    'Crossing the church courtyard on foot',
-    'Pointing out the ladder above the sealed doorway',
-    'Arranging candles in a shop by the steps',
-    'Pausing to listen to the bells',
-    'Meeting a guide in the Christian Quarter'
+    'A short ladder rests below the window above the sealed doorway.',
+    'An eight-sided balcony crowns the square minaret.',
+    'Four arches line each face below the Redeemer’s pointed roof.'
   ],
   landmarks:[{
     id:'holy-sepulchre',
@@ -578,6 +1194,18 @@ const district:District = {
     lon:35.22974, lat:31.77837, clear:42, range:106, yaw:.19,
     note:'The larger dome covers the Rotunda. The smaller one rises over the Greek Orthodox choir. Roof heights and the rooms lining the forecourt are approximate.',
     build
+  },{
+    id:'mosque-of-omar',
+    name:'Mosque of Omar',
+    lon:35.22965, lat:31.77788, clear:14, range:47, yaw:-1.97,
+    note:'The square shaft has single and paired recesses below an octagonal balcony. The terrace level and the minaret height above the lane are approximate.',
+    build:buildOmar
+  },{
+    id:'lutheran-redeemer',
+    name:'Lutheran Church of the Redeemer',
+    lon:35.23056, lat:31.77789, clear:22, range:79, yaw:-2.22,
+    note:'The southwest tower has a pale stone roof. The dome over the crossing is darker. The 1898 plan guides the aisles and apses, with roof heights estimated from photographs.',
+    build:buildRedeemer
   }]
 }
 
