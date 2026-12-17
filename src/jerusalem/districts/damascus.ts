@@ -1079,7 +1079,7 @@ const damascus: District = {
   issue: 'ATLAS-0007',
   name: 'Damascus Gate and the northern approaches',
   summary: 'Broad steps descend to the Ottoman gateway at Bab al-Amud. Beyond the walls, eight-sided towers rise above the guesthouse at Paulus-Haus and the reflecting pool of the Rockefeller Archaeological Museum.',
-  activities: [
+  observations: [
     'A round arch sits low beside the bridge at Damascus Gate.',
     'A shallow dome crowns the terrace at Paulus-Haus.',
     'Two rows of arches frame the museum pool.'

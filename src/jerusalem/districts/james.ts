@@ -1145,7 +1145,7 @@ const james: District = {
   name: 'Armenian Quarter',
   issue: 'ATLAS-0005',
   summary: 'Near Jaffa Gate the Tower of David museum wraps around an archaeological garden. Farther south on Armenian Patriarchate Road, a narrow passage opens onto the tiled porch of St James Cathedral.',
-  activities: [
+  observations: [
     'Blue and green tiles frame the doorway at St James.',
     'Two sounding boards hang beneath the high west arch.',
     'The museum minaret has six stone bands and a pointed cap.',

@@ -28,8 +28,8 @@ export interface District {
   issue: string
   /** Human-readable account of the modeled district, at most 240 characters. */
   summary: string
-  /** Plausible, simulated daily activities with local context. */
-  activities: string[]
+  /** Architectural features to look for in this district. */
+  observations: string[]
   landmarks: Landmark[]
 }
 

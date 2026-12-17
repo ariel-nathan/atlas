@@ -19,7 +19,7 @@ export function gradePeriod(p:Period,raw:Ground){
   const pads=(p.pads??[]).map(({outline,altitude})=>({
     ...bounds(outline,12),outline,y:altitude-ORIGIN.height
   }))
-  const sites=mark([{...p,id:'date-'+p.id,activities:[]}],raw)
+  const sites=mark([{...p,id:'date-'+p.id,observations:[]}],raw)
   const lookup=new Map<number,{pads:typeof pads,buildings:Anchor[]}>()
   function cell(i:number,j:number){
     const k=i+j*512

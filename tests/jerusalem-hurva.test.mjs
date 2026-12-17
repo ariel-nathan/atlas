@@ -37,8 +37,8 @@ test('December controls put the open Cardo southwest of the Hurva dome inside th
   assert.equal(claim.from,'2026-12-01')
   assert.equal(claim.until,'2027-01-01')
   assert.ok(district.summary.length<=240)
-  assert.equal(district.activities.length,3)
-  assert.ok(district.activities.every(line=>line.length<100))
+  assert.equal(district.observations.length,3)
+  assert.ok(district.observations.every(line=>line.length<100))
   assert.equal(new Set(district.landmarks.map(s=>s.id)).size,3)
   for (const s of district.landmarks) {
     assert.ok(claim.bounds.some(([w,a,e,b])=>w<=s.lon && s.lon<e && a<=s.lat && s.lat<b))

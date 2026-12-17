@@ -1440,7 +1440,7 @@ const district:District={
   issue:'ATLAS-0006',
   name:'Mamilla and Jaffa Gate',
   summary:'The pedestrian street through Mamilla leads to the bent passage at Jaffa Gate. Farther west the YMCA tower faces the King David Hotel, and twin towers frame the chapel at Notre Dame.',
-  activities:[
+  observations:[
     'A pointed recess frames the lower arch at Jaffa Gate.',
     'A bridge spans the glazed shopfronts of Mamilla Avenue.',
     'Two domed halls flank the YMCA’s cypress garden.'

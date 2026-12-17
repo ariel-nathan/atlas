@@ -32,7 +32,7 @@ test('the December cell contains both landmarks and every modelled street edge',
   assert.equal(district.issue,issue.id)
   assert.deepEqual(district.landmarks.map(l=>l.id),['st-james','tower-of-david'])
   assert.ok(district.summary.length<=240)
-  assert.equal(district.activities.length,4)
+  assert.equal(district.observations.length,4)
   assert.match(museum.note,/approximate/)
   assert.match(site.note,/approximate/)
   assert.deepEqual([issue.from,issue.until],['2026-12-01','2027-01-01'])

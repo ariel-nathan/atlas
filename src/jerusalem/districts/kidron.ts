@@ -1279,7 +1279,7 @@ function hezir(m:MeshBuilder) {
 export default {
   id:'kidron', issue:'ATLAS-0009', name:'Kidron Valley',
   summary:'Seven gilded onion domes rise above the olives of Gethsemane. Farther south, the curved cone of Absalom’s monument and a pyramid stand clear of the cut rock.',
-  activities:[
+  observations:[
     'Twelve low domes behind the mosaic at All Nations',
     'Five central domes and two smaller ones at Mary Magdalene',
     'Two columns cut into the cliff beside the pyramid'

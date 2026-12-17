@@ -980,7 +980,7 @@ const district: District = {
   issue: 'ATLAS-0010',
   name: 'Haram al-Sharif / Temple Mount',
   summary: 'The Dome of the Rock rises between the northern portico and the lead-covered dome of al-Qibli. To the east, two paths skirt an olive grove.',
-  activities: [
+  observations: [
     'Eight stone arcades frame the raised court.',
     'A round shaft rises above the square base of the north minaret.',
     'Twenty stone stools surround the marble pool at Al-Kas.',

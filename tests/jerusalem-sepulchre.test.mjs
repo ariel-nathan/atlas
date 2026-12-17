@@ -51,7 +51,7 @@ test('all three anchors fall in the assigned December cell', () => {
     ['lutheran-redeemer',35.23056,31.77789]
   ])
   assert.ok(district.summary.length<=240)
-  assert.equal(district.activities.length,3)
+  assert.equal(district.observations.length,3)
   const [[west,south,east,north]] = issue.bounds
   for (const [index,site] of district.landmarks.entries()) {
     assert.ok(west<=site.lon && site.lon<east && south<=site.lat && site.lat<north)

@@ -26,6 +26,7 @@ export function placeNotes(site:Destination,page:Entry){
   return `<h3>${date(page.year)}　·　${e(site.area)}</h3>
     <h2>${e(site.name)}</h2>${languages?'<p>'+languages+'</p>':''}
     <p>${e(site.note)}</p>
+    ${site.observations?.length?`<h3>Look for in this district</h3><ul>${site.observations.map(row=>`<li>${e(row)}</li>`).join('')}</ul>`:''}
     <div class="j-coords">${coordinates(lat,lon)}</div>
     <p>${site.owner==='gazetteer'?link('/survey/jerusalem/library/gazetteer.html','Location sources'):brief(site.owner)}</p>
     <button class="j-link" data-action="places">${glyph('back',14)} All places in ${date(page.year)}</button>`

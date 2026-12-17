@@ -949,7 +949,7 @@ function mishkenot(m:MeshBuilder) {
 const zion:District={
   id:'zion',name:'Mount Zion and Mishkenot Sha’ananim',issue:'ATLAS-0008',
   summary:'Across the Hinnom Valley from the conical roof of Dormition Abbey, the restored Montefiore Windmill stands uphill from the long stone guesthouse at Mishkenot Sha’ananim.',
-  activities:[
+  observations:[
     'Four stone turrets frame the abbey’s blue-grey cone.',
     'A six-bladed fan rises behind the windmill’s curved cap.',
     'Iron columns support a long copper canopy at the guesthouse.'

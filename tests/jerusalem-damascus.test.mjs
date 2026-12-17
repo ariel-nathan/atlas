@@ -32,10 +32,10 @@ test('December claim and dated geographic control at Bab al-Amud', () => {
   close(gate.lat,31+46/60+53.83/3600,.000001)
   assert.ok(Math.sin(gate.yaw)<0 && Math.cos(gate.yaw)<0)
   assert.ok(district.summary.length<=240)
-  assert.equal(district.activities.length,3)
+  assert.equal(district.observations.length,3)
   for (const [i,pattern] of [/round arch/i,/dome/i,/museum pool/i].entries()) {
-    assert.match(district.activities[i],pattern)
-    assert.ok(district.activities[i].length<80)
+    assert.match(district.observations[i],pattern)
+    assert.ok(district.observations[i].length<80)
   }
   assert.match(gate.note,/December 2026/)
 })

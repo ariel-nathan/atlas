@@ -427,7 +427,7 @@ const district:District = {
   name:'Hurva, the Cardo and Western Wall Plaza',
   issue:'ATLAS-0004',
   summary:'The white dome of the rebuilt Hurva stands northeast of the exposed Byzantine Cardo. Farther east, the broad stone plaza descends to the Western Wall, also known as al-Buraq.',
-  activities:[
+  observations:[
     'A circular iron balcony runs below the Hurva dome.',
     'Five reconstructed columns stand on the raised edge of the Cardo.',
     'Smooth borders frame the projecting faces of the lowest stones at the Western Wall.'

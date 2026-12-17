@@ -36,7 +36,7 @@ test('all three monuments and their complete meshes belong to the December assig
   assert.equal(souk.id,issue.owner)
   assert.equal(souk.issue,issue.id)
   assert.deepEqual(souk.landmarks.map(s=>s.id),['suq-al-qattanin','ecce-homo-arch','sabil-bab-al-nazir'])
-  const observations = souk.observations ?? souk.activities
+  const observations = souk.observations ?? souk.observations
   assert.ok(souk.summary.length<=240)
   assert.equal(observations.length,3)
   assert.ok(observations.every(t=>t.length>0 && t.length<=72))

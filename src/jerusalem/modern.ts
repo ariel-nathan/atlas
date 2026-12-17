@@ -14,7 +14,7 @@ import zion from './districts/zion.ts'
 import kidron from './districts/kidron.ts'
 
 export const modern:District[]=[dome,jaffa,sepulchre,souk,hurva,james,damascus,zion,kidron]
-export type Destination=Stop&{id:string,name:string,owner:string,area:string,note:string,he?:string,ar?:string}
+export type Destination=Stop&{id:string,name:string,owner:string,area:string,note:string,he?:string,ar?:string,observations?:string[]}
 const framing:Record<string,Partial<Stop>>={
   'lutheran-redeemer':{range:109,lift:20,pitch:.46},
   'mosque-of-omar':{range:76,lift:12,pitch:.5},
@@ -34,6 +34,8 @@ const framing:Record<string,Partial<Stop>>={
   'dormition-abbey':{range:111,lift:14,pitch:.46},
   'hurva-synagogue':{range:64,lift:13,pitch:.58},
   'gethsemane':{range:69,lift:2},
+  'mary-magdalene':{range:64,lift:11,pitch:.49},
+  'absalom-monument':{range:50,lift:10,pitch:.49},
   'cardo':{range:34,lift:1.6,pitch:.73,yaw:2.48},
   'st-james':{range:84,lift:9,pitch:.62},
   'suq-al-qattanin':{range:115,lift:6,pitch:.68},
@@ -41,7 +43,7 @@ const framing:Record<string,Partial<Stop>>={
 }
 export function stops(sites:Anchor[]):Destination[]{
   const points:Destination[]=sites.map(a=>({
-    id:a.id,name:a.name.split(' · ')[0],owner:a.district.id,area:a.district.name,note:a.note,
+    id:a.id,name:a.name.split(' · ')[0],owner:a.district.id,area:a.district.name,note:a.note,observations:a.district.observations,
     x:a.x,z:a.z,range:a.range,yaw:a.yaw,
     lift:Math.min(13,a.range*.14),pitch:.53,...framing[a.id],
   }))

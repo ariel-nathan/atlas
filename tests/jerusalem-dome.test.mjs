@@ -30,7 +30,7 @@ function level(mesh,y,yaw=0) {
 test('the December claim contains all registered landmark anchors and excludes January', () => {
   assert.equal(district.id,issue.owner)
   assert.equal(district.issue,issue.id)
-  assert.ok(district.summary.length <= 240 && district.activities.length === 3)
+  assert.ok(district.summary.length <= 240 && district.observations.length === 3)
   assert.deepEqual([issue.from,issue.until],['2026-12-01','2027-01-01'])
   const active = date => issue.from <= date && date < issue.until
   assert.deepEqual(['2026-11-30','2026-12-01','2026-12-31','2027-01-01'].map(active),[false,true,true,false])

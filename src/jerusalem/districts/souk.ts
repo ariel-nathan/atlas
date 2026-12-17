@@ -700,7 +700,7 @@ const souk: District = {
   name: 'Historic streets of the Muslim Quarter',
   issue: 'ATLAS-0003',
   summary: 'From Via Dolorosa to the Cotton Merchants’ Market, arches shelter a street, a fountain and a long shopping arcade. Look up to see an older Roman span supporting a later stone room.',
-  activities: [
+  observations: [
     'Seven interlocking stones span the western market door.',
     'Two barred windows sit above the Roman arch.',
     'Two bands of flowers frame the fountain niche.',
