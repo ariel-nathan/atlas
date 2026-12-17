@@ -9,6 +9,7 @@ import {add,clamp,mul,norm,look,mm,ortho} from '../math'
 import lighting from '../lighting.wgsl?raw'
 import roofs from '../roofs.wgsl?raw'
 import land from './land.wgsl?raw'
+import ridge from './ridge.wgsl?raw'
 import composite from '../composite.wgsl?raw'
 import {imagery} from './imagery'
 import {toEcef,type View} from './projection'
@@ -33,7 +34,7 @@ export async function makeRenderer(engine:Engine,rings:ReturnType<typeof makeTer
   const sheets=imagery(device)
   const globeReady=createGlobe(device,format,SAMPLES,sheets.then(t=>t.orbit))
   const sky=createSky(device,format,SAMPLES)
-  const light=device.createShaderModule({label:'Jerusalem light and materials',code:[skyHorizonWGSL,roofs,lighting,land].join('\n')})
+  const light=device.createShaderModule({label:'Jerusalem light and materials',code:[skyHorizonWGSL,roofs,lighting,land,ridge].join('\n')})
   const postShader=device.createShaderModule({label:'Contact shadows',code:composite})
   const finishing=device.createRenderPipelineAsync({layout:'auto',label:'Color grade',
     vertex:{module:postShader,entryPoint:'screen'},fragment:{module:postShader,entryPoint:'finish',targets:[{format}]}})

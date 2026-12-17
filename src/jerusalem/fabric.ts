@@ -5,7 +5,7 @@ import type { Style, Use } from './period.ts'
  * The caller supplies centre ground elevation and an unsigned integer seed. */
 export type House = {
   x:number, y:number, z:number, yaw:number, w:number, d:number,
-  floors:number, seed:number, use:Use
+  floors:number, seed:number, use:Use, landing?:number
 }
 
 type Rect = {l:number, r:number, back:number, front:number}
@@ -231,6 +231,16 @@ function oriel(m:MeshBuilder, y:number, wood:number) {
   panel(m,0,y+2.39,.269,2.04,.12,0x553a29)
 }
 
+function frontage(a:number,floors:number,seed:number,modern:boolean,villa:boolean){
+  const count=Math.max(2,Math.min(floors>=3 ? 4 : 5,Math.floor(2*a/(modern ? 2.85 : 2.48))))
+  const bay=2*a/count
+  const middle=(count-1)*.5
+  const center=villa || modern
+  const entry=Math.round(sample(seed,12)*(count-1))
+  const door=center ? 0 : (entry-middle)*bay
+  return {count,bay,middle,center,entry,door}
+}
+
 function facade(m:MeshBuilder, a:number, pitch:number, floors:number, seed:number, style:Style,
   modern:boolean, villa:boolean, village:boolean, setback:number, slots:number, detail:0|1) {
   const classical=style==='herodian' || style==='roman'
@@ -239,12 +249,7 @@ function facade(m:MeshBuilder, a:number, pitch:number, floors:number, seed:numbe
   const paired=!classical && !early && !modern && !medieval
   const wood=timber[seed&3]
   const paint=shutters[(seed>>>3)%6]
-  const count=Math.max(2,Math.min(floors>=3 ? 4 : 5,Math.floor(2*a/(modern ? 2.85 : 2.48))))
-  const bay=2*a/count
-  const middle=(count-1)*.5
-  const center=villa || modern
-  const entry=Math.round(sample(seed,12)*(count-1))
-  const door=center ? 0 : (entry-middle)*bay
+  const {count,bay,middle,center,entry,door}=frontage(a,floors,seed,modern,villa)
   const pair=floors>1 && a>3.3 && !village && (villa || (paired && sample(seed,15)<.69))
   const aperture=modern ? 0x435152 : shadow
   // Reserve the last few faces at city scale for the primary openings.
@@ -350,6 +355,7 @@ function secondary(m:MeshBuilder, length:number, pitch:number, floors:number, mo
 // Courtyard and terrace types are analogies for the two ridge settlements.
 // Use a separate shell so no later villa, shutter or vault can enter these dates.
 const earth=[0xc39873,0xb99873,0xb9916e,0xc3a27e,0xb38a69,0xc59f7c,0xbb976e,0xcba886]
+const earlyEntry=(iron:boolean,seed:number,a:number)=>iron?0:(sample(seed,9)-.5)*a*.85
 function earlyHouse(m:MeshBuilder,h:House,iron:boolean,tint:number,detail:0|1){
   const {seed}=h,a=h.w*.5,b=h.d*.5
   const footprint={l:-a,r:a,back:-b,front:b}
@@ -362,7 +368,7 @@ function earlyHouse(m:MeshBuilder,h:House,iron:boolean,tint:number,detail:0|1){
   const w=a*(iron?.34:.41),d=b*(iron?.49:.36)
   const cut=court?{l:x-w,r:x+w,back:-d,front:d}:{l:-a+.32,r:a-.32,back:-b+.32,front:b-.32}
   const base=court?.17:height-.24
-  const door=iron?0:(sample(seed,9)-.5)*a*.85
+  const door=earlyEntry(iron,seed,a)
   const coating=iron?stone[(tint+3)&7]:earth[tint]
   walls(m,footprint,skirt,plinth,stone[(tint+1)&7])
   m.material=0
@@ -440,6 +446,16 @@ function form(style:Style, seed:number, use:Use, a:number, b:number, floors:numb
   }
   if (roof==='terrace' && floors>1 && !villa && sample(seed,17)<(modern ? .27 : .59)) roof='step'
   return {modern,villa,roof}
+}
+
+/** Local X of the front threshold. Keep terrain placement in step with
+ * the facade, including off-centre openings. Ruins have no door. */
+export function threshold(h:Omit<House,'y'>,style:Style){
+  const a=h.w*.5
+  if(style==='bronze'||style==='iron')return earlyEntry(style==='iron',h.seed,a)
+  const floors=Math.max(1,Math.round(h.floors))
+  const {modern,villa}=form(style,h.seed,h.use,a,h.d*.5,floors)
+  return frontage(a,floors,h.seed,modern,villa).door
 }
 
 function house(m:MeshBuilder, h:House, style:Style, detail:0|1) {
@@ -599,6 +615,18 @@ export function emitHouse(m:MeshBuilder, h:House, style:Style, detail:0|1):void 
   const material=m.material
   m.push(h.x,h.y,h.z,h.yaw)
   house(m,h,style,detail)
+  if(detail&&h.landing&&h.landing>.14&&h.use!=='ruin'){
+    // Run the treads along the wall. The same 30 cm projection as
+    // the sill keeps them inside the reserved eaves.
+    const x=threshold(h,style),count=Math.min(4,Math.ceil(h.landing/.205))
+    const base=-h.landing-.31
+    m.material=14
+    for(let i=0;i<count;i++){
+      const top=.025-i*h.landing/count
+      const u=i?x+(x>0?-1:1)*(.56+i*.24):x
+      m.box(u,(base+top)*.5,h.d*.5+.142,i?.24:1.36,top-base,.3,i%2?0xb19b81:0xc2ac90)
+    }
+  }
   m.pop()
   m.material=material
 }

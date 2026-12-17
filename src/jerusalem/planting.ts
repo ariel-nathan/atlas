@@ -1,4 +1,4 @@
-import type {Ground,Plan,Point} from './types.ts'
+import type {Ground,Plan} from './types.ts'
 import type {Footprint} from './registration.ts'
 import {inside} from './registration.ts'
 import {field,EXTENT} from './cover.ts'
@@ -17,8 +17,11 @@ function random(seed:number){
 /** Retain individually mapped tree points. In areas mapped as vegetation
  * add deterministic clumps, with spacing reduced away from the detail area.
  * The fill is illustrative. Never use this output to count historical trees. */
-export function planting(plan:Plan,sites:Footprint[],ground:Ground):Grove{
+export function planting(plan:Plan,sites:Footprint[],ground:Ground,historical=false):Grove{
   const {width,grid,paint}=field(4096)
+  // In past scenes byte zero means unknown land. Keep a distinct byte for
+  // places explicitly reserved by the author, including open ground.
+  const cleared=historical?7:0
   const cell=EXTENT*2/width
   const pixel=(v:number)=>Math.floor(v/cell+width/2)
   for(const area of plan.areas){
@@ -26,14 +29,14 @@ export function planting(plan:Plan,sites:Footprint[],ground:Ground):Grove{
     if(cover)paint(area.points,cover)
   }
   for(const area of plan.areas){
-    if(!kind[area.kind]&&area.kind!=='field')paint(area.points,0)
+    if(!kind[area.kind]&&(historical||area.kind!=='field'))paint(area.points,cleared)
   }
-  for(const building of plan.buildings)paint(building.points,0)
+  for(const building of plan.buildings)paint(building.points,cleared)
   function clear(x:number,z:number,r:number){
     const i=pixel(x),j=pixel(z),a=Math.ceil(r/cell-.27)
     if(i<a||j<a||i>=width-a||j>=width-a)return
     const k=i+j*width
-    for(let d=-a;d<=a;d++)grid.fill(0,k+d*width-a,k+d*width+a+1)
+    for(let d=-a;d<=a;d++)grid.fill(cleared,k+d*width-a,k+d*width+a+1)
   }
   for(const road of plan.roads){
     for(let j=1;j<road.points.length;j++){
@@ -42,14 +45,14 @@ export function planting(plan:Plan,sites:Footprint[],ground:Ground):Grove{
       for(let i=0;i<n;i++)clear(x+(u-x)*i/n,z+(v-z)*i/n,road.width/2+.35)
     }
   }
-  for(const s of sites)if(s.hull.length>2)paint(s.hull,0)
+  for(const s of sites)if(s.hull.length>2)paint(s.hull,cleared)
   const out:number[]=[]
-  function add(x:number,z:number,type:number,seed:number,observed=false){
+  function add(x:number,z:number,type:number,seed:number,observed=false,shrink=1){
     if(!observed&&sites.some(q=>(x-q.x)**2+(z-q.z)**2<(q.clear+1)**2))return
     const r=random(seed+3771)
     const varietal=type===4?0:type===6?4:type===3?(r<.3?3:r<.68?2:r<.79?1:0):r<.28?1:r<.5?2:r<.72?0:r<.94?3:4
     const yaw=random(seed-10427)*Math.PI*2
-    const scale=(.68+random(seed+19253)*.63)*(type===3?1.13:1)
+    const scale=(.68+random(seed+19253)*.63)*shrink*(type===3?1.13:1)
     out.push(x,ground(x,z)-.12,z,yaw,scale,0,0,varietal)
   }
   let observed=0
@@ -63,7 +66,7 @@ export function planting(plan:Plan,sites:Footprint[],ground:Ground):Grove{
   for(let row=1;row<width-1;row++)for(let col=1;col<width-1;col++){
     const key=col+row*width
     const type=grid[key]
-    if(!type)continue
+    if(!type||type===7)continue
     const dx=(col-width*.5)*cell,dz=(row-width*.5)*cell
     const r2=dx*dx+dz*dz
     const rate=probability[type]*(r2<1300**2?1:r2<2350**2?.54:r2<4000**2?.17:.045)
@@ -74,7 +77,40 @@ export function planting(plan:Plan,sites:Footprint[],ground:Ground):Grove{
     const x=dx+cell*(.5+(random(key+458)-.5)*jitter)
     const z=dz+cell*(.5+(random(key-1865)-.5)*jitter)
     add(x,z,type,key)
-    if(type!==6){grid[key+1]=0;grid[key+width]=0}
+    if(type!==6){
+      if(grid[key+1])grid[key+1]=cleared
+      if(grid[key+width])grid[key+width]=cleared
+    }
+  }
+  if(historical){
+    // Scrub outside known plots. Stable positions across years keep a
+    // date comparison from looking like vegetation flicker. This is low
+    // background cover, not an inventory of species or of past terracing.
+    const stride=72
+    for(let j=-67;j<67;j++)for(let i=-67;i<67;i++){
+      const key=3303479+Math.imul(i+192*j,27457)
+      const east=(i+random(key))*stride,south=(j+random(key+1))*stride
+      const radial=Math.hypot(east,south)
+      const near=Math.min(1,Math.max(0,(4740-radial)/2800))
+      const wet=Math.min(1,Math.max(0,.57-(east+south*.22)/8700))
+      if(random(key+2)>=near*(.36+wet*.49))continue
+      const size=3+Math.floor(random(key+3)*8)
+      const spread=10+random(key+4)*24
+      for(let k=0;k<size;k++){
+        const seed=key+17*k+8
+        const x=east+spread*(random(seed)-random(seed+1))
+        const z=south+spread*(random(seed+2)-random(seed+3))
+        const n=pixel(x)+width*pixel(z)
+        // Keep a complete cell of clearance from the rasterised margins,
+        // including narrow paths and the banks of the reservoirs.
+        if(grid[n]||grid[n-1]||grid[n+1]||
+          grid[n-width-1]||grid[n-width]||grid[n-width+1]||
+          grid[n+width-1]||grid[n+width]||grid[n+width+1])continue
+        const tree=random(seed+6)<wet*.24
+        add(x,z,tree?4:6,seed+7,false,tree?.72:.46+.54*random(seed+5))
+        grid[n]=cleared
+      }
+    }
   }
   return {items:new Float32Array(out),observed}
 }

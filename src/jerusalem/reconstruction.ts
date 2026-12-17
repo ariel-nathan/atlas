@@ -5,6 +5,7 @@ import {pastCover,type Mask} from './cover.ts'
 import {packPlan,type PlanIndex} from './planindex.ts'
 import {profiles,type Relief} from './relief.ts'
 import {makeTerrain,terrainGround} from './terrain.ts'
+import {fitHouse} from './siting.ts'
 import {planting,type Grove} from './planting.ts'
 import {trace,connection} from './streets.ts'
 import {compressed} from './pack.ts'
@@ -71,7 +72,7 @@ export function reconstruct(p:Period,raw:Ground,spatial:Spatial):Built{
   const reservations=sites.filter(s=>s.hull.length>2&&s.reach>s.clear)
     .map(s=>({name:s.name,use:'open' as const,points:s.hull}))
   const houses=spatial.plan({...p,zones:[...p.zones,...reservations]})
-    .map(h=>({...h,y:ground(h.x,h.z)}))
+    .map(h=>fitHouse(h,p.style,ground)).filter((h):h is House=>h!==undefined)
   const groups=prepareHouses(houses,p.style,ground)
   const blocks:Block[]=[]
   const plan:Plan={
@@ -123,7 +124,7 @@ export function reconstruct(p:Period,raw:Ground,spatial:Spatial):Built{
   // Build the locator and vegetation from this date alone. The locator
   // is a schematic index of the reconstruction, never a modern overlay.
   for(const [i,h] of houses.entries())plan.buildings.push({id:-1-i,height:h.floors*3,points:parcel(h)})
-  const grove=planting(plan,sites,ground)
+  const grove=planting(plan,sites,ground,true)
   for(const a of sites)if(a.hull.length>2)plan.buildings.push({id:plan.buildings.length,points:a.hull,height:14})
   return {groups,snapshot:{year:p.year,blocks,mask,grove,plan:packPlan(plan),land:profiles(land),houses:houses.length,sites:sites.length}}
 }

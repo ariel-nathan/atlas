@@ -7,6 +7,12 @@ import {match,primary,readQuery,title,writeQuery,type Entry} from './story.ts'
 import type {Destination} from './modern'
 
 export const overview:Stop={x:93,z:-24,range:1560,yaw:-.43,pitch:.82,lift:12}
+// The excavated Bronze Age ridge occupies only a small portion of the
+// later city. Frame it on first arrival or an explicit return home. Year
+// changes deliberately preserve the previous camera for comparison.
+export function defaultView(entry:Pick<Entry,'year'>):Stop{
+  return entry.year===-1700?{x:471,z:415,range:385,yaw:1.1,pitch:.68,lift:6}:overview
+}
 export const mapView:Stop={x:48,z:-18,range:1800,yaw:0,pitch:1.565,lift:0}
 export function fit(stop:Stop){
   const width=innerWidth/Math.max(1,innerHeight)
@@ -38,7 +44,7 @@ export function configure(params:URLSearchParams,camera:Navigator,reader:Reader)
   const stop=guide?undefined:findStop(params.get('place'),origin,reader.list)
   const saved=savedView(params.get('view'))
   const paper=r.left.map||r.right?.map
-  let selected=fit(guide?.journey.anchor??stop??(paper?mapView:overview))
+  let selected=fit(guide?.journey.anchor??stop??(paper?mapView:defaultView(focus)))
   if(paper&&stop)selected={...selected,range:Math.max(310,selected.range*2),yaw:0,pitch:1.565,lift:0}
   if(params.has('tour'))camera.tour(fit(guide?.journey.anchor??stop??focus.stops[0]??mapView))
   else if(saved)camera.jump(saved)

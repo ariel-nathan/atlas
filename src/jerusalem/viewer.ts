@@ -10,7 +10,7 @@ import type {Navigator,Stop} from './navigator'
 import type {View} from './projection'
 import {createLocator} from './locator'
 import {bindScrubber} from './scrub'
-import {caption,fit,linkTo,mapView,overview} from './viewlink'
+import {caption,fit,linkTo,mapView,defaultView} from './viewlink'
 import './viewer.css'
 
 export function viewer(camera:Navigator,reader:Reader,initial?:Destination,guide?:Guide,names:Labels={}){
@@ -275,7 +275,7 @@ export function viewer(camera:Navigator,reader:Reader,initial?:Destination,guide
     const r=pending()
     if(!['prev','next','play','fold','labels'].includes(key))scrub.play(false)
     switch(key){
-      case 'home':mark=undefined;forget();close();fly(fit(overview));address(false);break
+      case 'home':mark=undefined;forget();close();fly(fit(defaultView(reader.active())));address(false);break
       case 'north':camera.abort();camera.goal.yaw-=Math.atan2(Math.sin(camera.goal.yaw),Math.cos(camera.goal.yaw));break
       case 'guide':close();camera.tour(fit(guide?.journey.anchor??mark??reader.active().stops[0]??mapView));break
       case 'orbit':mark=undefined;forget();close();camera.orbit();break

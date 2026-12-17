@@ -1,4 +1,5 @@
 import {mix,smooth} from '../math.ts'
+import {earlyKidron} from './kidron.ts'
 import {inside,edgeDistance,mark,type Anchor} from './registration.ts'
 import type {Period} from './period.ts'
 import {ORIGIN,type Ground,type Point} from './types.ts'
@@ -15,7 +16,8 @@ function bounds(poly:Point[],margin:number){
 /** A platform belongs to its date. No present-day terraces are inherited.
  * The source DEM is never edited. Use exact level floors inside a pad and
  * blend the taper with close neighbours to avoid a jump at the bisector. */
-export function gradePeriod(p:Period,raw:Ground){
+export function gradePeriod(p:Period,source:Ground){
+  const raw=p.year===-701||p.year===-1700?earlyKidron(source):source
   const pads=(p.pads??[]).map(({outline,altitude})=>({
     ...bounds(outline,12),outline,y:altitude-ORIGIN.height
   }))

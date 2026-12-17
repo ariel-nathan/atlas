@@ -75,7 +75,7 @@ export function canopy(device:GPUDevice,{items,observed}:Grove){
       cell={x:(a+.5)*size,z:(b+.5)*size,y:items[i+1],parts:[[],[],[],[],[]]}
       cells.set(tile,cell)
     }
-    cell.parts[items[i+7]].push(x,items[i+1],z,items[i+3],items[i+4],0,0,0)
+    cell.parts[items[i+7]].push(x,items[i+1],z,items[i+3],items[i+4],0,-1,0)
   }
   const tiles:Tile[]=[...cells.values()].map(t=>({...t,parts:t.parts.map(arr=>new Float32Array(arr)),choice:-1}))
   const count=items.length/8

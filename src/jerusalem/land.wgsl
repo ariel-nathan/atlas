@@ -67,8 +67,9 @@ fn coverageAt(uv:vec2f,slice:i32)->vec3f{
   let street=coverageAt(v.p.xz/2048.+.5,1);
   let zones=mix(street,coarse,smoothstep(928.,1022.,radial))*(1.-smoothstep(8128.,8192.,radial));
   let past=era.settings.x<2000.;
+  let pixel=max(length(dpdx(v.p)),length(dpdy(v.p)));
   let biota=smoothstep(.002,.065,photo.g-photo.r);
-  let grass=select(biota*.63,zones.g*.4,past);
+  let grass=biota*.63;
   let brightness=dot(photo,vec3f(.28,.58,.14));
   let urban=1.-smoothstep(6990.,8160.,radial);
   let local=select((1.-smoothstep(1450.,5700.,distance))*urban,1.-smoothstep(12200.,27000.,distance),past);
@@ -90,14 +91,18 @@ fn coverageAt(uv:vec2f,slice:i32)->vec3f{
   let base=mix(exposed,rural,select(.24,.96,past));
   let yard=mix(base,weathered,zones.r);
   let green=mix(yard,canopy,clamp(grass+zones.g,0.,1.));
-  let soil=mix(green,fieldColor,zones.b);
+  var soil=mix(green,fieldColor,zones.b);
+  if(past){soil=uplands(v.p,n,pixel,zones,groundUV,era.settings.x);}
   let ambient=vec3f(.57,.63,.72)*max(.82,n.y);
   let sunlight=vec3f(.49,.415,.316)*max(.0,dot(n,sun))*visibility;
   let closeColor=soil*sqrt(ambient+sunlight*1.73);
-  let pastCover=select(0.,1.-smoothstep(16500.,43000.,distance),past);
+  // Omit the detailed modern urban footprint as the dated city comes
+  // into view. Keep lakes and coastal geography outside the uplands.
+  let hinterland=1.-smoothstep(11800.,26300.,length(v.p.xz));
+  let pastCover=select(0.,hinterland*(1.-smoothstep(39000.,144000.,distance)),past);
   let distant=mix(photo,soil,pastCover);
   let farColor=(distant*(1.+slope*.43)*tint+.019)*(.56+.44*visibility);
-  var color=mix(farColor,closeColor,local);
+  var color=mix(farColor,closeColor,select(local,local*hinterland,past));
   let nightLight=mix(vec3f(.04,.065,.117),vec3f(.155,.193,.265),local);
   let settlement=select(urban,zones.r*.07,past)*smoothstep(.31,.65,brightness)*(.44+.56*noise2(v.p.xz*.015));
   let dots=hash21(floor(v.p.xz*.056));
@@ -117,7 +122,7 @@ fn coverageAt(uv:vec2f,slice:i32)->vec3f{
 // Local, articulated model instances preserve the author’s material colors.
 struct Pose {
   @location(4) center:vec4f,  // world origin, yaw
-  @location(5) size:vec4f,    // scale, pitch, opacity, animation mix
+  @location(5) size:vec4f,    // scale, pitch, -1 for foliage, animation mix
 }
 struct NextPose {
   @location(6) p:vec3f, @location(7) n:vec3f,
@@ -129,7 +134,15 @@ fn rotatePose(i:Pose,v:vec3f)->vec3f{
   return vec3f(ca*v.x+sa*z,cb*v.y-sb*v.z,ca*z-sa*v.x);
 }
 fn poseAt(i:Pose,v:vec3f)->vec3f{
-  return i.center.xyz+rotatePose(i,v)*i.size.x;
+  var scale=i.size.x;
+  if(i.size.z<0.){
+    // Match the canopy cull radius, allowing for the diagonal of a tile.
+    // Fade by contracting subpixel silhouettes into their footings.
+    let radius=clamp(g.other.z*2.1,1950.,5700.);
+    let flat=length(i.center.xz-g.eye.xz);
+    scale*=(1.-smoothstep(radius-720.,radius-128.,flat))*(1.-smoothstep(5450.,8750.,g.other.z));
+  }
+  return i.center.xyz+rotatePose(i,v)*scale;
 }
 @vertex fn model(v:Vertex,i:Pose,w:NextPose)->Vary{
   let p=poseAt(i,mix(v.position,w.p,i.size.w));
