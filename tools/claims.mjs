@@ -1,8 +1,8 @@
 /**
  * Manual lead operations. The claim ledger lives on a separate ref so a
  * verification can point at the exact author commit, without changing it.
- * Uses only Git plumbing and Node built-ins. Neither the index nor working
- * tree nor any remote is modified by a ledger operation.
+ * Git plumbing and Node built-ins. Only the explicit check-hosted command
+ * reads the configured remote. This tool never pushes or changes a checkout.
  */
 import {execFileSync} from 'node:child_process'
 import {createHash} from 'node:crypto'
@@ -61,6 +61,9 @@ export function validateRegistry(entries) {
     if(a.status==='in-review'||a.status==='verified'){
       requireValue(oid.test(a.head)&&a.reviewer===lead,'Unassigned review')
     }
+    if(a.retained!==undefined){
+      requireValue(a.status==='in-review'&&oid.test(a.retained),'Invalid retained approval')
+    }
     if(a.status==='verified')requireValue(/^[a-f0-9]{64}$/.test(a.receipt),'Missing review receipt')
     for(let j=0;j<i;j++){
       const b=entries[j]
@@ -96,10 +99,14 @@ function previous(){
   const ref=git(['for-each-ref','--format=%(objectname)',registry]).trim()
   if(!ref)return {ref,entries:[]}
   const entries=validateRegistry(JSON.parse(show(ref,'registry.json')))
-  for(const a of entries)if(a.status==='verified'){
-    const report=show(ref,receiptPath(a.issue.id))
-    requireValue(digest(report)===a.receipt,'Invalid receipt for '+a.issue.id)
-    validateReport(report,a.issue,a.head)
+  for(const a of entries){
+    if(a.status!=='verified'&&!a.retained)continue
+    const prior=a.retained||ref
+    const row=a.retained?JSON.parse(show(prior,'registry.json')).find(r=>r.issue.id===a.issue.id):a
+    requireValue(row?.status==='verified'&&JSON.stringify(row.issue)===JSON.stringify(a.issue),'Unconfirmed prior coverage for '+a.issue.id)
+    const report=show(prior,receiptPath(a.issue.id))
+    requireValue(digest(report)===row.receipt,'Invalid receipt for '+a.issue.id)
+    validateReport(report,a.issue,row.head)
   }
   return {ref,entries}
 }
@@ -128,23 +135,51 @@ function verifyWork(issue,head) {
   const pr=show(head,'docs/review/'+issue.id+'.md')
   requireValue(pr.includes(issue.id)&&pr.includes(issue.brief),'Include the issue and brief in the pull request')
 }
+// Compare one advertisement, without updating any local or remote refs.
+// A lead can pass a known parent ledger before an ordinary publication.
+// Without the argument, only the exact local ledger may be on the host.
+function advertised(remote,ref,entries,parent) {
+  requireValue(/^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(remote)&&git(['remote']).trim().split(/\r?\n/).includes(remote),
+    'Specify a configured remote name')
+  const expected=parent??ref
+  requireValue(oid.test(expected),'Pass the full parent ledger ID')
+  if(expected!==ref){
+    try{git(['merge-base','--is-ancestor',expected,ref])}
+    catch{throw Error('Local ledger does not descend from the proposed parent')}
+  }
+  const reply=git(['ls-remote','--refs',remote,registry,'refs/heads/history/*'])
+  const remoteTips=new Map(reply.trim().split(/\r?\n/).map(row=>row.split('\t').reverse()))
+  requireValue(remoteTips.get(registry)===expected,'Hosted ledger differs from the expected revision')
+  for(const a of entries){
+    if(!a.head)continue
+    const src='refs/heads/'+a.issue.branch
+    requireValue(remoteTips.has(src),'Missing hosted author branch for '+a.issue.id)
+    requireValue(remoteTips.get(src)===a.head,'Hosted author head changed for '+a.issue.id)
+  }
+  requireValue(resolveRef(registry)===ref,'The local ledger changed during the hosted check')
+  console.log('Observed '+remote+' at '+expected)
+}
+
 export function operate([command,arg,head,extra]) {
   const {ref,entries}=previous()
-  if(command==='list'||command==='check'){
-    if(command==='check')requireValue(ref,'Missing local atlas-claims branch. Retrieve the authoritative ledger before checking submissions.')
+  const audit=command==='check'||command==='check-hosted'
+  if(command==='list'||audit){
+    if(audit)requireValue(ref,'Missing local atlas-claims branch. Retrieve the authoritative ledger before checking submissions.')
     for(const a of entries){
       let status=a.status
       if(a.head){
         let current
-        try{current=resolveRef('refs/heads/'+a.issue.branch)}catch{}
+        try{current=resolveRef('refs/heads/'+a.issue.branch)}
+        catch{if(command==='check-hosted')throw Error('Missing local author branch for '+a.issue.id)}
         if(current!==a.head)status='stale'
       }
       console.log(a.issue.id,status,a.issue.place,a.issue.period,a.issue.owner,a.head||'')
-      if(command==='check'){
+      if(audit){
         requireValue(status!=='stale','Review requires a fresh head')
         if(a.head)verifyWork(a.issue,a.head)
       }
     }
+    if(command==='check-hosted')advertised(arg??'origin',ref,entries,head)
     return
   }
   if(command==='claim'){
@@ -155,7 +190,7 @@ export function operate([command,arg,head,extra]) {
   const a=entries.find(e=>e.issue.id===arg)
   requireValue(a&&a.status!=='released','Expected an active ATLAS issue')
   if(command==='release'){
-    requireValue(a.status!=='verified'&&head?.trim(),'Verified coverage is retained. Releasing other work requires a reason.')
+    requireValue(a.status!=='verified'&&!a.retained&&head?.trim(),'Verified coverage is retained. Releasing other work requires a reason.')
     a.status='released';a.reason=head
     delete a.head;delete a.reviewer
     return writeLedger(ref,entries,'Release '+arg)
@@ -164,6 +199,9 @@ export function operate([command,arg,head,extra]) {
   verifyWork(a.issue,head)
   if(command==='review'){
     if(a.head===head&&a.status==='verified')throw Error('This revision has already been verified')
+    // Keep the ledger commit containing the previous positive decision.
+    // The old report is deliberately absent from the current receipt tree.
+    if(a.status==='verified')a.retained=ref
     a.head=head;a.reviewer=lead;a.status='in-review';a.reviewedAt=new Date().toISOString()
     delete a.receipt;delete a.verifiedAt
     return writeLedger(ref,entries,'Claim main-thread review of '+arg+' at '+head)
@@ -172,10 +210,11 @@ export function operate([command,arg,head,extra]) {
     requireValue(a.status==='in-review'&&a.head===head&&a.reviewer===lead,'Claim this revision for review first')
     const text=canonical(readFileSync(extra,'utf8'))
     validateReport(text,a.issue,head)
+    delete a.retained
     a.receipt=digest(text);a.status='verified';a.verifiedAt=new Date().toISOString()
     return writeLedger(ref,entries,'Record main-thread verification of '+arg+' at '+head,{id:arg,text})
   }
-  throw Error('Use claim, review, verify, check, release or list')
+  throw Error('Use claim, review, verify, check, check-hosted, release or list')
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
   try{const result=operate(process.argv.slice(2));if(result)console.log(result)}
