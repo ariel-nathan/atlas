@@ -40,7 +40,7 @@ ramp([-215,17,36,770.75],[-180,17,36,772.3],true)
 function band(v:number,d:number,left:number,right:number,altitude:number){
   grades.push({outline:read(amud,[left,v-d,right,v-d,right,v+d,left,v+d]),altitude})
 }
-band(3.9,12,-26.8,24,754.02)
+band(13.15,2.75,-26.8,24,754.02)
 for(let v=17.5;v<=60;v+=2.5){
   const h=v<22?(v-16)*.255:1.53+(v-22)*.0165
   band(v,1.17,-28.8-.25*v,24+.08*v,754.02+h)
@@ -51,12 +51,7 @@ for(let v=62.5;v<=157.5;v+=5){
   const h=v<102?756.21+(v-62)*.07625:759.26+(v-102)*.105
   band(v,v===62.5?1.18:2.25,Math.min(-44,-44-.51*(v-105)),29,h)
 }
-// Short descent immediately behind the gate, easing the change from
-// the fixed masonry footing to the street profile in valley.ts.
-for(let v=9;v<60;v+=1.25){
-  const fall=(Math.min(v,50)-8)*.179+Math.max(0,v-50)*.098
-  band(-v,.54,-8,10,754.02-fall)
-}
+// The grade through the hall follows the same bends as the lane in valley.ts.
 // Approaches along the wall rise towards the higher banks.
 for(let v=0;v<=95;v+=5){
   band(62,21,-49-v,-44.5-v,756.37+.097*v)
