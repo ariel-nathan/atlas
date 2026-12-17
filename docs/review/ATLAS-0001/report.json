@@ -1,0 +1,54 @@
+{
+  "opening": {
+    "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
+    "adapter": "nvidia lovelace",
+    "resolution": [
+      1440,
+      900
+    ],
+    "people": 2000,
+    "projected": 1075,
+    "homes": 429,
+    "plots": 493
+  },
+  "up": {
+    "frames": 409,
+    "spanMs": 3084,
+    "medianMs": 7.6,
+    "p95Ms": 8.1,
+    "maxMs": 8.7,
+    "gapsOver25ms": 0,
+    "firstMetres": 284,
+    "lastMetres": 14951437
+  },
+  "down": {
+    "frames": 411,
+    "spanMs": 3108,
+    "medianMs": 7.6,
+    "p95Ms": 8.2,
+    "maxMs": 8.7,
+    "gapsOver25ms": 0,
+    "firstMetres": 14994947,
+    "lastMetres": 276
+  },
+  "jumps": [
+    [
+      334,
+      23
+    ],
+    [
+      275,
+      36
+    ],
+    [
+      364,
+      37
+    ],
+    [
+      273,
+      11
+    ]
+  ],
+  "draggedLatitude": 54.15612350950797,
+  "errors": []
+}

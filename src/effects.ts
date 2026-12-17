@@ -110,7 +110,7 @@ struct Camera {
   fog: f32, dust: f32, cloud: f32, era: f32,
   focal: vec2f, count: f32, altitudeFade: f32,
   kind: f32, severity: f32, rise: f32, firstHazard: f32,
-  envelope: f32,
+  envelope: f32, survey: f32,
 }
 struct Landscape {
   fires: array<vec4f, ${hearthCount}>,
@@ -179,7 +179,7 @@ fn plume(i: u32, s: vec3f) {
   let strength = select(smoothstep(-.05,.05,activity-home.x),1.0,house==0u);
   if (strength < .01) { return; }
   let d = distance(source.xyz,c.eye);
-  let cutoff = 1.0-smoothstep(145.0,285.0,d);
+  let cutoff = 1.0-smoothstep(145.,285.+120.*c.survey,d);
   let flow = vec3f(.9,0,.42) * (.15+c.wind*1.3);
   if (k >= 13u) {
     if (c.day > .98 || d > 100.0 || c.rain > .45) { return; }
@@ -219,7 +219,7 @@ fn riverMist(i: u32, s: vec3f) {
 }
 
 fn drift(i: u32, s: vec3f, leaf: bool) {
-  if (c.snow > .14 || c.rain > .6) { return; }
+  if (c.snow > .14 || c.rain > .6 || (c.survey>.5&&!leaf)) { return; }
   // Tile about the camera without attaching motes to it. Cross-fade the
   // outside of the tile, so panning never teleports anything on screen.
   let anchor = c.eye.xz * (1.0 - smoothstep(8.0,48.0,c.eye.y));
@@ -632,6 +632,11 @@ export function createEffects(device: GPUDevice, format: GPUTextureFormat, sampl
       place(locations, 0, hearthCount)
       if (lights) place(lights, hearthCount, lightCount, layout.height)
       for (let i = 0; i < mistCount; ++i) {
+        if(layout.historical){
+          const x=-172+i*5.1,z=-237-.497*x+Math.sin(i*7.57)*35
+          sources.set([x,.44+.00079*(.84*x-.52*z),z,Math.sin(i*5.01)+1.2],(riverOffset+i)*4)
+          continue
+        }
         const z = (i + .5) * (260 / mistCount) - 130
         const fraction = ((i * .618033989) % 1) - .5
         const x = layout.riverX(z) + fraction * layout.riverWidth(z) * .57
@@ -664,7 +669,7 @@ export function createEffects(device: GPUDevice, format: GPUTextureFormat, sampl
       era: number, chimneys?: readonly Anchor[], progress?: readonly number[], air?: Air, lights?: readonly Anchor[]) {
     syncLayout(layout, chimneys, progress, lights)
     const strength = air ? Math.min(1, Math.max(0, air.precipitation)) : undefined
-    const event = air?.disaster
+    const event = layout.historical ? undefined : air?.disaster
     const severity = power(event)
     const envelope = pulse(event, seconds)
     const kind = event ? phenomena.indexOf(event.kind) + 1 : 0
@@ -696,6 +701,7 @@ export function createEffects(device: GPUDevice, format: GPUTextureFormat, sampl
     uniforms[34] = waterLevel(event, seconds)
     uniforms[35] = firstHazard
     uniforms[36] = envelope
+    uniforms[37] = layout.historical ? 1 : 0
     device.queue.writeBuffer(camera, 0, uniforms)
     encoder.clearBuffer(args, 4, 4)
     const pass = encoder.beginComputePass({ label: 'Weather, settling smoke and river mist' })

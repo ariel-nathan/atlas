@@ -19,6 +19,8 @@ function pointAt(p:Plot, i:number):Point {
 
 export class Streets {
   readonly layout:Layout
+  private nearby=new Map<number,Plot[]>()
+  private slot(x:number,z:number){return floor(x/10)+512*floor(z/10)}
   readonly homes:Plot[]
   readonly plotsByKind:Record<string,Plot[]> = {}
   readonly stops:Point[][] = []
@@ -33,13 +35,31 @@ export class Streets {
     for (const p of layout.plots) {
       ;(this.plotsByKind[p.kind]??=[]).push(p)
       this.stops[p.id] = Array.from({length:12},(_,i)=>pointAt(p,i))
+      if(layout.historical?.through.includes(p.id)) continue
+      const r=hypot(p.w,p.d)*.5+.8
+      for(let j=floor((p.z-r)/10);j<=floor((p.z+r)/10);j++)
+        for(let i=floor((p.x-r)/10);i<=floor((p.x+r)/10);i++){
+          const k=i+512*j,list=this.nearby.get(k)
+          if(list)list.push(p)
+          else this.nearby.set(k,[p])
+        }
     }
     this.homes = this.plotsByKind.home ?? layout.plots
-    const {well,stalls}=plazaStops(layout,era)
+    if(layout.historical){
+      const {stops,seats,stalls,fishing}=layout.historical
+      for(const key in stops){
+        const [x,z]=stops[key]
+        this.stops[+key]=Array.from({length:12},(_,i)=>[x+(i%4-1.5)*.49,z+(Math.floor(i/4)-1)*.54])
+      }
+      this.benches.push(...seats)
+      this.stalls=stalls
+      this.river.push(...fishing)
+    }
+    const {well,stalls}=layout.historical?{well:undefined,stalls:this.stalls}:plazaStops(layout,era)
     this.well=well
     this.stalls=stalls
     // Offset from the crossing so people at leisure don't block the main road.
-    for (let i=0; i<112; i++) {
+    for (let i=0; !layout.historical && i<112; i++) {
       const a=i*2.3999632297, r=3.6+(i%9)*.60
       const x=r*cos(a), z=r*sin(a)*.86
       if ([...stalls,...(well?[well]:[])].every(([u,v]) => (x-u)**2+(z-v)**2>2.25))
@@ -52,7 +72,7 @@ export class Streets {
       }
     }
     if (!this.outskirts.length) this.outskirts.push([0,0])
-    for (let j=-45;j<49;j+=1.7) {
+    for (let j=-45;!layout.historical&&j<49;j+=1.7) {
       if (layout.bridges.some(b=> abs(b[0][1]-j)<4.7)) continue
       const x = layout.riverX(j)+layout.riverWidth(j)*.5+1.3
       if (this.clear(x,j)) this.river.push([x,j])
@@ -62,7 +82,9 @@ export class Streets {
     }
   }
   private clear(x:number,z:number) {
-    for(const p of this.layout.plots) {
+    const rows=this.nearby.get(this.slot(x,z))
+    if(!rows)return true
+    for(const p of rows) {
       const dx=x-p.x,dz=z-p.z
       if(abs(dx)>p.w+p.d || abs(dz)>p.w+p.d) continue
       const c=cos(p.yaw),s=sin(p.yaw)
@@ -83,6 +105,7 @@ export class Streets {
     return home
   }
   market(i:number):Point {
+    if(this.layout.historical&&i%5!==0)return this.benches[(i*71)%this.benches.length]
     if (this.stalls.length && i%3===0) {
       const [x,z]=this.stalls[floor(i/3)%this.stalls.length]
       const a=i*2.3999632297

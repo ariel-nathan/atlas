@@ -6,6 +6,12 @@ function pool(f:string, m:string, family:string, familyFirst=false):Lexicon {
 }
 
 const names:Record<string,Lexicon> = {
+  // Synthetic combinations, informed by the names of tradespeople in the
+  // published Amboise account. These are never presented as identified people.
+  touraine:pool(
+    'Agnès Aline Alix Anne Anthoinette Barbe Béatrix Catherine Cécile Charlotte Claudine Colette Denise Étiennette Françoise Guillemette Isabeau Jacquette Jehanne Laurence Léonarde Louise Madeleine Marion Marguerite Marie Mathurine Michelle Nicole Perrine Perrenelle Renée Robine Yvonne',
+    'Adam André Anthoine Aubert Benoist Bernard Bertrand Charles Colin Denis Estienne François Gervais Gilles Guillaume Guy Huguet Jacques Jehan Julien Loys Luc Marc Martin Mathurin Michel Nicolas Noël Olivier Perrin Pierre Raoul René Robin Simon Thomas Vincent Yves',
+    'Allard Aubry Barbier Baudry Beaumont Bernard Bertin Besson Blanc Boucher Breton Brun Cartier Chartier Chevalier Colin Cordier Courtois Denis Dubois Dufour Dupont Fontaine Fournier Garnier Girard Guérin Henry Lambert Lavigne Leblanc Leclerc Lefèvre Legrand Lemercier Leroux Leroy Martin Masson Mercier Michel Moreau Morel Olivier Petit Picard Renault Richard Robert Rousseau Simon Thomas'),
   europe:pool(
     'Adèle Agnès Alice Aveline Béatrice Blanche Cécile Charlotte Claire Clémence Colette Constance Éloïse Émilie Éva Florence Gabrielle Héloïse Isabelle Jeanne Juliette Louise Lucie Margot Marie Mathilde Mélisande Odette Perrine Rose Sophie Yvette',
     'Adrien Alain Alexandre Ambroise André Antoine Armand Aubert Augustin Benoît Bernard Bertrand Charles Clément Denis Étienne Félix François Gaston Geoffroy Henri Hugo Jacques Jean Julien Laurent Louis Luc Martin Nicolas Pierre Rémy Simon Théo Vincent Yves',

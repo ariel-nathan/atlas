@@ -4,6 +4,11 @@ export type Point = [number, number]
 export type Field = { x: number; z: number; w: number; d: number; yaw: number }
 export type Plot = Field & { id: number; kind: string; y: number }
 export interface Layout {
+  historical?: {
+    sights:Record<number,string>; stops:Record<number,Point>
+    dry:(x:number,z:number)=>boolean; bank:(x:number,z:number)=>Point|undefined
+    seats:Point[]; stalls:Point[]; timber:Point[]; fishing:Point[]; through:number[]
+  }
   plots: Plot[]
   roads: Point[][]
   /** Full widths in the same order as roads. */

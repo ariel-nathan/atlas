@@ -1,5 +1,8 @@
 import { type Instance, type MeshData, primitive } from './mesh'
 import roofShader from './roofs.wgsl?raw'
+import ground from './earth/ground.wgsl?raw'
+import {surveyMaterial} from './earth/surface'
+import type {AmboiseLayout} from './amboise/layout'
 import lighting from './lighting.wgsl?raw'
 import { skyHorizonWGSL } from './sky'
 import type { BuildingRange } from './buildings'
@@ -38,7 +41,7 @@ export class Batch {
   destroy(){ this.v.destroy();this.i.destroy() }
 }
 export interface SceneBuffers {
-  land:Batch[]; town:Batch; ranges:BuildingRange[]
+  relief?:Batch[]; land:Batch[]; town:Batch; ranges:BuildingRange[]
 }
 const kinds:Instance['kind'][]=['box','sphere','cylinder','taper','cone']
 class Parts {
@@ -52,6 +55,12 @@ class Parts {
     this.gpu=this.allocate()
   }
   private allocate(){return this.device.createBuffer({size:this.array.byteLength,usage:GPUBufferUsage.VERTEX|GPUBufferUsage.COPY_DST})}
+  reserve(count:number){
+    if(count*16<=this.array.length)return
+    this.array=new Float32Array(16*2**Math.ceil(Math.log2(count)))
+    this.gpu.destroy()
+    this.gpu=this.allocate()
+  }
   add(part:Instance){
     const n=16*this.count++
     if(n===this.array.length){
@@ -74,8 +83,8 @@ class Parts {
     pass.drawIndexed(this.base.count,this.count)
   }
 }
-export async function createSurface(device:GPUDevice,format:GPUTextureFormat,sampleCount:number,shadowSize:number){
-  const shader=device.createShaderModule({label:'Directional lighting and surface materials',code:skyHorizonWGSL+'\n'+roofShader+'\n'+lighting})
+export async function createSurface(device:GPUDevice,format:GPUTextureFormat,sampleCount:number,shadowSize:number,site?:AmboiseLayout){
+  const shader=device.createShaderModule({label:'Directional lighting and surface materials',code:skyHorizonWGSL+'\n'+roofShader+'\n'+lighting+(site?'\n'+ground:'')})
   const issues=(await shader.getCompilationInfo()).messages
   for(const issue of issues)if(issue.type==='error')throw Error('Lighting WGSL line '+issue.lineNum+' '+issue.message)
   const uniforms=device.createBuffer({label:'Lighting',size:256,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST})
@@ -101,12 +110,29 @@ export async function createSurface(device:GPUDevice,format:GPUTextureFormat,sam
     depthStencil:{format:'depth32float',depthWriteEnabled:true,depthCompare:'less',depthBias:cast?3:0,depthBiasSlopeScale:cast?1.45:0}
   })
   const [terrain,props,occluders,moving]=await Promise.all([make(false,false),make(false,true),make(true,false),make(true,true)])
+  const survey=site?await surveyMaterial(device,site,frameLayout,shadowLayout,shader,geometry,format,sampleCount):undefined
+  let range=0
   const parts=Object.fromEntries(kinds.map(kind=>[kind,new Parts(device,kind)])) as Record<Instance['kind'],Parts>
   const collection=Object.values(parts)
   const render=(pass:GPURenderPassEncoder,scene:SceneBuffers,progress:number[],cast:boolean)=>{
     pass.setPipeline(cast?occluders:terrain)
     pass.setBindGroup(0,frame)
     if(!cast)pass.setBindGroup(1,visibility)
+    if(survey&&scene.relief){
+      if(!cast){
+        pass.setPipeline(survey.pipeline)
+        pass.setBindGroup(2,survey.group)
+      }
+      for(let i=0;i<scene.relief.length;i++){
+        const radius=128<<i
+        if(cast?radius>2048:radius>Math.max(4500,range*12))break
+        const batch=scene.relief[i]
+        batch.bind(pass)
+        pass.drawIndexed(batch.count)
+      }
+      if(range>15600)return
+      pass.setPipeline(cast?occluders:terrain)
+    }
     for(const batch of scene.land){
       if(!batch.count)continue
       batch.bind(pass)
@@ -125,7 +151,13 @@ export async function createSurface(device:GPUDevice,format:GPUTextureFormat,sam
     for(const p of collection)p.draw(pass)
   }
   return {
+    reserve(group:Instance[]){
+      const counts={box:0,sphere:0,cylinder:0,taper:0,cone:0}
+      for(const part of group)counts[part.kind]++
+      for(const kind of kinds)parts[kind].reserve(counts[kind]*1.15+512)
+    },
     update(data:Float32Array,groups:Instance[][]){
+      range=data[46]
       device.queue.writeBuffer(uniforms,0,data.buffer as ArrayBuffer,data.byteOffset,data.byteLength)
       for(const p of collection)p.count=0
       for(const group of groups)for(let i=0;i<group.length;i++)parts[group[i].kind].add(group[i])

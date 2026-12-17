@@ -1,3 +1,4 @@
+import { amboiseBuilding } from './amboise/houses.ts'
 import type { Instance } from './mesh.ts'
 import { Masonry, type Plot, Rng } from './buildings/geometry.ts'
 import { styleOf, type Style } from './buildings/style.ts'
@@ -114,7 +115,7 @@ function movingAssemblies(plots: Plot[], styles: Style[], ranges: BuildingRange[
 
 /** Immutable, indexed architecture. Ranges for adjacent complete plots can be
  * combined into a single draw. Only construction and moving sails are dynamic. */
-export function createBuildings(plots: Plot[], era: number, region: string, seed: number) {
+export function createBuildings(plots: Plot[], era: number, region: string, seed: number, sites?:Record<number,string>) {
   const east = region === 'china' || region === 'japan'
   const typicalCost = era === 0 ? 680 : era === 1 ? 1070 : east ? 1690 : 1380
   const m = new Masonry(Math.max(512, plots.length * typicalCost))
@@ -132,6 +133,7 @@ export function createBuildings(plots: Plot[], era: number, region: string, seed
     }
     const firstIndex = m.used
     m.at(p.x,p.y,p.z,p.yaw,() => {
+      if (sites) { amboiseBuilding(m,p,style,r,smoke,sites[p.id]); return }
       if (era === 0 || (era < 2 && p.kind !== 'market' && p.kind !== 'temple' && p.kind !== 'hall')) {
         buildShelter(m,p,style,r,smoke)
       } else if (p.kind === 'temple' || p.kind === 'hall') {
