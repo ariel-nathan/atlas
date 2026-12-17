@@ -14,6 +14,9 @@ export function defaultView(entry:Pick<Entry,'year'>):Stop{
   return entry.year===-1700?{x:471,z:415,range:385,yaw:1.1,pitch:.68,lift:6}:overview
 }
 export const mapView:Stop={x:48,z:-18,range:1800,yaw:0,pitch:1.565,lift:0}
+export function paperView(range?:number):Stop{
+  return range?{...mapView,range,x:-610,z:0}:mapView
+}
 export function fit(stop:Stop){
   const width=innerWidth/Math.max(1,innerHeight)
   return {...stop,range:stop.range*Math.max(1,Math.min(2.4,1.1/width))}
@@ -46,9 +49,10 @@ export function configure(params:URLSearchParams,camera:Navigator,reader:Reader)
   const stop=guide?undefined:findStop(params.get('place'),origin,reader.list)
   const saved=savedView(params.get('view'))
   const paper=r.left.map||r.right?.map
-  let selected=fit(guide?viewpoint(guide):stop??(paper?mapView:defaultView(focus)))
-  if(paper&&stop)selected={...selected,range:Math.max(310,selected.range*2),yaw:0,pitch:1.565,lift:0}
-  if(params.has('tour'))camera.tour(fit(guide?viewpoint(guide):stop??focus.stops[0]??mapView))
+  const overviewRange=Math.max(0,...[r.left,r.right].map(f=>f?.map?match(reader.list,f).plate?.overview??0:0))
+  let selected=fit(guide?viewpoint(guide):stop??(paper?paperView(overviewRange):defaultView(focus)))
+  if(paper&&stop)selected={...selected,range:Math.max(overviewRange*.55,310,selected.range*2),yaw:0,pitch:1.565,lift:0}
+  if(params.has('tour'))camera.tour(paper?selected:fit(guide?viewpoint(guide):stop??focus.stops[0]??mapView))
   else if(saved)camera.jump(saved)
   else if(!params.has('orbit'))camera.jump(selected)
   if(camera.current.range>12500&&params.has('at')){

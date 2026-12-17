@@ -1,4 +1,5 @@
 import type {Cut} from './recess'
+import {archive as plates} from './story'
 import {ORIGIN} from './types'
 import {Batch} from '../surface'
 import {gridCoordinates,type Relief} from './relief'
@@ -63,8 +64,9 @@ export function geography(device:GPUDevice,layout:GPUBindGroupLayout,year:number
   }
   async function load(){
     if(record)return record
-    if(year!==1865&&year!==1945)throw Error('No survey plate is available for this date')
-    const list=await Promise.allSettled([sheet(String(year)),sheet(year+'-wide')])
+    const plate=plates[year]
+    if(!plate)throw Error('No historical map is available for this date')
+    const list=await Promise.allSettled([sheet(String(year)),...plate.environs?[sheet(year+'-wide')]:[]])
     try{
       for(const [i,item] of list.entries()){
         if(item.status==='rejected')throw item.reason
@@ -87,7 +89,7 @@ export function geography(device:GPUDevice,layout:GPUBindGroupLayout,year:number
     }
   }
   function opacity(v:number,which:'auto'|'city'|'wide'='auto'){
-    const city=+(which==='city'),wide=+(which==='wide')
+    const city=+(sheets.length===1||which==='city'),wide=+(sheets.length>1&&which==='wide')
     if(data[1]===Math.fround(v)&&data[12]===city&&data[13]===wide)return
     data[1]=v
     data[12]=city

@@ -162,6 +162,20 @@ export const journeys:Journey[]=[
       'Compare the two original sheets. The linework, scripts and symbols change with the surveyors. Check the legends and local alignment before interpreting a difference as construction or demolition.',
       ['atlas1865','The 1865 sheet'],['atlas1945','The 1945 sheet']),
       reading:{left:{year:1865,map:true},right:{year:1945,map:true},active:0}}
+  ]},
+  {id:'region',place:'Beyond the city walls',sheet:'wide',anchor:{x:-610,z:0,range:10000,yaw:0,pitch:1.565,lift:0},chapters:[
+    {...pair(1945,1980,.47,'Two maps of a growing city',
+      'Look west of the Old City for the Jerusalem neighbourhoods on either side of the railway. The 1945–46 sheets mark individual buildings. The July 1980 map groups them into larger patches. Compare the edges of the built area. The boundary lines reflect each publisher’s view.',
+      ['atlas1945','Survey of Palestine sheets'],['atlas1980','The regional map']),
+      framing:{range:4700,yaw:0,pitch:1.565,lift:0},
+      reading:{left:{year:1945,map:true},right:{year:1980,map:true},active:0}},
+    pair(1980,1980,.54,'Hills and neighbourhoods',
+      'Find the walled city, then trace the valleys between the ridges. The map dates to July and the model to December. Fourteen check points give a root mean square error of 44 m. Follow the broad shapes of neighbourhoods.',
+      ['atlas1980','Registration and accuracy'],['eighties','Jerusalem in December']),
+    {...pair(1980,2026,.5,'Following the railway',
+      'Look south of the Old City for the railway curving in from the west. The old terminus is now a public venue. Compare the larger areas of development along the hills. The map is too general for matching individual buildings.',
+      ['atlas1980','The old line'],['geodata','Present-day survey']),
+      reading:{left:{year:1980,map:true},right:{year:2026,map:false},active:0}}
   ]}
 ]
 

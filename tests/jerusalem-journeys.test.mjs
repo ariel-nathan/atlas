@@ -95,3 +95,13 @@ test('BCE and CE can be paired in either direction with the same registered coor
   }
   assert.equal(readQuery(new URLSearchParams('year=0'),dates).left.year,2026)
 })
+
+test('An initial regional map pair uses the regional distance on either side',()=>{
+  for(const query of ['year=1980&map=1','year=2026&compare=1980&compareMap=1']){
+    const {camera}=setup(new URLSearchParams(query))
+    assert.equal(camera.current.range,10000)
+    assert.equal(camera.current.yaw,0)
+  }
+  const {camera}=setup(new URLSearchParams('year=1980&map=1&view=35.23,31.77,6300,0,1.565,0'))
+  assert.equal(camera.current.range,6300)
+})

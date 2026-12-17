@@ -6,7 +6,7 @@ import {project} from './projection.ts'
 export type Entry=Pick<Period,'id'|'year'|'name'|'summary'|'changes'|'evidence'>&{
   stops:Destination[]
   period?:boolean
-  plate?:{name:string,accuracy:string,credit:string,source:string,environs?:{name:string,accuracy:string,source:string}}
+  plate?:{name:string,accuracy:string,credit:string,line:string,source:string,overview?:number,environs?:{name:string,accuracy:string,source:string}}
   paperOnly?:boolean
 }
 export type Frame={year:number,map:boolean}
@@ -14,9 +14,9 @@ export type Reading={left:Frame,right?:Frame,active:0|1}
 export const date=formatYear
 export const title=(frame:Frame)=>date(frame.year)+(frame.map?' · Map':'')
 export const contemporary=2026
-const archive:Record<number,NonNullable<Entry['plate']>>={
+export const archive:Record<number,NonNullable<Entry['plate']>>={
   1865:{
-    name:'Ordnance Survey of Jerusalem, 1864–65',
+    name:'Ordnance Survey of Jerusalem, 1864–65',line:'C. W. Wilson · 1865 · NLI',
     credit:'Charles W. Wilson · Wikimedia Commons · Public domain',
     accuracy:'The average displacement at 11 withheld landmarks was 3.84 m RMS. Folds and untested areas can shift more.',
     source:'https://commons.wikimedia.org/wiki/File:1865_Ordnance_Survey_of_Jerusalem_Old_City_full_map.jpg',
@@ -27,7 +27,7 @@ const archive:Record<number,NonNullable<Entry['plate']>>={
     }
   },
   1945:{
-    name:'Jerusalem, the Old City · revised 1945',
+    name:'Jerusalem, the Old City · revised 1945',line:'Survey of Palestine · 1945–46 · NLI',
     credit:'Survey of Palestine · Eran Laor Cartographic Collection, National Library of Israel · Public domain',
     accuracy:'Eight landmarks differ by 5.6 m RMS. The smaller 0.40 m error measured at 55 grid crossings describes the printed grid only.',
     source:'https://www.nli.org.il/en/maps/NNL_ALEPH990023669910205171//NLI',
@@ -36,6 +36,13 @@ const archive:Record<number,NonNullable<Entry['plate']>>={
       accuracy:'The four outer sheets date from 1945 and 1946. Two are April 1949 reprints. Twelve present-day features differ by 11.7 m RMS. The printed grid error is 0.87 m.',
       source:'https://commons.wikimedia.org/wiki/Category:Survey_of_Palestine_maps_of_Jerusalem_1:10,000'
     }
+  },
+  1980:{
+    name:'Jerusalem and vicinity · July 1980',line:'CIA · 1980 · Library of Congress',
+    overview:10000,
+    credit:'US Central Intelligence Agency · Library of Congress, Geography and Map Division · Public domain in the US',
+    accuracy:'Regional overview. Fourteen check points differ by 44 m RMS and up to 118 m. Roads are simplified. The historic lines, some disputed, reflect the publisher’s view in 1980.',
+    source:'https://www.loc.gov/item/2002623116/'
   }
 }
 
@@ -57,7 +64,7 @@ export function catalogue(places:Destination[],periods:(Period|Entry)[]):Entry[]
   const list=periods.map(p=>'landmarks' in p?passage(p):p)
   for(const [year,plate] of Object.entries(archive)){
     if(list.some(item=>item.year===+year))continue
-    list.push({year:+year,plate,id:'atlas'+year,name:year==='1865'?'The Wilson survey':'The Old City survey',
+    list.push({year:+year,plate,id:'atlas'+year,name:year==='1865'?'The Wilson survey':year==='1945'?'The Old City survey':plate.name,
       summary:plate.name,changes:[],evidence:plate.accuracy,stops:[],paperOnly:true})
   }
   list.push({

@@ -165,14 +165,15 @@ export function bindScrubber(root:HTMLElement,reader:Reader,visit:(index:number)
     const entry=reader.active()
     const frame=primary(r)
     get('.j-context strong').textContent=date(frame.year)
-    get('.j-context>button span').textContent=entry.name
+    get('.j-context>button span').textContent=frame.map&&entry.plate?entry.plate.name:entry.name
     const map=action('paper')
     map.hidden=!entry.plate||!!entry.paperOnly
+    map.querySelector('span')!.textContent=entry.plate?.overview?'Regional map':'Survey map'
     map.title=frame.map?'Return to reconstruction':'Show historical map'
     map.setAttribute('aria-label',map.title)
     map.setAttribute('aria-pressed',String(frame.map))
     get<HTMLElement>('span.j-scan-credit').textContent=[r.left,r.right].map(f=>
-      f?.map?(f.year===1945?'Survey of Palestine · 1945–46 · NLI':'C. W. Wilson · 1865 · NLI')+'　':'').join('')
+      f?.map?(match(list,f).plate?.line??'')+'　':'').join('')
   }
   return {tick,play,next,refresh,active,get playing(){return playing}}
 }

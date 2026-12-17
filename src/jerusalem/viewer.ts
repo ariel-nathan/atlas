@@ -10,7 +10,7 @@ import type {Navigator,Stop} from './navigator'
 import type {View} from './projection'
 import {createLocator} from './locator'
 import {bindScrubber} from './scrub'
-import {caption,fit,linkTo,mapView,defaultView} from './viewlink'
+import {caption,fit,linkTo,mapView,paperView,defaultView} from './viewlink'
 import './viewer.css'
 
 export function viewer(camera:Navigator,reader:Reader,initial?:Destination,guide?:Guide,names:Labels={}){
@@ -194,7 +194,7 @@ export function viewer(camera:Navigator,reader:Reader,initial?:Destination,guide
     mark=point
     const target=fit(point)
     if(active().map){
-      target.pitch=1.565;target.yaw=0;target.lift=0;target.range=Math.max(230,target.range*2.3)
+      target.pitch=1.565;target.yaw=0;target.lift=0;target.range=Math.max((reader.active().plate?.overview??0)*.55,230,target.range*2.3)
     }
     fly(target)
     if(info&&innerWidth>860)display('place')
@@ -313,7 +313,11 @@ export function viewer(camera:Navigator,reader:Reader,initial?:Destination,guide
         const next=choose(r,{...curr,map:!curr.map})
         if(!curr.map){
           lastView={...camera.current}
-          if(Math.max(Math.abs(lastView.x),Math.abs(lastView.z))>850||lastView.range>3300)fly(fit(mapView))
+          if(entry.plate.overview){
+            const target=fit(paperView(entry.plate.overview))
+            if(Math.max(Math.abs(lastView.x),Math.abs(lastView.z))<7200){target.x=lastView.x;target.z=lastView.z}
+            fly(target)
+          }else if(Math.max(Math.abs(lastView.x),Math.abs(lastView.z))>850||lastView.range>3300)fly(fit(mapView))
           else fly({...camera.goal,range:Math.max(camera.goal.range,310),pitch:1.565,yaw:0,lift:0})
         }else if(lastView){fly(lastView);lastView=undefined}
         void change(next)
@@ -347,7 +351,14 @@ export function viewer(camera:Navigator,reader:Reader,initial?:Destination,guide
       return
     }
     if(el.dataset.story){jumpChapter(el.dataset.story,0);return}
-    if(el.dataset.mapPair){jumpChapter('maps',Number(el.dataset.mapPair)===1945?1:0);return}
+    if(el.dataset.mapPair){
+      const year=Number(el.dataset.mapPair)
+      for(const j of stories.filter(s=>s.id==='maps'||s.id==='region')){
+        const at=j.chapters.findIndex(({reading:r})=>r.left.map&&r.left.year===year&&r.right?.year===year&&!r.right.map)
+        if(at!==-1){jumpChapter(j.id,at);break}
+      }
+      return
+    }
     if(el.dataset.pick){
       const entry=list.find(p=>p.year===Number(el.dataset.pick))
       if(!entry)return

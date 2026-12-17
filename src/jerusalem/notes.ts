@@ -23,7 +23,7 @@ function plateNotes(page:Entry,sheet:Sheet,map:boolean){
     ${[['auto','Auto'],['city','City'],['wide','Environs']].map(([mode,label])=>
     `<button data-sheet="${mode}" aria-pressed="${sheet===mode}">${label}</button>`).join('')}</div>
     <p>Auto shows the detailed city plan as you zoom in. Choose a sheet to study it at any scale.</p>`:''
-  return `<h3>Original survey</h3>${options}
+  return `<h3>${plate.overview?'Regional map':'Original survey'}</h3>${options}
     ${page.paperOnly?'':`<button class="j-link" data-map-pair="${page.year}">${glyph('compare')}Compare map and model</button>`}
     <p>${e(plate.name)}<br>${e(plate.credit)}</p><p>${e(plate.accuracy)}</p>
     <p>${link(plate.source,'View source')}　${link('/survey/jerusalem/archive/'+page.year+'.json','Registration')}</p>
@@ -129,7 +129,7 @@ export const usage=`<div class="j-keys">
     ${link('/survey/jerusalem/names.json','Names and map references')}</p>
   <p>Height estimates © European Union, JRC (GHS-OBAT R2024A) / Overture Maps<br>
     ${link('https://data.jrc.ec.europa.eu/dataset/f41a22f1-5741-4c41-86eb-6384654f6927','Height model')}</p>
-  <p>The 1865 and 1945 sheets are public domain. Open History at either date for registration errors, authors and source scans.</p>`
+  <p>The 1865 and 1945–46 surveys and the July 1980 regional map use public-domain material. Open History at a mapped date for sources and alignment errors. Historical boundaries reflect the original maps.</p>`
 
 export function storyList(list:Entry[]){
   return `<p>Choose a place, then slide the divider to see what changed. The two sides share a camera.</p>
