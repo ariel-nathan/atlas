@@ -482,16 +482,607 @@ function greenery(m: MeshBuilder) {
   m.pop()
 }
 
+// The two later buildings both use dressed stone and arched lights. Here
+// the viewer is on +Z. Sills, reveals and glazing have separate depths.
+const hausAngle = 22*Math.PI/180, museumAngle = -13.5*Math.PI/180
+const chalk = 0xd8cebc, honey = 0xc4a577, marble = 0xe0d4bd, pane = 0x394547
+const quarter = Math.PI/2
+
+function panel(m: MeshBuilder, x: number, y: number, z: number, w: number, h: number, color: number) {
+  const l=x-w/2, r=x+w/2, b=y-h/2, t=y+h/2
+  m.quad([l,b,z],[r,b,z],[r,t,z],[l,t,z],color)
+}
+
+function light(m: MeshBuilder, x: number, sill: number, r: number, jamb: number,
+    trim: number, glass = pane, bars = 1, arch = .17) {
+  const old=m.material, lip=.13
+  m.material=0
+  m.push(x,sill,0)
+  panel(m,0,jamb/2,.026,r*2,jamb,glass)
+  const edge=(i: number, width: number, z: number): V3 =>
+    [-Math.cos(i*Math.PI/8)*width,jamb+Math.sin(i*Math.PI/8)*width,z]
+  for (let i=0; i<8; i++) {
+    const a=edge(i,r,.026), b=edge(i+1,r,.026)
+    const c=edge(i,r,lip), d=edge(i+1,r,lip)
+    m.tri([0,jamb,.026],b,a,glass)
+    m.quad(a,b,d,c,shade)
+    m.quad(c,d,edge(i+1,r+arch,.045),edge(i,r+arch,.045),i%3===1 ? buff : trim)
+  }
+  for (const side of [-1,1]) {
+    const u=side*r
+    const near=side===1 ? lip : .026, far=side===1 ? .026 : lip
+    m.quad([u,0,near],[u,jamb,near],[u,jamb,far],[u,0,far],shade)
+    const l=side===1 ? u : u-arch, t=l+arch
+    const a=side===1 ? lip : .045, b=side===1 ? .045 : lip
+    m.quad([l,0,a],[t,0,b],[t,jamb,b],[l,jamb,a],trim)
+  }
+  if (bars>0) {
+    for (let j=1; j<=bars; j++) {
+      const u=r*(2*j/(bars+1)-1)
+      const h=jamb+Math.sqrt(r*r-u*u)
+      panel(m,u,h/2,.056,.047,h,bars===1 ? chalk : patina)
+    }
+    for (let j=1; j<=bars; j++) panel(m,0,j*jamb/bars,.06,r*2,.056,bars===1 ? chalk : patina)
+  }
+  m.box(0,-.055,.075,2*(r+arch)+.04,.11,.185,trim)
+  m.pop()
+  m.material=old
+}
+
+// Three smaller arches sit over a single tall opening on each of eight
+// faces. A setback and two narrow shadows separate the tiers at a distance.
+function museumTower(m: MeshBuilder) {
+  m.push(18.7,0,4.7)
+  const octagon=(lo: number,hi: number,r: number,c: number,top=r) =>
+    m.cylinder(0,(lo+hi)/2,0,top/Math.cos(Math.PI/8),r/Math.cos(Math.PI/8),hi-lo,8,c,Math.PI/8)
+  m.material=14
+  octagon(8.5,13.55,7.48,chalk)
+  octagon(13.55,14.15,7.53,cream,6.73)
+  octagon(14.15,20.83,6.71,marble)
+  octagon(20.83,21.03,6.84,pale,6.59)
+  octagon(21.03,24.29,6.34,buff)
+  m.material=0
+  octagon(24.29,24.48,6.48,honey)
+  octagon(24.48,25.72,6.25,joint)
+  octagon(25.72,25.91,6.39,buff)
+  octagon(25.91,26.18,6.16,0xb5a891,5.82)
+  for (let i=0; i<8; i++) {
+    m.push(0,0,0,i*Math.PI/4)
+    m.push(0,0,7.48)
+    light(m,0,11.36,.33,1.07,buff,pane,2)
+    m.pop()
+    m.push(0,0,6.71)
+    light(m,0,15.36,1.04,2.41,honey,0x464846,4,.38)
+    m.pop()
+    m.push(0,0,6.34)
+    for (const j of [-1,0,1]) {
+      light(m,j*1.57,21.19,.56,1.78,cream,j ? 0x998265 : pane,j ? 0 : 3,.18)
+      m.box(j*1.57,21.16,.054,1.48,.12,.22,pale)
+    }
+    for (const j of [-1.5,-.5,.5,1.5]) {
+      m.box(j*1.57,22.15,.095,.19,1.94,.24,cream)
+      m.box(j*1.57,22.99,.11,.33,.15,.31,pale)
+    }
+    m.pop()
+    m.push(0,0,6.25)
+    for (let j=-2; j<=2; j++) {
+      m.box(j,25.47,.065,.32,.32,.18,cream,0,0,Math.PI/4)
+      const x=j+.17
+      m.quad([x-.14,24.88,.02],[x,24.74,.02],[x+.14,24.88,.02],[x,25.02,.02],shade)
+    }
+    m.pop().pop()
+  }
+  m.pop()
+}
+
+// Long axis of the court is local x. The side walks are higher than
+// the planted banks, so the ends of the water disappear at street level.
+function cloister(m: MeshBuilder) {
+  const span=30.9, bay=span/6, w=1.61
+  m.material=14
+  for (let j=0; j<=6; j++) {
+    const x=(j-3)*bay, edge=j===0 || j===6
+    const width=(bay-2*w)*(edge ? .5 : 1)
+    const center=edge ? x-Math.sign(x)*width/2 : x
+    m.box(center,3.71,-.48,width,5.94,.96,cream)
+    if (edge) continue
+    m.material=0
+    m.box(x,4.16,-.46,width+.12,.125,1.1,buff)
+    m.box(x,5.82,.036,.81,.87,.1,pale)
+    panel(m,x,5.82,.095,.67,.72,patina)
+    for (let i=-1; i<=1; i++) {
+      m.box(x+i*.18,5.82,.109,.128,.47-.13*Math.abs(i),.058,cream)
+    }
+    m.material=14
+  }
+  for (let j=0; j<6; j++) {
+    const x=(j-2.5)*bay
+    m.push(x,0,0,Math.PI)
+    vault(m,w,4.17,1.86,6.68,.96,.21)
+    m.pop()
+    m.push(x,0,-3.61)
+    light(m,0,2.08,.49,1.62,buff,iron,3)
+    m.pop()
+    if (j%2===1) {
+      m.material=0
+      m.cylinder(x,1.37,-1.02,.52,.27,.47,12,0xb69e7a)
+      m.cylinder(x,1.62,-1.02,.56,.56,.1,12,pale)
+      m.sphere(x,1.74,-1.02,.53,.25,.49,0x808750,6)
+    }
+  }
+  m.material=14
+  m.box(0,6.78,-1.8,span,.25,3.64,pale)
+  m.box(0,7,-.14,span,.23,.33,buff)
+}
+
+// A roofed recess at each end. The deeper blue one is the fountain niche.
+function courtEnd(m: MeshBuilder, fountain: boolean) {
+  const w=fountain ? 1.94 : 1.57, h=fountain ? 7.89 : 7.03
+  m.material=14
+  for (const s of [-1,1]) {
+    m.box(s*(10+w)/2,3.3,-1.54,10-w,7.4,3.08,cream)
+    for (const x of fountain ? [7.8] : [4.23,7.27]) light(m,s*x,2.7,.32,1.06,buff,pane,2)
+    if (fountain) m.box(s*(w+1.24)/2+s*w/2,(h+.9)/2,-1.44,1.24,h-.9,3.17,pale)
+  }
+  m.push(0,0,0,Math.PI)
+  vault(m,w,4.25,w*1.2,h,2.06,.39)
+  m.pop()
+  m.box(0,(h+1)/2,-2.54,2*w,h-1,1.0,fountain ? 0x264354 : 0x655c4f)
+  m.box(0,7.12,-1.48,20,.24,3.12,buff)
+  m.material=0
+  for (let i=0; i<3; i++) m.box(0,1.12+i*.155,-1.04+i*-.22,2*w,.31,2.12-.44*i,cream)
+  if (!fountain) {
+    m.push(0,0,-2.04)
+    light(m,0,1.59,1.04,2.16,patina,0x2c302e,5)
+    m.pop()
+    return
+  }
+  m.cylinder(0,8.01,-2.64,2.69,3.1,.37,12,buff)
+  m.sphere(0,8.18,-2.64,2.55,.94,2.55,chalk,12)
+  m.push(0,0,-3.05)
+  for (const x of [-7.24,7.24]) {
+    panel(m,x,8.52,.04,1.23,1.74,honey)
+    panel(m,x,8.52,.06,1.03,1.52,pane)
+    for (let i=-1;i<=1;i++) panel(m,x+i*.26,8.52,.076,.047,1.53,buff)
+    for (let i=-2;i<=2;i++) panel(m,x,8.52+i*.26,.078,1.04,.047,buff)
+  }
+  m.pop()
+  for (let i=-5; i<=5; i++) {
+    for (let j=0; j<12-Math.abs(i); j++) {
+      const x=i*.317,y=2.16+j*.31
+      m.quad([x-.146,y,-2.014],[x,y-.145,-2.014],[x+.146,y,-2.014],[x,y+.145,-2.014],
+        (i+j)%2 ? 0x3e7583 : 0x708f96)
+    }
+  }
+  m.cylinder(0,1.93,-1.21,.64,.31,.41,12,pale)
+  m.cylinder(0,2.13,-1.21,.48,.48,.03,12,0x466963)
+}
+
+function museumCourt(m: MeshBuilder) {
+  m.push(-7.65,0,4.7)
+  m.material=7
+  m.box(0,-.18,0,31.02,.68,27.26,buff)
+  for (const s of [-1,1]) {
+    m.material=7
+    m.box(s*12.78,.54,0,5.37,1.2,27.24,cream)
+    m.box(0,.54,9.56*s,20.2,1.2,8.12,pale)
+    m.box(0,.31,2.89*s,20.2,.26,1.94,cream)
+    m.box(0,.19,4.69*s,20.2,.125,1.59,0x806e50)
+    m.material=0
+    for (let i=0; i<4; i++) m.box(s*(9.07+.295*i),.45+.16*i,0,.31,.42,2.49,cream)
+    m.box(0,1.12,s*5.55,20.26,.16,.29,marble)
+    for (let i=0; i<13; i++) {
+      if (i===2 || i===10) continue
+      const x=1.54*(i-6), z=s*(4.67+.19*Math.sin(i*2.4+s))
+      m.sphere(x,.38,z,.73,.29+.08*Math.sin(i*3+s),.49,
+        [0x777f46,0x778665,0x63734a][i%3],5)
+      for (let j=0; j<10; j++) {
+        const a=i+2.4*j, h=.61+.27*Math.sin(j+i)
+        const bs: V3=[x+.34*Math.cos(a),.27,z+.26*Math.sin(a)]
+        const tip: V3=[bs[0]+.31*Math.cos(a),h,bs[2]+.24*Math.sin(a)]
+        const rib: V3=[bs[0]-.074*Math.sin(a),.49,bs[2]+.074*Math.cos(a)]
+        m.tri(bs,rib,tip,j%2 ? 0x74824f : 0x5f713e).tri(bs,tip,rib,0x869164)
+      }
+      if (i%4===1) {
+        for (const dx of [-.27,0,.27]) m.sphere(x+dx,.63+.17*dx,z,.145,.15,.129,0xa84a48,4)
+      }
+    }
+    for (const x of [-6.16,6.16]) {
+      m.box(x,.68,s*4.47,1.48,.16,.54,marble)
+      for (const dx of [-.53,.53]) m.box(x+dx,.417,s*4.45,.25,.38,.43,buff)
+    }
+    m.push(0,0,-s*10,s===1 ? 0 : Math.PI)
+    cloister(m)
+    m.pop()
+    m.push(-s*15.45,0,0,s*quarter)
+    courtEnd(m,s===1)
+    m.pop()
+  }
+  m.material=15
+  m.quad([-10,.26,-1.94],[-10,.26,1.94],[10,.26,1.94],[10,.26,-1.94],0x657555)
+  m.material=0
+  for (const x of [-5.3,0,5.3]) {
+    m.cylinder(x,.27,0,.35,.28,.3,10,buff)
+    m.sphere(x,.56,0,.36,.38,.4,0x627744,6)
+  }
+  m.pop()
+}
+
+// A wing can narrow toward the back. List its corners starting at the
+// left of the outward face and going right, then back and around the roof.
+function gallery(m: MeshBuilder, corners: Point[], h: number, bays=0, grand=false) {
+  m.material=14
+  const at=(i: number,y: number): V3 => [corners[i][0],y,corners[i][1]]
+  for (let i=0; i<4; i++) {
+    const j=(i+1)%4
+    m.quad(at(i,-.62),at(j,-.62),at(j,h),at(i,h),i===2 ? buff : cream)
+  }
+  m.quad(at(0,h),at(1,h),at(2,h),at(3,h),0xc2b7a2)
+  const [[a,b],[c,d]]=corners, width=Math.hypot(c-a,d-b)
+  m.push((a+c)/2,0,(b+d)/2,Math.atan2(b-d,c-a))
+  m.material=0
+  m.box(0,h-.09,0,width,.22,.33,pale)
+  m.box(0,.53,.025,width,.83,.14,buff)
+  if (grand) m.box(0,h-.55,.056,width,.09,.22,joint)
+  for (let i=0; i<bays; i++) {
+    const x=((i+.5)/bays-.5)*width
+    if (grand) light(m,x,h-5.98,.99,2.57,honey,0x505650,4,.33)
+    else light(m,x,h-3.18,.35,1.35,buff,iron,1)
+  }
+  m.pop()
+}
+
+// Four partly enclosed spaces, including the bent outer wings with
+// triangular courts and the rounded perimeter on the southeast.
+function museumWings(m: MeshBuilder) {
+  gallery(m,[[-31.6,34.3],[-1.5,34.3],[-1.5,18.3],[-31.6,18.3]],10.64,8)
+  gallery(m,[[-1.5,34.3],[10,34.3],[10,18.3],[-1.5,18.3]],10.47)
+  gallery(m,[[9.8,-21.3],[-31,-21.3],[-31,-8.9],[9.8,-8.9]],10.75,10)
+  gallery(m,[[-33.7,-7.1],[-33.7,20.4],[-26.15,20.4],[-26.15,-7.1]],11.28,5)
+  gallery(m,[[-40,-1.8],[-40,15.8],[-33.7,15.8],[-33.7,-1.8]],8.24,4)
+  gallery(m,[[-38.5,-16.8],[-38.5,-7],[-30.6,-7],[-30.6,-16.8]],8.93,2)
+  gallery(m,[[-41.1,20.3],[-41.1,30.6],[-31.5,30.6],[-31.5,20.3]],8.43,2)
+  // Raised gallery roofs are visible behind the courtyard.
+  for (const z of [-14.98,24.7]) {
+    m.material=14
+    m.box(-11.3,11.02,z,34,1.86,8.25,pale)
+    m.material=0
+    m.cylinder(-11.3,9.52,z,3.9,3.9,34.04,16,chalk,0,0,quarter)
+    for (let i=-4; i<=4; i++) {
+      m.box(-11.3+i*3.67,11.33,z-Math.sign(z)*4.145,1.82,.62,.064,0x706f62)
+    }
+  }
+  gallery(m,[[-30.4,-43.2],[-30.4,-21.3],[-22.95,-21.3],[-22.95,-43.2]],7.86,5)
+  gallery(m,[[-17.9,-43.2],[-30.4,-43.2],[-30.4,-41.5],[-17.9,-41.5]],6.14,2)
+  gallery(m,[[-9.73,-50],[-17.9,-50],[-17.9,-41.5],[-9.73,-41.5]],8.24,2)
+  gallery(m,[[10.7,-53.8],[-9.73,-53.8],[-9.73,-41.5],[10.7,-41.5]],7.95,4)
+  gallery(m,[[-1,-41.5],[-1,-21.3],[10.7,-21.3],[10.7,-41.5]],9.29,4)
+  gallery(m,[[10.7,-38.1],[19.1,-38.1],[13.7,-55],[10.7,-53.8]],8.81)
+  gallery(m,[[40.3,-28],[13.7,-55],[19.1,-38.1],[27,-31.7]],8.73,7)
+  gallery(m,[[20.8,-9.2],[40.3,-28],[27,-31.7],[14.6,-20.5]],10.53,4,true)
+  gallery(m,[[39.4,43],[20.6,23.2],[12.6,31.3],[25.4,45.2]],8.89,6)
+  gallery(m,[[-1.5,34.3],[-1.5,48.4],[9.86,52],[9.86,34.3]],8.57,3)
+  gallery(m,[[4.5,59.6],[10,59.6],[10,52],[-.62,48.4]],8.63,1)
+  const curve=(i: number,r: number): Point => [10+r*Math.sin(i*Math.PI/20),31+r*Math.cos(i*Math.PI/20)]
+  for (let i=0; i<5; i++) {
+    gallery(m,[curve(i,28.6),curve(i+1,28.6),curve(i+1,21),curve(i,21)],8.63,1)
+  }
+  gallery(m,[curve(5,28.6),[39.4,43],[25.4,45.2],curve(5,21)],8.63,2)
+  for (const [x,z] of [[0,54.95],[7.3,-51.8]]) {
+    m.material=14
+    m.cylinder(x,4.23,z,4.45,4.45,9.71,16,chalk)
+    m.cylinder(x,9.19,z,4.64,4.64,.24,16,pale)
+    m.sphere(x,9.31,z,4.31,.8,4.31,cream,12)
+    for (let i=0; i<8; i++) {
+      m.push(x,0,z,(i+.25)*Math.PI/4).push(0,0,4.37)
+      light(m,0,5.33,.33,1.69,cream)
+      m.pop().pop()
+    }
+  }
+}
+
+function museumEntrance(m: MeshBuilder) {
+  m.material=14
+  m.box(15.94,5.3,5.47,10.24,11.8,35.6,chalk)
+  m.box(13.25,4.3,-16.22,5.3,9.8,10.62,buff)
+  m.box(12.15,4.44,27.27,4.9,10,8.16,buff)
+  m.push(33.3,0,4.7,quarter)
+  for (const side of [-1,1]) {
+    m.box(side*6.51,4.18,-6.13,8.7,9.56,12.26,pale)
+    for (const x of [5.65,9.06]) light(m,x*side,3.45,.48,1.89,honey,pane,3)
+    m.box(side*3.28,4.74,.08,2.24,9.65,.54,cream)
+    m.box(side*2.38,2.58,.4,.42,4.54,.19,honey)
+    m.box(side*3.9,4.42,.33,.43,8.47,.27,pale)
+    m.box(side*7.7,8.86,.02,6.33,.23,.42,cream)
+  }
+  m.push(0,0,.36,Math.PI)
+  vault(m,2.16,4.85,2.56,9.56,1.89,.46)
+  m.pop()
+  m.box(0,4.48,-6.88,4.32,9.02,10.71,buff)
+  m.push(0,0,-1.525)
+  light(m,0,.89,1.68,3.13,joint,0x433a30,6,.23)
+  m.material=0
+  for (const s of [-1,1]) {
+    panel(m,s*.838,2.47,.08,1.64,3.11,0x463930)
+    for (const x of [.48,1.18]) {
+      for (const y of [1.74,3.16]) panel(m,s*x,y,.093,.58,1.24,0x664938)
+    }
+    m.box(s*.14,2.4,.141,.051,.47,.12,0xb09050)
+  }
+  m.pop()
+  m.material=0
+  m.box(0,9.53,.12,9.14,.24,.86,marble)
+  m.box(0,8.5,.454,4.1,1.01,.21,0xb9a07f)
+  for (let i=-2; i<=2; i++) m.box(i*.767,8.5,.59,.49,.56,.14,pale,0,0,Math.PI/4)
+  m.material=7
+  m.box(0,.37,-.39,6.68,1.04,2.59,cream)
+  // The first visible tread sits above the city's 8 cm paving lift.
+  for (let i=0; i<5; i++) m.box(0,.34-i*.075,1.06+i*.32,6.72+i*.24,.8-.15*i,.34,pale)
+  m.pop()
+}
+
+function rockefeller(m: MeshBuilder) {
+  const saved=m.material
+  m.push(0,0,0,museumAngle)
+  museumWings(m)
+  museumCourt(m)
+  museumEntrance(m)
+  museumTower(m)
+  m.pop()
+  m.material=saved
+}
+
+// Paulus-Haus has a darker masonry base, tall paired lights and a
+// paler upper tier. The west wing stops one storey short for the terrace.
+const rust = 0xab9279, mortar = 0x93816f, limestoneWhite = 0xd3c9ba
+
+// Shallow rock-faced blocks at eye level. Change the bond at each belt
+// course, with a narrower stone at alternate corners. Stay behind glass.
+function rusticFace(m: MeshBuilder, left: number, right: number, base: number, height: number,
+    rows: number, colors: number[]) {
+  let seed=Math.round((left+29)*4411+base*93)
+  const random=()=>((seed=Math.imul(seed,1103515245)+12345>>>0)/4294967296)
+  const step=height/rows, old=m.material
+  m.material=0
+  for (let i=0;i<rows;i++) {
+    const y=base+i*step
+    let x=left
+    while (x<right) {
+      const w=step*((x===left && i%2===0 ? .75 : 1.49)+random()*1.26)
+      const end=x+w+.27>right ? right : x+w
+      const z=.013+random()*.007, color=colors[Math.floor(random()*colors.length)]
+      panel(m,(x+end)/2,y+step*.5,z,end-x-.026,step-.021,color)
+      panel(m,(x+end)/2,y+step-.047,z+.001,end-x-.048,.021,colors[0])
+      x=end
+    }
+  }
+  m.material=old
+}
+
+function houseBlock(m: MeshBuilder, a: number, b: number, back: number, front: number,
+    floors: 1|2|3, darker=false) {
+  const x=(a+b)/2, z=(back+front)/2, w=b-a, d=front-back
+  const band=(lo: number,hi: number,c: number,bump=0) =>
+    m.box(x,(lo+hi)/2,z,w+2*bump,hi-lo,d+2*bump,c)
+  m.material=14
+  band(-.64,2.59,mortar)
+  band(2.59,7.89,rust)
+  if (floors>=2) band(7.89,12.47,darker ? 0xb19d85 : limestoneWhite)
+  if (floors===3) band(12.47,17.43,limestoneWhite)
+  m.material=0
+  band(2.49,2.71,buff,.14)
+  band(7.79,7.98,0x958574,.15)
+  if (floors>=2) band(12.38,12.58,joint,.15)
+  if (floors===3) band(17.3,17.54,chalk,.13)
+}
+
+// A parapet of raised blocks with rows of small rectangular cut-outs.
+// The roof is visible through the intervening gaps from the pavement.
+function parapet(m: MeshBuilder, width: number, bays: number) {
+  const step=width/bays
+  m.material=14
+  m.box(0,17.87,-.29,width,.74,.58,limestoneWhite)
+  m.material=0
+  for (let j=0; j<bays; j++) {
+    const x=(j+.5)*step-width/2
+    m.box(x,18.62,-.29,step*.55,.83,.58,chalk)
+    m.box(x,19.07,-.29,step*.55+.1,.13,.72,marble)
+    m.box(x,18.83,-.285,step,.052,.052,bronze)
+    for (const i of [-1,0,1]) panel(m,x+i*.49,17.111,.04,.139,.291,mortar)
+  }
+  for (const s of [-1,1]) {
+    m.box(s*(width/2-.28),18.77,-.29,.56,1.12,.59,chalk)
+    m.box(s*(width/2-.28),19.38,-.29,.67,.14,.68,pale)
+  }
+}
+
+// Open stone rail. Each top rail is supported by the last post of
+// the adjoining stretch where two edges meet.
+function balustrade(m: MeshBuilder, width: number, gaps: number, height=1.04) {
+  m.material=0
+  m.box(0,.09,0,width,.18,.29,cream)
+  m.box(0,height-.076,0,width,.152,.37,marble)
+  for (let j=0; j<=gaps; j++) m.box(width*(j/gaps-.5),height/2,0,.164,height-.13,.26,chalk)
+}
+
+function pairedLight(m: MeshBuilder, x: number) {
+  light(m,x,3.84,1.31,1.95,honey,0x867664,0,.265)
+  m.push(x,0,.038)
+  for (const s of [-1,1]) light(m,s*.57,3.91,.414,1.64,cream,0x3e494c,1,.126)
+  panel(m,0,6.37,.037,.2,.44,mortar)
+  m.pop()
+}
+
+// The upper western pavilion is open on all four sides. The roof is
+// carried on four corner piers, leaving uninterrupted views under it.
+function pavilion(m: MeshBuilder) {
+  const radius=2.48, arch=1.42, depth=radius-arch
+  m.push(-22.25,12.57,9.94)
+  m.material=14
+  for (const x of [-1,1]) for (const z of [-1,1]) {
+    m.box(x*(radius-depth/2),2.396,z*(radius-depth/2),depth,4.848,depth,chalk)
+    for (let j=0;j<7;j++) {
+      m.box(x*(radius-depth/2),.38+j*.63,z*(radius-depth/2),depth+.09,.29,depth+.09,cream)
+    }
+  }
+  for (let i=0;i<4;i++) {
+    m.push(0,0,0,i*quarter).push(0,0,radius,Math.PI)
+    vault(m,arch,3.03,arch,4.82,depth,.29)
+    m.push(0,0,.145)
+    balustrade(m,2*arch,5,1.27)
+    m.box(0,.61,0,2*arch,.13,.32,cream)
+    m.pop().pop().pop()
+  }
+  m.material=14
+  m.box(0,4.89,0,5.06,.18,5.06,chalk)
+  m.cylinder(0,5.14,0,2.53,2.68,.34,8,cream,Math.PI/8)
+  m.sphere(0,5.24,0,2.33,.99,2.33,limestoneWhite,16)
+  m.pop()
+}
+
+function westTerrace(m: MeshBuilder) {
+  // Leave the last bay open to the recessed balcony behind it.
+  houseBlock(m,-24.74,-14.71,8.3,12.48,2)
+  houseBlock(m,-14.71,-10.47,8.3,12.48,1)
+  m.push(-12.59,7.98,12.48,Math.PI)
+  vault(m,1.44,2.51,1.44,4.41,.72,.25)
+  m.material=14
+  for (const side of [-1,1]) m.box(side*1.78,2.205,.36,.68,4.41,.72,chalk)
+  m.box(0,4.5,2.09,4.24,.19,4.18,chalk)
+  m.push(0,0,.14)
+  balustrade(m,2.88,5)
+  m.pop().pop()
+  m.push(-12.59,0,8.3)
+  light(m,0,8.11,.72,2.29,marble,pane,2)
+  m.pop()
+  m.push(0,0,12.48)
+  rusticFace(m,-24.74,-10.47,.02,2.46,4,[0xa2927a,0x9a8875,0x92806a,0x98826e])
+  rusticFace(m,-24.74,-10.47,2.72,5.05,12,[0xbba588,0xb39b7d,0xa78e74,0xb49a80,0xae9378])
+  pairedLight(m,-19.34)
+  for (const x of [-22.96,-16.17,-12.58]) light(m,x,3.87,.51,1.85,honey)
+  for (const x of [-22.96,-19.34,-16.17]) light(m,x,8.66,.52,1.82,chalk,0x443d37,1,.24)
+  m.pop()
+  m.push(-24.74,0,10.36,-quarter)
+  for (const y of [3.83,8.67]) light(m,0,y,.62,1.94,chalk)
+  m.pop()
+  m.push(-15.17,12.56,12.31)
+  balustrade(m,9.31,13)
+  m.pop()
+  m.push(-10.59,12.56,10.37,quarter)
+  balustrade(m,3.94,6)
+  m.pop()
+  pavilion(m)
+}
+
+function guestTower(m: MeshBuilder) {
+  const r=9.04, halfSide=r*Math.tan(Math.PI/8)
+  m.push(15.63,0,5.75)
+  const band=(lo: number,hi: number,color: number,bump=0) => {
+    const radius=(r+bump)/Math.cos(Math.PI/8)
+    m.cylinder(0,(lo+hi)/2,0,radius,radius,hi-lo,8,color,Math.PI/8)
+  }
+  m.material=14
+  band(-.63,2.56,buff)
+  band(2.56,7.92,0xcfbeaa)
+  band(7.92,12.56,0xcdbda8)
+  band(12.56,17.27,limestoneWhite)
+  m.material=0
+  for (const y of [2.57,7.89,12.49,17.24]) band(y-.08,y+.1,joint,.16)
+  band(17.34,17.56,chalk,.25)
+  for (let i=0;i<8;i++) {
+    m.push(0,0,0,i*Math.PI/4).push(0,0,r)
+    if (i===0 || i===1 || i===7) {
+      rusticFace(m,-halfSide,halfSide,.02,2.46,4,[0xc5b498,0xbca98e,0xbfa988,0xc2ad91])
+      rusticFace(m,-halfSide,halfSide,2.69,5.1,12,[0xd1bfa8,0xc9b9a4,0xcfbda4,0xcab499])
+      rusticFace(m,-halfSide,halfSide,8.03,4.35,11,[0xd5c8b4,0xd1c3ad,0xc0b39f,0xcebeaa])
+      light(m,0,3.87,.49,1.86,cream)
+      light(m,0,8.66,.47,1.79,chalk)
+      if (i===7) {
+        for (const x of [-.82,.82]) light(m,x,13.24,.49,1.93,chalk)
+      } else {
+        light(m,0,13.24,.52,1.87,chalk)
+      }
+    }
+    m.material=14
+    m.box(0,17.85,-.25,2*halfSide+.03,.61,.52,limestoneWhite)
+    m.material=0
+    for (const j of [-1,0,1]) {
+      m.box(j*halfSide*.76,18.61,-.264,1.47,1.06,.57,chalk)
+      m.box(j*halfSide*.76,19.19,-.264,1.63,.14,.69,marble)
+      panel(m,j*halfSide*.76,18.56,.041,.57,.31,buff)
+    }
+    m.box(0,18.6,-.28,2*halfSide,.095,.09,iron)
+    m.pop().pop()
+  }
+  m.pop()
+}
+
+function paulusHaus(m: MeshBuilder) {
+  const old=m.material
+  m.push(0,0,0,hausAngle)
+  houseBlock(m,-24.21,26.36,-10.27,8.3,3,true)
+  houseBlock(m,-24.17,-14.64,-14.1,-10.27,3)
+  houseBlock(m,-28.1,-24.21,-3.09,1.14,2)
+  // Main bays face the Old City. A projecting loggia draws the last
+  // bay out from the dark central block to meet the octagonal tower.
+  m.push(0,0,8.3)
+  rusticFace(m,-10.47,6.61,.02,2.46,4,[0xa8967e,0x94816d,0x9c8973,0x8f7d6c])
+  rusticFace(m,-10.47,6.61,2.72,5.05,12,[0xba9d80,0xa6896c,0xb09a81,0xa99179,0xb19b85])
+  rusticFace(m,-10.47,6.61,8.03,4.32,11,[0xbba88d,0xad957e,0xb39a80,0xbdab93,0xaa9179])
+  for (let j=0; j<5; j++) {
+    const x=-8.93+3.4*j
+    light(m,x,3.84,.505,1.95,honey,0x343a3a,2)
+    light(m,x,8.64,.49,1.94,cream,0x403f36,1)
+    if (j<4) light(m,x,13.35,.52,1.9,chalk,0x444a47,2)
+    panel(m,x,1.47,.021,.91,.58,shade)
+  }
+  for (const x of [-22.73,-19.34,-15.95,-12.54]) light(m,x,13.35,.51,1.9,chalk,pane,1)
+  m.push(-8.82,0,0)
+  parapet(m,30.78,8)
+  m.pop().pop()
+  m.push(4.67,12.55,10.83,Math.PI)
+  m.material=14
+  for (const s of [-1,1]) m.box(s*1.79,2.46,1.265,.59,4.92,2.53,chalk)
+  m.box(0,-.021,1.265,4.31,.34,2.69,buff)
+  vault(m,1.5,2.67,1.5,4.95,.68,.36)
+  m.box(0,5.31,1.29,4.25,.85,2.68,chalk)
+  m.push(0,.12,.14)
+  balustrade(m,2.94,6)
+  m.pop().pop()
+  m.push(4.67,0,8.3)
+  light(m,0,12.68,.81,2.36,chalk,pane,2)
+  m.pop()
+  westTerrace(m)
+  guestTower(m)
+  // Short returns and the stepped rear wing.
+  for (const [x,z,width,yaw,n] of [
+    [-24.21,-2.92,22.36,-quarter,6],[-28.1,-.97,4.21,-quarter,1],
+    [26.36,-.98,18.54,quarter,5],[-19.4,-14.1,9.53,Math.PI,3],[5.86,-10.27,41,Math.PI,12]
+  ]) {
+    m.push(x,0,z,yaw)
+    for (let i=0; i<n; i++) {
+      const u=width*((i+.5)/n-.5)
+      for (const y of [3.94,8.66,13.27]) {
+        if ((x===-28.1 && y>12) || (x===-24.21 && u>-.1 && u<4.1 && y<12)) continue
+        light(m,u,y,.46,1.85,y<8 ? honey : chalk)
+      }
+    }
+    if (x!==-28.1) parapet(m,width,Math.max(2,Math.round(n*.83)))
+    m.pop()
+  }
+  m.pop()
+  m.material=old
+}
+
 const damascus: District = {
   id: 'damascus',
   issue: 'ATLAS-0007',
-  name: 'Damascus Gate',
-  summary: 'At Bab al-Amud, broad steps lead down to a bridge and an Ottoman gateway. From here pedestrians turn into the markets of the Old City. A cart carries rings of sesame bread.',
+  name: 'Damascus Gate and the northern approaches',
+  summary: 'Broad steps descend to the Ottoman gateway at Bab al-Amud. Beyond the walls, eight-sided towers rise above the guesthouse at Paulus-Haus and the reflecting pool of the Rockefeller Archaeological Museum.',
   activities: [
-    'Stacking ka’ak al-Quds on a three-wheeled bread cart',
-    'Pausing on the plaza steps to meet a friend',
-    'Arranging bunches of herbs beside the bridge',
-    'Taking a delivery toward the shops of al-Wad Street'
+    'A round arch sits low beside the bridge at Damascus Gate.',
+    'A shallow dome crowns the terrace at Paulus-Haus.',
+    'Two rows of arches frame the museum pool.'
   ],
   landmarks: [{
     id: 'damascus-gate',
@@ -501,7 +1092,7 @@ const damascus: District = {
     clear: 23,
     range: 54,
     yaw: angle-Math.PI+.085,
-    note: 'Look east of the bridge for the round Roman arch below the Ottoman gateway. The lower level is compressed here. Bread sales outside the gate are documented in December 2026. The stalls are illustrative.',
+    note: 'Look east of the bridge for the round Roman arch below the pointed Ottoman gateway. This December 2026 view compresses the lower level. The stalls are illustrative.',
     build(m) {
       const material = m.material
       m.push(0,0,0,angle).push(-.5,0,face)
@@ -513,6 +1104,26 @@ const damascus: District = {
       m.pop().pop()
       m.material = material
     }
+  },{
+    id: 'paulus-haus',
+    name: 'Paulus-Haus',
+    lon: 35.230345,
+    lat: 31.782706,
+    clear: 16,
+    range: 67,
+    yaw: hausAngle-.25,
+    note: 'The guesthouse dates its construction to 1904–08. A low dome tops the open terrace on the west. On the east, the eight-sided tower projects toward the Old City. Heights are approximate.',
+    build: paulusHaus
+  },{
+    id: 'rockefeller-museum',
+    name: 'Rockefeller Archaeological Museum',
+    lon: 35.235859,
+    lat: 31.784374,
+    clear: 32,
+    range: 119,
+    yaw: museumAngle+quarter-.27,
+    note: 'The Palestine Archaeological Museum opened here in 1938. Three small arches sit above a tall window on each face of the octagonal tower. Its height and the pool’s appearance are estimates.',
+    build: rockefeller
   }]
 }
 
