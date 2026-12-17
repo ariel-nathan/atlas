@@ -1,4 +1,5 @@
 import {mix,smooth} from '../math.ts'
+import {lowerValley,poolSupport,poolApproach} from './siloam.ts'
 import {earlyKidron} from './kidron.ts'
 import {inside,edgeDistance,mark,type Anchor} from './registration.ts'
 import type {Period} from './period.ts'
@@ -17,9 +18,9 @@ function bounds(poly:Point[],margin:number){
  * The source DEM is never edited. Use exact level floors inside a pad and
  * blend the taper with close neighbours to avoid a jump at the bisector. */
 export function gradePeriod(p:Period,source:Ground){
-  const raw=p.year===-701||p.year===-1700?earlyKidron(source):source
+  const raw=lowerValley(p.year===-701||p.year===-1700||p.year===30?earlyKidron(source):source,p.year)
   const pads=(p.pads??[]).map(({outline,altitude})=>({
-    ...bounds(outline,12),outline,y:altitude-ORIGIN.height
+    ...bounds(outline,12),outline,y:poolSupport(p.year,outline,altitude)-ORIGIN.height
   }))
   const sites=mark([{...p,id:'date-'+p.id,observations:[]}],raw)
   const lookup=new Map<number,{pads:typeof pads,buildings:Anchor[]}>()
@@ -83,5 +84,5 @@ export function gradePeriod(p:Period,source:Ground){
     base=mix(base,height,best)
     return weight>0?mix(base,weighted/weight,taper):base
   }
-  return {sites,level}
+  return {sites,level:poolApproach(p.year,level,sites)}
 }

@@ -90,3 +90,29 @@ test('Dwellings keep the original parcel and find a threshold on the slope',()=>
   }
   assert.ok(fitted>550&&steps>12&&turned>60,[fitted,steps,turned].join(' '))
 })
+
+test('Two outlets, the stepped landing and the church keep distinct datums',async()=>{
+  const load=async name=>(await import('../src/jerusalem/periods/'+name+'.ts')).default
+  const temple=await load('temple')
+  const {sites,level}=gradePeriod(temple,dem)
+  const g=terrainGround(makeTerrain(level,8000))
+  const s=sites.find(s=>s.id==='temple-siloam')
+  const c=Math.cos(.085),t=Math.sin(.085)
+  const at=(x,z)=>g(s.x+x*c+z*t,s.z+z*c-x*t)+750
+  approximate(at(0,0)+1.69,630.25,.01)
+  approximate(at(-9,-35)+4.745,633.305,.02)
+  for(const step of [-22.38,5.41])for(const dx of [-3.6,0,3.6]){
+    approximate(at(step+dx,-47.2)+.065,636.54,.08)
+  }
+  const church=gradePeriod(await load('byzantine'),dem)
+  approximate(church.level(339,687)+750+.23,634.48,.01)
+  for(const name of ['aelia','umayyad','medieval','mamluk','ottoman','wilson','clocktower']){
+    const p=await load(name)
+    const {level}=gradePeriod(p,dem)
+    const {ponds}=basins(p,level)
+    const q=ponds.find(q=>q.east>290&&q.east<445&&q.south>645&&q.south<790)
+    assert.ok(q,name)
+    const surface=q.y+750+.071
+    assert.ok(surface>=630&&surface<=635,name+' '+surface)
+  }
+})

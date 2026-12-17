@@ -69,3 +69,17 @@ test('Share links preserve the selected point when a different year reuses its i
     assert.equal(configure(q,camera,reader).stop,site)
   }
 })
+
+test('Place series survive the addition of the earlier and later dates',()=>{
+  assert.ok(sites.size>=322)
+  assert.ok([...paths.values()].filter(rows=>rows.length>1).length>=60)
+  const years=k=>paths.get(k).map(e=>e.year)
+  assert.deepEqual(years('russian-bell'),[1912,1965,1980])
+  assert.deepEqual(years('ascension'),[570,740,1149,1490,1541])
+  assert.deepEqual(years('siloam'),[-701,30,570])
+  assert.deepEqual(years('qaytbay'),[1490,1541,1980])
+  assert.ok(years('gihon').includes(-1700)&&years('gihon').includes(-701))
+  assert.deepEqual(years('rock'),years('sepulchre'))
+  assert.ok(years('rock').includes(200)&&years('rock').includes(1490))
+  assert.ok(match(1980,'Hurva').includes('hurva'))
+})

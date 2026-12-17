@@ -32,7 +32,7 @@ const archive:Record<number,NonNullable<Entry['plate']>>={
 function passage(p:Period):Entry{
   const stops=p.landmarks.map(a=>{
     const [x,,z]=project(a.lon,a.lat)
-    return {x,z,id:a.id,alias:a.name.split(' · ').slice(1).join(' · '),owner:p.id,area:p.name,name:a.name.split(' · ')[0],note:a.note,yaw:a.yaw,
+    return {x,z,id:a.id,alias:a.name.split(' · ').slice(1).join(' · '),owner:p.id,area:p.name,name:a.id==='iron-summit'?'Possible summit sanctuary':a.name.split(' · ')[0],note:a.note,yaw:a.yaw,
       range:a.range*(a.id==='byzantine-platform'?.37:1.16),pitch:.56,lift:a.id==='byzantine-platform'?2:Math.min(19,a.range*.12),
       ...(a.id==='clocktower-montefiore'?{range:54,lift:6}:{}),
       ...(a.id==='clocktower-jaffa'?{range:71,yaw:-1.84,lift:12,pitch:.41}:{})}

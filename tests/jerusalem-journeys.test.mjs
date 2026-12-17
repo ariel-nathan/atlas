@@ -23,7 +23,7 @@ const setup=(params)=>{
 
 test('All chapters have two available layers, one anchor and corresponding research',()=>{
   const years=list.map(e=>e.year)
-  assert.deepEqual(years,[...new Set([...years,30,570,740,1149,1541,1865,1912,1945,1965,2026])].sort((a,b)=>a-b))
+  assert.deepEqual(years,[...new Set([...years,-1700,-701,30,200,570,740,1149,1490,1541,1865,1912,1945,1965,1980,2026])].sort((a,b)=>a-b))
   assert.ok(years.every(y=>Number.isInteger(y)&&y!==0))
   assert.deepEqual(available(list),journeys)
   assert.equal(new Set(journeys.map(j=>j.id)).size,journeys.length)
