@@ -1,0 +1,182 @@
+{
+  "attribution": "© OpenStreetMap contributors, Geofabrik extract of 2026-12-15. Open Database License 1.0.",
+  "license": "https://opendatacommons.org/licenses/odbl/1-0/",
+  "source": "https://download.geofabrik.de/asia/israel-and-palestine.html",
+  "convention": "n denotes a node and w a way. These contemporary names are search aids. They do not establish historical names.",
+  "labels": {
+    "absalom-monument": {
+      "id": "w137729556",
+      "en": "Tomb of Absalom",
+      "he": "יד אבשלום"
+    },
+    "al-kas": {
+      "id": "w291836683",
+      "en": "Al-Kas",
+      "he": "אל-קאס",
+      "ar": "الكأس"
+    },
+    "al-qibli": {
+      "id": "w280309331",
+      "en": "Al-Aqsa Mosque",
+      "he": "מסגד אל אקצא",
+      "ar": "المسجد الأقصى"
+    },
+    "church-of-all-nations": {
+      "id": "w137729554",
+      "en": "Church of All Nations",
+      "he": "כנסיית כל העמים",
+      "ar": "كنيسة كل الأمم"
+    },
+    "clocktower-flower": {
+      "id": "w291746174",
+      "en": "Herod's Gate",
+      "he": "שער הפרחים",
+      "ar": "باب الساهرة"
+    },
+    "clocktower-lions": {
+      "id": "w288395731",
+      "en": "Lions' Gate",
+      "he": "שער האריות",
+      "ar": "باب الأسباط"
+    },
+    "clocktower-new": {
+      "id": "n561085431",
+      "en": "New Gate",
+      "he": "השער החדש",
+      "ar": "باب الجديد"
+    },
+    "clocktower-zion": {
+      "id": "n5003920348",
+      "en": "Zion Gate",
+      "he": "שער ציון",
+      "ar": "باب النبي داود"
+    },
+    "damascus-gate": {
+      "id": "n1405968969",
+      "en": "Damascus Gate",
+      "he": "שער שכם",
+      "ar": "باب العامود"
+    },
+    "dome-of-the-rock": {
+      "id": "w4709536",
+      "en": "Dome of the Rock",
+      "he": "כיפת הסלע",
+      "ar": "قبة الصخرة"
+    },
+    "dormition-abbey": {
+      "id": "n6992244482",
+      "en": "Dormition Church",
+      "ar": "كنيسة الرقاد"
+    },
+    "ecce-homo-arch": {
+      "id": "n2710817408",
+      "en": "Ecce Homo Arch",
+      "ar": "قوس إيك هومو"
+    },
+    "gethsemane": {
+      "id": "n5325157775",
+      "en": "Gethsemane",
+      "he": "גת שמנים",
+      "ar": "جثسيماني"
+    },
+    "holy-sepulchre": {
+      "id": "w1022672085",
+      "en": "Church of the Holy Sepulchre",
+      "he": "כנסיית הקבר",
+      "ar": "كنيسة القيامة"
+    },
+    "hurva-synagogue": {
+      "id": "w45081545",
+      "en": "Hurva Synagogue",
+      "he": "בית הכנסת החורבה",
+      "ar": "كنيس هورفا"
+    },
+    "jaffa-gate": {
+      "id": "n561157424",
+      "en": "Jaffa Gate",
+      "he": "שער יפו",
+      "ar": "باب الخليل"
+    },
+    "king-david-hotel": {
+      "id": "w38548747",
+      "en": "King David Hotel",
+      "he": "מלון המלך דוד",
+      "ar": "فندق الملك داود"
+    },
+    "lutheran-redeemer": {
+      "id": "w29268902",
+      "en": "Lutheran Church of the Redeemer",
+      "he": "כנסית הגואל",
+      "ar": "الكنيسة اللوثرية"
+    },
+    "mandate-trinity": {
+      "id": "w29881867",
+      "en": "The Holy Trinity Cathedral",
+      "he": "השילוש הקדוש",
+      "ar": "الكاتدرائية الروسية"
+    },
+    "mary-magdalene": {
+      "id": "w280347366",
+      "en": "Church of Mary Magdalene",
+      "he": "כנסיית מריה מגדלנה",
+      "ar": "كنيسة مريم المجدلية"
+    },
+    "montefiore-windmill": {
+      "id": "n343653197",
+      "en": "Montefiore Windmill",
+      "he": "טחנת הרוח"
+    },
+    "mosque-of-omar": {
+      "id": "w290821793",
+      "en": "Mosque of Omar",
+      "he": "מסגד עומר",
+      "ar": "مسجد عمر"
+    },
+    "mughrabi-ascent": {
+      "id": "w277508271",
+      "en": "Mughrabi Bridge",
+      "he": "גשר המוגרבים",
+      "ar": "جسر المغاربة"
+    },
+    "notre-dame-centre": {
+      "id": "w55496091",
+      "en": "Notre Dame of Jerusalem Center (Pontifical)",
+      "he": "מלון נוטרדאם סנטר",
+      "ar": "مركز نوتردام القدس (البابوي)"
+    },
+    "st-james": {
+      "id": "w265410575",
+      "en": "Saint James Cathedral",
+      "he": "קתדרלת יעקב הקדוש",
+      "ar": "كاتدرائية الأرمن"
+    },
+    "suq-al-qattanin": {
+      "id": "w291837739",
+      "en": "Al-Qattaneen Market",
+      "he": "שוק הכותנה",
+      "ar": "سوق القطانين"
+    },
+    "temple-bethesda": {
+      "id": "w126864878",
+      "en": "Pool of Bethesda",
+      "he": "בית חסדא",
+      "ar": "بركة بيت حسدا"
+    },
+    "western-wall": {
+      "id": "w817206833",
+      "en": "Western Wall",
+      "he": "הכותל המערבי",
+      "ar": "البراق"
+    },
+    "ymca-jerusalem": {
+      "id": "w44169052",
+      "en": "YMCA",
+      "he": "ימקא"
+    },
+    "zechariah-benei-hezir": {
+      "id": "w288284733",
+      "en": "Tomb of Zacharias",
+      "he": "קבר זכריה"
+    }
+  }
+}

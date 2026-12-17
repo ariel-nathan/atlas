@@ -97,7 +97,8 @@ fn atmosphericHaze(dist:f32,d:f32)->f32{
   let aerial=1.-exp(-max(0.,dist-d*.945)*.000032);
   return min(.98,mix(closeFog,aerial,smoothstep(110.,900.,d))*(1.-smoothstep(3000.,44000.,d)));
 }
-@fragment fn light(v:Vary) -> @location(0) vec4f {
+@fragment fn light(v:Vary) -> @location(0) vec4f { return paintSurface(v); }
+fn paintSurface(v:Vary) -> vec4f {
   let p=v.world;
   let dist=length(p-g.eye);
   let view=(g.eye-p)/max(.0001,dist);
@@ -130,7 +131,18 @@ fn atmosphericHaze(dist:f32,d:f32)->f32{
     base*=(1.-.062*max(0.,noise2(board*13.4)-.25)*detail);
   }
   if (m==10) { base=roofColor(p,n,base,pixelSize,g.other.y); }
-  if (m==3) {
+  if(m==15){
+    // Shallow pools in sheltered courts. Suppress waves below a pixel.
+    let small=1.-smoothstep(.08,.45,pixelSize);
+    let farRipples=noise2(uv*vec2f(.41,1.27)+vec2f(t*.037,t*.15));
+    let wave=sin(uv.y*11.4+t*1.6+farRipples*5.)*small;
+    let chop=sin(uv.x*3.2+uv.y*6.1+t*1.2+wave*.3)*small;
+    n=normalize(vec3f(.036*chop,1.,.049*wave+.072*(farRipples-.5)));
+    let refl=reflect(-view,n);
+    let fresnel=pow(1.-saturate(dot(n,view)),3.);
+    base=mix(base*(.9+.22*farRipples),skyTint,.08+.64*fresnel);
+    gloss=.58*pow(saturate(dot(refl,lightRay)),140.)+.036*max(.0,wave*chop);
+  } else if (m==3) {
     let flow=uv+vec2f(.2*sin(uv.y*.5+t),.58*t);
     let a=ripple(flow,t);
     let d=.055;
@@ -158,7 +170,7 @@ fn atmosphericHaze(dist:f32,d:f32)->f32{
     base=mix(base,vec3f(.91,.95,1.),g.other.y*.74);
     gloss=wet*.22*pow(saturate(dot(reflect(-view,n),lightRay)),20.);
   } else if (m==0 && dist<120.){
-    let wallUV=vec2f(p.x+p.z,p.y);
+    let wallUV=select(vec2f(p.x+p.z,p.y),p.xz,abs(n.y)>.72);
     let stone=noise2(wallUV*4.)-.5;
     let grit=noise2(wallUV*23.)-.5;
     base*=1.+(stone*.078+grit*.095)*detail;

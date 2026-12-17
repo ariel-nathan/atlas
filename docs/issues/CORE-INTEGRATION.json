@@ -1,0 +1,8 @@
+{
+  "id": "CORE-INTEGRATION",
+  "owner": "integration",
+  "branch": "core/history-viewer",
+  "brief": "docs/research/core-integration.md",
+  "title": "Jerusalem · A city through time",
+  "focus": "Explore one place at fixed scale across dated historical reconstructions and contemporary surveys. Integrate cartography, chronology and evidence in raw WebGPU."
+}

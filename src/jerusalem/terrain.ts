@@ -39,14 +39,17 @@ function degrees(t:number){
   return t*(1-q*(1/3-q*(1/5-q/7)))/rad
 }
 
-function register(vertices:Float32Array,k:number,x:number,y:number,z:number){
+// Supply a local longitude and latitude origin for the GPU survey grid.
+// Adding 35 degrees before float conversion would quantize the map by
+// ~36 cm, which becomes visible in the lettering of a large-scale plan.
+export function writeAngles(vertices:Float32Array,k:number,x:number,y:number,z:number,relative=false){
   const X=originX+z*sin0+y*cos0, Z=originZ-z*cos0+y*sin0
   const p=Math.sqrt(X*X+x*x)
   const scale=1/Math.sqrt(Z*Z+p*p*ratio*ratio)
   const s=Z*scale,c=p*ratio*scale
   const north=Z+ecc*WGS84.a/ratio*s*s*s, horizontal=p-ecc*WGS84.a*c*c*c
-  vertices[k+6]=ORIGIN.lon+degrees(x/X)
-  vertices[k+7]=ORIGIN.lat+degrees((north*cos0-horizontal*sin0)/(horizontal*cos0+north*sin0))
+  vertices[k]=(relative?0:ORIGIN.lon)+degrees(x/X)
+  vertices[k+1]=(relative?0:ORIGIN.lat)+degrees((north*cos0-horizontal*sin0)/(horizontal*cos0+north*sin0))
 }
 
 // Side of this cell facing the hole. Its middle vertex is a shared fine
@@ -62,6 +65,13 @@ function split(i:number,j:number,h:number){
   }
   return -1
 }
+// Surface overlays use the very same grid spacing and stitched diagonals.
+// Publish only the horizontal layout, independent of the dated heights.
+export const surfaceBands=grids.map(({inner,outer,step,r,h})=>({
+  inner,outer,step,r,h,stitch:(i:number,j:number)=>split(i,j,h)
+}))
+export const stitchSide={top:TOP,bottom:BOTTOM,left:LEFT,right:RIGHT} as const
+
 function midpoint(i:number,j:number,side:number,h:number,count:number){
   return count+4*((side<2?i:j)+h)+side
 }
@@ -83,9 +93,10 @@ function accumulateNormals(v:Float32Array,t:Uint32Array){
 
 /** Static, stitched CCW terrain. Vertex data is x,y,z, nx,ny,nz, lon°,lat°.
  * Ground already includes the displacement from the tangent plane. */
-export function makeTerrain(ground:Ground):TerrainRing[]{
+export function makeTerrain(ground:Ground,limit=320000):TerrainRing[]{
   const rings:TerrainRing[]=[]
   for(const [level,g] of grids.entries()){
+    if(g.inner>=limit)break
     const {inner,outer,step,r,h,count,index}=g
     const vertices=new Float32Array((count+8*h)*8)
     const indices=new Uint32Array((4*(r*r-h*h)*2+8*h)*3)
@@ -106,7 +117,7 @@ export function makeTerrain(ground:Ground):TerrainRing[]{
         vertices[k]=x
         vertices[k+1]=y
         vertices[k+2]=z
-        register(vertices,k,x,y,z)
+        writeAngles(vertices,k+6,x,y,z)
       }
       k+=8
     }
@@ -160,16 +171,19 @@ export function makeTerrain(ground:Ground):TerrainRing[]{
 
 /** Contact heights on the exact triangle planes. Call before transferring
  * the terrain buffers. Only the elevations need to stay on the CPU. */
-export function terrainGround(rings:TerrainRing[]):Ground{
-  const heights=rings.map(({vertices})=>{
-    const y=new Float32Array(vertices.length/8)
-    for(let i=0;i<y.length;i++)y[i]=vertices[8*i+1]
+export function terrainGround(rings:TerrainRing[]|import('./relief.ts').Relief[]):Ground{
+  const heights=rings.map(ring=>{
+    const packed='values' in ring
+    const vertices=packed?ring.values:ring.vertices
+    const stride=packed?2:8,offset=packed?0:1
+    const y=new Float32Array(vertices.length/stride)
+    for(let i=0;i<y.length;i++)y[i]=vertices[stride*i+offset]
     return y
   })
   return (x,z)=>{
     let level=0
     const extent=Math.max(Math.abs(x),Math.abs(z))
-    while(level+1<grids.length&&extent>grids[level].outer)level++
+    while(level+1<heights.length&&extent>grids[level].outer)level++
     const {step,r,h,count,index}=grids[level],y=heights[level]
     const u=Math.max(-r,Math.min(r,x/step)),v=Math.max(-r,Math.min(r,z/step))
     const i=Math.min(r-1,Math.floor(u)),j=Math.min(r-1,Math.floor(v))

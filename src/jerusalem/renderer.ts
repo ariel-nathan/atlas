@@ -1,0 +1,185 @@
+import {geography,levelLayout,coordinates,type Layer} from './layer'
+import type {Mask} from './cover'
+import {createGlobe} from '../globe'
+import {createSky,skyHorizonWGSL} from '../sky'
+import {profiles,type Relief} from './relief'
+import type {Engine} from '../device'
+import type {V3} from '../mesh'
+import {add,clamp,mul,norm,look,mm,ortho} from '../math'
+import lighting from '../lighting.wgsl?raw'
+import roofs from '../roofs.wgsl?raw'
+import land from './land.wgsl?raw'
+import ridge from './ridge.wgsl?raw'
+import composite from '../composite.wgsl?raw'
+import {imagery} from './imagery'
+import {toEcef,type View} from './projection'
+import {sunlight} from './solar'
+import type {makeTerrain} from './terrain'
+
+const SAMPLES=4
+const loc=(shaderLocation:number,offset:number,format:GPUVertexFormat='float32x3')=>({shaderLocation,offset,format})
+const solid:GPUVertexBufferLayout={arrayStride:40,attributes:[loc(0,0),loc(1,12),loc(2,24),loc(3,36,'float32')]}
+const packed:GPUVertexBufferLayout={arrayStride:24,attributes:[loc(0,0),loc(1,12,'snorm8x4'),loc(2,16,'unorm8x4'),loc(3,20,'float32')]}
+const earth:GPUVertexBufferLayout={arrayStride:16,attributes:[loc(0,0,'float32x4')]}
+const heightField:GPUVertexBufferLayout={arrayStride:8,attributes:[loc(1,0,'float32'),loc(2,4,'snorm8x4')]}
+const pose:GPUVertexBufferLayout={arrayStride:32,stepMode:'instance',attributes:[loc(4,0,'float32x4'),loc(5,16,'float32x4')]}
+const next:GPUVertexBufferLayout={arrayStride:40,attributes:[loc(6,0),loc(7,12)]}
+export interface Pipelines {solid:GPURenderPipeline;road:GPURenderPipeline;model:GPURenderPipeline;block:GPURenderPipeline;pavement:GPURenderPipeline}
+export type Objects=(pass:GPURenderPassEncoder,tech:Pipelines,shadow:boolean)=>void
+
+export type Plane={layer:Layer,draw:Objects,west:number,east:number,opacity?:number,orbitYear?:number,sheet?:'auto'|'city'|'wide'}
+export async function makeRenderer(engine:Engine,rings:ReturnType<typeof makeTerrain>,mask?:Mask){
+  const {device,context,canvas,format}=engine
+  const geoLayout=levelLayout(device)
+  const sheets=imagery(device)
+  const globeReady=createGlobe(device,format,SAMPLES,sheets.then(t=>t.orbit))
+  const sky=createSky(device,format,SAMPLES)
+  const light=device.createShaderModule({label:'Jerusalem light and materials',code:[skyHorizonWGSL,roofs,lighting,land,ridge].join('\n')})
+  const postShader=device.createShaderModule({label:'Contact shadows',code:composite})
+  const finishing=device.createRenderPipelineAsync({layout:'auto',label:'Color grade',
+    vertex:{module:postShader,entryPoint:'screen'},fragment:{module:postShader,entryPoint:'finish',targets:[{format}]}})
+  const params=new Float32Array(64)
+  const uniform=(size:number)=>device.createBuffer({size,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST})
+  const frame=uniform(params.byteLength)
+  const frameLayout=device.createBindGroupLayout({entries:[{binding:0,visibility:GPUShaderStage.FRAGMENT|GPUShaderStage.VERTEX,buffer:{type:'uniform'}}]})
+  const globals=device.createBindGroup({layout:frameLayout,entries:[{binding:0,resource:{buffer:frame}}]})
+  const sunSize=engine.adapter.info.isFallbackAdapter?1024:3072
+  const shadowTex=device.createTexture({label:'Sun visibility',size:[sunSize,sunSize],format:'depth32float',
+    usage:GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.RENDER_ATTACHMENT})
+  const shadowView=shadowTex.createView()
+  const shLayout=device.createBindGroupLayout({entries:[
+    {binding:0,visibility:GPUShaderStage.FRAGMENT,texture:{sampleType:'depth'}},
+    {binding:1,visibility:GPUShaderStage.FRAGMENT,sampler:{type:'comparison'}}
+  ]})
+  const shadows=device.createBindGroup({layout:shLayout,entries:[{binding:0,resource:shadowView},
+    {binding:1,resource:device.createSampler({compare:'less-equal',minFilter:'linear',magFilter:'linear'})}]})
+  const transparency:GPUBlendState={
+    color:{operation:'add',srcFactor:'src-alpha',dstFactor:'one-minus-src-alpha'},
+    alpha:{operation:'add',srcFactor:'one',dstFactor:'one-minus-src-alpha'}
+  }
+  function pipe(name:string,vs:string,buffers:GPUVertexBufferLayout[],fragment:string|undefined,tiles?:GPUBindGroupLayout,bias=0){
+    const layouts=fragment?[frameLayout,shLayout]:[frameLayout]
+    if(tiles)layouts.push(tiles,geoLayout)
+    return device.createRenderPipelineAsync({label:name,layout:device.createPipelineLayout({bindGroupLayouts:layouts}),
+      vertex:{module:light,entryPoint:vs,buffers},
+      fragment:fragment?{module:light,entryPoint:fragment,targets:[{format,blend:tiles?transparency:undefined}]}:undefined,
+      primitive:{topology:'triangle-list',cullMode:tiles?'back':'none'},
+      multisample:{count:fragment?SAMPLES:1},
+      depthStencil:{format:'depth32float',depthWriteEnabled:true,depthCompare:'less-equal',
+        depthBias:fragment?bias:2,depthBiasSlopeScale:fragment?(bias?-.6:0):1.1}
+    })
+  }
+  const [globe,tiles,post,city,roads,model,depth,modelDepth,block,pavement,blocksDepth]=await Promise.all([
+    globeReady,sheets,finishing,
+    pipe('Architecture','terrain',[solid],'light'),
+    pipe('Paving','terrain',[solid],'light',undefined,-6),
+    pipe('Instanced details','model',[solid,pose,next],'light'),
+    pipe('Building shadows','sunDepth',[solid],undefined),
+    pipe('Moving shadows','modelDepth',[solid,pose,next],undefined),
+    pipe('Masonry','footprint',[packed],'district'),
+    pipe('Streets','footprint',[packed],'district',undefined,-6),
+    pipe('Block shadows','footprintDepth',[packed],undefined)
+  ])
+  const survey=await pipe('Geographic surface','land',[earth,heightField],'landscape',tiles.layout)
+  const base=coordinates(device,rings)
+  const layer=(year:number,land:Relief[],field?:Mask)=>geography(device,geoLayout,year,land,base,tiles.upload,field)
+  const today=layer(2026,profiles(rings),mask)
+  const colorPass={solid:city,road:roads,model,block,pavement}
+  const depthPass={solid:depth,road:depth,model:modelDepth,block:blocksDepth,pavement:blocksDepth}
+  const exposure=uniform(32)
+  const tone=new Float32Array(8)
+  let width=0,height=0,allocated:GPUTexture[]=[]
+  let sceneView:GPUTextureView,depthView:GPUTextureView,target:GPUTextureView,screen:GPUBindGroup
+  function resize(){
+    width=canvas.width;height=canvas.height
+    allocated.forEach(t=>t.destroy());allocated=[]
+    const view=(name:string,samples:number,fmt:GPUTextureFormat,read=true)=>{
+      const tex=device.createTexture({label:name,size:[width,height],format:fmt,sampleCount:samples,
+        usage:GPUTextureUsage.RENDER_ATTACHMENT|(read?GPUTextureUsage.TEXTURE_BINDING:0)})
+      allocated.push(tex)
+      return tex.createView()
+    }
+    sceneView=view('Four-sample city',SAMPLES,format,false)
+    depthView=view('Street depth',SAMPLES,'depth32float')
+    target=view('Scene color',1,format)
+    screen=device.createBindGroup({layout:post.getBindGroupLayout(0),entries:[
+      {binding:0,resource:{buffer:exposure}},{binding:1,resource:target},{binding:2,resource:target},{binding:3,resource:depthView}
+    ]})
+  }
+  function render(v:View,elapsed:number,seconds:number,draw:Objects,layers?:Plane[]){
+    if(width!==canvas.width||height!==canvas.height)resize()
+    const {eye,target:aim,d,aspect,fov}=v
+    const {sun,daylight}=sunlight(seconds)
+    const lightDir=sun[1]>.14?sun:norm([sun[0],.14,sun[2]])
+    const span=clamp(d*1.94,57,2320)
+    const sunView=look(add(aim,mul(lightDir,2260)),aim)
+    const texel=span/sunSize
+    sunView[12]=Math.round(sunView[12]/texel)*texel
+    sunView[13]=Math.round(sunView[13]/texel)*texel
+    const shadow=mm(ortho(span/2,.5,4650),sunView)
+    params.set(v.vp)
+    params.set(shadow,16)
+    params.set(eye,32);params[35]=elapsed%65536
+    params.set(sun,36);params[39]=daylight
+    params.set([.22,.014,.32,0,span,0,d,1],40)
+    params[51]=0
+    params[52]=0
+    device.queue.writeBuffer(frame,0,params)
+    const cmd=device.createCommandEncoder({label:'Atlas · Jerusalem'})
+    // Two scissored views share the camera and depth convention. Render each
+    // shadow pass immediately before its slice, never with the other year's
+    // roofs. Resolve multisampling once, at the end of the pair.
+    const planes:Plane[]=layers?.length?layers:[{layer:today,draw,west:0,east:1}]
+    // At altitude both sides use the same orbital draw. The fragment
+    // shader selects the lighting year at the comparison divider.
+    const count=d>=860000?1:planes.length
+    for(let side=0;side<count;side++){
+      const plane=planes[side],first=side===0,last=side===count-1
+      const {layer:sheet}=plane
+      const opacity=sheet.record?(plane.opacity??0):0
+      sheet.opacity(opacity,plane.sheet)
+      if(d<860000){
+        const shade=cmd.beginRenderPass({colorAttachments:[],depthStencilAttachment:{
+          view:shadowView,depthLoadOp:'clear',depthStoreOp:'store',depthClearValue:1}})
+        if(daylight>.01&&d<4900&&opacity<.96){
+          shade.setBindGroup(0,globals)
+          plane.draw(shade,depthPass,true)
+        }
+        shade.end()
+      }
+      const pass=cmd.beginRenderPass({colorAttachments:[{view:sceneView,resolveTarget:last?target:undefined,
+        loadOp:first?'clear':'load',storeOp:last?'discard':'store',clearValue:[.03,.06,.1,1]}],
+        depthStencilAttachment:{view:depthView,depthLoadOp:first?'clear':'load',depthStoreOp:'store',depthClearValue:1}})
+      if(first){
+        if(d>=16500)globe.draw(pass,elapsed,v.planetEye,v.planetTarget,v.planetUp,fov,aspect,toEcef(sun),plane.orbitYear??sheet.year,
+          v.screenShift,planes[1]?.orbitYear??planes[1]?.layer.year,plane.east)
+        else sky.draw(pass,eye,aim,fov,aspect,elapsed,sun,daylight,.22,.014,.32)
+      }
+      const left=Math.round(width*plane.west)
+      const right=Math.round(width*plane.east)
+      if(d<860000&&right>left){
+        pass.setScissorRect(left,0,right-left,height)
+        pass.setPipeline(survey)
+        pass.setBindGroup(0,globals);pass.setBindGroup(1,shadows)
+        pass.setBindGroup(2,tiles.group);pass.setBindGroup(3,sheet.bind)
+        for(let j=0;j<today.surface.length;j++){
+          const ring=sheet.surface[j]??today.surface[j]
+          if(ring.inner>Math.max(Math.abs(eye[0]),Math.abs(eye[2]))+v.far+120)break
+          pass.setVertexBuffer(0,base[j].v)
+          pass.setVertexBuffer(1,ring.grade)
+          pass.setIndexBuffer(base[j].i,'uint32')
+          pass.drawIndexed(base[j].count)
+        }
+        if(d<15600&&opacity<.96)plane.draw(pass,colorPass,false)
+      }
+      pass.end()
+    }
+    tone.set([0,elapsed%256,daylight,aspect,v.near,v.far,d,height])
+    device.queue.writeBuffer(exposure,0,tone)
+    const output=cmd.beginRenderPass({colorAttachments:[{view:context.getCurrentTexture().createView(),loadOp:'clear',storeOp:'store',clearValue:[0,0,0,1]}]})
+    output.setPipeline(post);output.setBindGroup(0,screen);output.draw(3);output.end()
+    device.queue.submit([cmd.finish()])
+  }
+  return {render,globe,layer,today}
+}
+export type Renderer=Awaited<ReturnType<typeof makeRenderer>>

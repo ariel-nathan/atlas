@@ -65,7 +65,7 @@ test('ATLAS-0039 holds one exclusive December interval and four surveyed anchors
   assert.equal(district.issue,issue.id)
   assert.equal(issue.brief,'docs/research/jerusalem-karem.md')
   assert.ok(district.summary.length<=240)
-  assert.equal(district.activities.length,3)
+  assert.equal(district.observations.length,3)
   assert.deepEqual(district.landmarks.map(s=>s.id),[
     'ein-karem','st-john-in-the-mountains','church-of-the-visitation','gorny-cathedral'
   ])

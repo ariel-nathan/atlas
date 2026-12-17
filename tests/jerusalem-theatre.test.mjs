@@ -50,7 +50,7 @@ test('the December 2026 location falls inside the building and all geometry stay
   assert.equal(site.id,'jerusalem-theatre')
   assert.deepEqual([issue.from,issue.until],['2026-12-01','2027-01-01'])
   assert.ok(district.summary.length<=240)
-  assert.equal(district.activities.length,4)
+  assert.equal(district.observations.length,4)
   assert.match(site.note,/1971.*1986/)
   assert.ok(inside(0,0,outline))
   assert.ok(inside(4.2,-1.2,outline))

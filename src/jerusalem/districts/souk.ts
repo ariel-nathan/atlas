@@ -1,9 +1,10 @@
-import type { MeshBuilder, V3 } from '../../mesh.ts'
+import { MeshBuilder, type V3 } from '../../mesh.ts'
+import {cotton, inclineHall, cottonEntrance} from '../cotton.ts'
 import type { District } from '../types.ts'
 
 // Local +Z runs along the passage to the east. Local +X faces the north shops.
 // The public market centreline is credited in docs/research/jerusalem-souk.md.
-const yaw = Math.PI / 2 + 0.100585
+const yaw = cotton.yaw
 const length = 94.5, run = 91.8, bays = 30, pitch = run / bays
 const aisle = 2.75, edge = 7.05, spring = 5.26
 const stone = [0xb9ac94, 0xc6bba3, 0xb9ac99, 0xc6b49a, 0xcabfa9]
@@ -213,7 +214,8 @@ function shutter(m: MeshBuilder, k: number) {
 }
 
 function shop(m: MeshBuilder, i: number, k: number) {
-  const open = k%5!==2 && k%7!==4
+  // The last two bays flank the inner flight. Keep display shelves off the steps.
+  const open = i<28 && k%5!==2 && k%7!==4
   const stall = k%6
   m.material = 14
   m.push(0,0,.018)
@@ -357,7 +359,7 @@ function westernDoor(m: MeshBuilder) {
 
 function easternCanopy(m: MeshBuilder) {
   const band = [0x975947,chalk,0x655c54,stone[1]]
-  m.box(0,7.67,-1.195,7.126,7.38,.31,stone[0])
+  m.box(0,7.68,-4.078,7.122,7.36,.31,stone[0])
   for (let i = 0; i < 11; i++) {
     for (const s of [-1,1])
       m.box(s*3.397,.329+i*.659,-.518,.364,.659,1.036,band[i%4])
@@ -366,13 +368,34 @@ function easternCanopy(m: MeshBuilder) {
   const left: Arc = [[-2.061,4.185],[-2.122,4.69],[-1.893,5.174],[-1.509,5.411],
     [-1.136,5.4],[-1.082,5.786],[-.856,6.143],[-.501,6.483]]
   const lobes: Arc = [...left,[0,6.795],...left.toReversed().map(([x,y]): [number,number] => [-x,y])]
-  m.push(0,0,-.772)
+  m.push(0,0,-3.678)
   arch(m,lobes,lobes.map(([x,y]) => [x*1.138,y+.192]),.282,band)
+  // Three relieving courses and the seven pale and dark wedge stones
+  // above the rectangular opening. Use no conjectural inscriptions.
+  const old=m.material
+  m.material=0
+  const palette=[0x66534b,0xdfd2b8,0x584942,0xcebb9c]
+  for(let i=0;i<3;i++)ledge(m,(i-1)*1.131,4.244,-.052,1.126,.244,.45,stone[i])
+  for(let i=-3;i<=3;i++){
+    const x=i*.438
+    m.quad([x-.218,4.246,-.061],[x+.218,4.246,-.061],
+      [x*1.081+.235,4.481,-.084],[x*1.081-.235,4.481,-.084],i%2?palette[0]:palette[1])
+  }
+  for(let i=0;i<4;i++)panel(m,0,4.579+i*.193,-.159,3.714,.193,palette[(i+2)%4])
+  panel(m,0,5.58,-.191,.858,.625,0x392f26)
+  for(let i=-2;i<=2;i++)panel(m,i*.154,5.58,-.18,.029,.615,0x907754)
+  for(const h of [5.39,5.76])panel(m,0,h,-.171,.85,.022,0x997d56)
+  for(const side of [-1,1]){
+    panel(m,side*1.948,4.57,-.13,.148,.824,stone[3])
+    panel(m,side*.549,5.58,-.167,.196,.67,stone[1])
+  }
+  m.material=old
   m.pop()
   // Five tiers of folded stone cells below a shallow half dome.
   const rim = (i: number, n: number, level: number): V3 => {
     const t = (i/n-.5)*Math.PI
-    return [(3.206-.121*level)*Math.sin(t),7.023+level*.451,-1.032+(.21+level*.119)*Math.cos(t)]
+    const r=3.206-.121*level
+    return [r*Math.sin(t),7.023+level*.451,-.612-r*Math.cos(t)]
   }
   for (let level = 0; level < 5; level++) {
     const n = 13-level
@@ -383,7 +406,14 @@ function easternCanopy(m: MeshBuilder) {
       p[1] -= .284
       p[2] += .144
       m.tri(a,b,p,aged).tri(b,c,p,stone[2]).tri(c,d,p,chalk).tri(d,a,p,stone[1])
-      if (level===4) m.tri(d,c,[0,10.82,-1.03],stone[i%5])
+      if (level!==4) continue
+      // The half dome curves back towards the visitor over the cells.
+      const shell=(k:number,j:number):V3=>{
+        const angle=(k/n-.5)*Math.PI,s=j*Math.PI/10,r=2.601*Math.cos(s)
+        return [r*Math.sin(angle),9.278+1.72*Math.sin(s),-.612-r*Math.cos(angle)]
+      }
+      for(let j=0;j<4;j++)m.quad(shell(i,j),shell(i+1,j),shell(i+1,j+1),shell(i,j+1),stone[(i+j)%5])
+      m.tri(shell(i,4),shell(i+1,4),[0,10.998,-.612],stone[i%5])
     }
   }
 }
@@ -402,15 +432,15 @@ function canopy(m: MeshBuilder, hue: number) {
   }
 }
 
-function endWall(m: MeshBuilder, east: boolean) {
-  const wall = east ? 3.58 : 2.82, height = east ? 11.64 : 8.82
-  const opening = east ? 1.32 : 1.47, head = east ? 3.98 : 3.744
-  const recess = east ? 1.04 : .61, depth = (length-run)/2
-  m.push(0,0,east ? length/2 : -length/2,east ? 0 : Math.PI)
+function westernEnd(m: MeshBuilder) {
+  const wall = 2.82, height = 8.82
+  const opening = 1.47, head = 3.744
+  const recess = .61, depth = (length-run)/2
+  m.push(0,0,-length/2,Math.PI)
   m.material = 14
   for (const s of [-1,1]) {
     m.box(s*(wall+opening)/2,head*.5,-(recess+depth)/2,wall-opening,head,depth-recess,stone[2])
-    if (!east) m.box(s*2.64,2.593,-.305,.36,5.186,.61,stone[1])
+    m.box(s*2.64,2.593,-.305,.36,5.186,.61,stone[1])
     m.box(s*(edge+wall)/2,3.54,-.76,edge-wall,7.64,1.18,stone[0])
       .box(s*(edge+wall)/2,7.407,-.746,edge-wall+.074,.137,1.26,chalk)
       .box(s*(wall+.154),(height+7.35)/2,-.675,.31,height-7.35,1.35,stone[0])
@@ -420,13 +450,12 @@ function endWall(m: MeshBuilder, east: boolean) {
     m.material = 0
     panel(m,0,1.237,.002,2.313,2.423,wood)
     m.push(0,0,.089)
-    shutter(m,east ? 3 : 1)
+    shutter(m,1)
     m.pop()
     if (s===1) {
-      canopy(m,east ? dye[1] : dye[0])
+      canopy(m,dye[0])
       ledge(m,0,.775,.552,1.958,.753,.585,cedar)
-      if (east) sweets(m,2)
-      else gifts(m,1)
+      gifts(m,1)
     }
     for (const x of [-.616,.616]) {
       panel(m,x,5.286,.01,.945,1.563,shadow)
@@ -438,28 +467,26 @@ function endWall(m: MeshBuilder, east: boolean) {
     ledge(m,0,4.593,.193,2.443,.132,.241,chalk)
     m.pop()
   }
-  if (east) easternCanopy(m)
-  else westernDoor(m)
+  westernDoor(m)
   m.box(0,height-.05,-.673,wall*2+.59,.588,1.364,stone[1])
     .box(0,height+.269,-.679,wall*2+.779,.168,1.504,chalk)
   m.pop()
 }
 
-function market(m: MeshBuilder) {
-  const material = m.material
-  m.push(0,0,0,yaw)
+function market(scene: MeshBuilder) {
+  const m = new MeshBuilder()
   m.material = 7
   m.box(0,-.27,0,2*edge,.624,length,0xb4aa99)
   for (const s of [-1,1]) {
     m.material = 0
     m.box(1.811*s,.046,0,.127,.012,run,aged)
     shops(m,s)
-    endWall(m,s===1)
   }
+  westernEnd(m)
   m.material = 14
   vault(m)
-  m.pop()
-  m.material = material
+  scene.push(0,0,0,yaw).append(inclineHall(m)).pop()
+  cottonEntrance(scene,easternCanopy)
 }
 
 // Render chipped edges as small raised bevels. Run the joints at different
@@ -700,7 +727,7 @@ const souk: District = {
   name: 'Historic streets of the Muslim Quarter',
   issue: 'ATLAS-0003',
   summary: 'From Via Dolorosa to the Cotton Merchants’ Market, arches shelter a street, a fountain and a long shopping arcade. Look up to see an older Roman span supporting a later stone room.',
-  activities: [
+  observations: [
     'Seven interlocking stones span the western market door.',
     'Two barred windows sit above the Roman arch.',
     'Two bands of flowers frame the fountain niche.',
@@ -709,7 +736,7 @@ const souk: District = {
     id: 'suq-al-qattanin',
     name: 'Suq al-Qattanin · Cotton Merchants’ Market',
     lon: 35.2336713, lat: 31.7779422, clear: 10, range: 94, yaw: -.54,
-    note: 'At the al-Wad entrance, seven interlocking stones span the door below a round window. The Mamluk market dates to 1336–37. Sources differ on the shop count, and the stalls shown here are illustrative.',
+    note: 'Light falls through thirty openings in the vault. Two flights of steps climb to the eastern court. Wilson’s survey gives the relative heights. The shop displays and individual steps are estimates.',
     build: market,
   },{
     id: 'ecce-homo-arch',

@@ -3,6 +3,12 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {MeshBuilder, VERTEX_STRIDE} from '../src/mesh.ts'
 import {overlaps} from '../tools/claims.mjs'
+import {decodeElevation} from '../src/jerusalem/elevation.ts'
+import {makeTerrain,terrainGround} from '../src/jerusalem/terrain.ts'
+import {mark,level} from '../src/jerusalem/registration.ts'
+import {modern} from '../src/jerusalem/modern.ts'
+import {archCut,gateDatum,gateFloor,northWalk,northPoint,northFrame} from '../src/jerusalem/wad.ts'
+import {margin} from '../src/jerusalem/recess.ts'
 import district from '../src/jerusalem/districts/damascus.ts'
 
 const issue = JSON.parse(readFileSync(new URL('../docs/issues/ATLAS-0007.json',import.meta.url),'utf8'))
@@ -32,10 +38,10 @@ test('December claim and dated geographic control at Bab al-Amud', () => {
   close(gate.lat,31+46/60+53.83/3600,.000001)
   assert.ok(Math.sin(gate.yaw)<0 && Math.cos(gate.yaw)<0)
   assert.ok(district.summary.length<=240)
-  assert.equal(district.activities.length,3)
+  assert.equal(district.observations.length,3)
   for (const [i,pattern] of [/round arch/i,/dome/i,/museum pool/i].entries()) {
-    assert.match(district.activities[i],pattern)
-    assert.ok(district.activities[i].length<80)
+    assert.match(district.observations[i],pattern)
+    assert.ok(district.observations[i].length<80)
   }
   assert.match(gate.note,/December 2026/)
 })
@@ -94,7 +100,21 @@ test('measured façade, angled returns, inset opening and low eastern arch', () 
   assert.ok(front(-7.26,1.19)<.1)
   close(Math.max(...points.map(p=>p[1])),19.5)
   const base = Math.min(...points.map(p=>p[1]))
-  assert.ok(base<0 && base>-.9)
+  close(base,2462*.3048-753.5-1.94)
+  // The modern arch and the surviving eastern entrance are on
+  // distinct walking surfaces, with a continuous head over the latter.
+  const lower=hits(1,7.25,.215).sort((a,b)=>a-b)
+  const tread=Math.max(...lower.filter(n=>n<-.1))
+  const soffit=Math.min(...lower.filter(n=>n>.1))
+  close(tread,-3.3,.025)
+  close(soffit-tread,4.85,.03)
+  const cut=archCut()
+  assert.ok(margin(cut,...northPoint(7.25,-6))>3.5)
+  assert.ok(margin(cut,...northPoint(2.5,-6))<0)
+  for(let i=0;i<20;i++){
+    const top=Math.max(...hits(1,9.82,-14.32+i*.36))
+    close(top,.28-3.58*(i+1)/20,.003)
+  }
 })
 
 test('a pedestrian can take the two turns, with shade directly ahead', () => {
@@ -102,10 +122,10 @@ test('a pedestrian can take the two turns, with shade directly ahead', () => {
   for (const y of [.52,1.92,2.28]) {
     for (const offset of [-.68,.07,.68]) {
       const entering = hits(2,offset,y)
-      clear(entering,-18,4.89)
-      assert.ok(entering.some(z=>z>6 && z<7))
-      clear(hits(0,y,4.77+offset),-.64,6.54)
-      clear(hits(2,6.02+offset,y),4.71,14.1)
+      clear(entering,-18,8.09)
+      assert.ok(entering.some(z=>z>9.58 && z<9.71))
+      clear(hits(0,y,6+offset),-.64,9.24)
+      clear(hits(2,8.5+offset,y),5.19,20.01)
     }
   }
 })
@@ -114,10 +134,10 @@ test('the three flights descend to the level of the bridge', () => {
   const floor = z => Math.max(...hits(1,.11,z))
   close(floor(-9.25),.28)
   close(floor(-16.1),.28)
-  close(floor(-22.5),.88)
-  close(floor(-26.5),1.48)
-  close(floor(-30.67),2.08)
-  for (let n=0; n<4; n++) close(floor(-19.83-n*.48),.28+.15*(n+1))
+  close(floor(-31),.88)
+  close(floor(-35),1.48)
+  close(floor(-39.17),2.08)
+  for (let n=0; n<4; n++) close(floor(-28.33-n*.48),.28+.15*(n+1))
 })
 
 function inSiteFrame(landmark,degree) {
@@ -232,3 +252,61 @@ for (const [site,data] of [[gate,{vertices,indices}],[haus,guest],[museum,rockef
     assert.deepEqual([...next.build().vertices.slice(vertices.length,vertices.length+3)],[-1,-1,1])
   })
 }
+
+const terrain=()=>{
+  const raw=decodeElevation(readFileSync('public/survey/jerusalem/dem.bin').buffer)
+  const anchors=mark(modern,raw)
+  const ground=terrainGround(makeTerrain(level(anchors,raw),1600))
+  return {anchors,ground}
+}
+test('Both turns have a continuous walk below a vault that clears the triangulated ground',()=>{
+  const {anchors,ground}=terrain()
+  const site=anchors.find(a=>a.id==='damascus-gate')
+  close(site.y,gateDatum)
+  let minimum=Infinity
+  function sectionAt(u,v){
+    const [x,z]=northPoint(u,v),local=northFrame(x,z)
+    close(local.u,u)
+    close(local.v,v)
+    const h=gateFloor(u,v)
+    const terrainHeight=ground(x,z)
+    assert.ok(terrainHeight<h+site.y-.01,'ground comes through '+u+', '+v)
+    close(northWalk(x,z,terrainHeight),site.y+h,.001)
+    const elevations=hits(1,u,v)
+    const floor=Math.max(...elevations.filter(y=>y<h+.07))
+    close(floor,h,.01)
+    const soffit=Math.min(...elevations.filter(y=>y>h+.07))
+    assert.ok(Number.isFinite(soffit)&&soffit-h>2.65,'vault at '+u+', '+v+' has '+(soffit-h)+' m clearance')
+    minimum=Math.min(soffit-h,minimum)
+  }
+  for(const off of [-1.02,.06,1.02]){
+    for(let v=.21;v<6;v+=.24)sectionAt(off,v)
+    for(let u=.12;u<8.54;u+=.23)sectionAt(u,5.97+off)
+    for(let v=5.95;v<16.99;v+=.24)sectionAt(8.5+off,v)
+  }
+  assert.ok(minimum<5.95)
+})
+test('The al-Wad street profile reaches the fork and the low end of the Cotton Market',()=>{
+  const {anchors,ground}=terrain()
+  const controls=[[-17,-457,744.35],[39,-396,740.36],[50.5,-382,739.75],
+    [63,-367,738.84],[93,-332,737.01],[120,-300,735.48],[134,-286,735.18],
+    [180,-227,733.9],[197,-156,733],[203.5,-115,732.6],[207.5,-89,732.6]]
+  let low=Infinity
+  for(const [i,[x,z,metres]]of controls.entries()){
+    close(750+ground(x,z),metres,.15)
+    if(!i)continue
+    const [u,v]=controls[i-1]
+    const steps=Math.ceil(Math.hypot(x-u,z-v)*4)
+    for(let j=0;j<=steps;j++){
+      const t=j/steps
+      const height=ground(u+t*(x-u),v+t*(z-v))
+      assert.ok(height<=low+.03,'local rise exceeds 3 cm near '+x+', '+z)
+      low=Math.min(low,height)
+    }
+  }
+  const fountain=anchors.find(a=>a.id==='sabil-bab-al-nazir')
+  close(750+ground(fountain.x,fountain.z),734.3,.2)
+  close(750+ground(215,-34),734,.25)
+  close(750+ground(-24,-417),743.71,.18)
+  close(750+ground(-16,-310),748.89,.18)
+})

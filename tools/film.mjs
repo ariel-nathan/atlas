@@ -38,7 +38,7 @@ try{
       await new Promise(resolve=>raf(()=>raf(()=>resolve())))
     }
   })
-  await page.goto('http://127.0.0.1:'+server.httpServer.address().port+'/?tour=1')
+  await page.goto('http://127.0.0.1:'+server.httpServer.address().port+'/?site=amboise&tour=1')
   await page.waitForFunction(()=>!document.querySelector('#boot')&&document.querySelector('#scale span')?.textContent==='1000 km',null,{polling:50})
   await page.evaluate(()=>document.fonts.ready)
   movie=spawn('ffmpeg',['-nostdin','-n','-loglevel','error','-f','image2pipe','-framerate',String(fps),'-vcodec','mjpeg','-i','pipe:0',

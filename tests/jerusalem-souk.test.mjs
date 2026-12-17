@@ -29,14 +29,22 @@ function model(landmark,x,z) {
 const market = model(site,dx,dz)
 const roman = model(arch,19.15,-4)
 const ottoman = model(fountain,0,1)
-const {v,points,triangles} = market
+// Remove the known grade before checking the shape of the arches.
+// The independent survey and full 3D stair clearances are tested below.
+const {v,indices} = market
+const points=market.points.map(([x,y,u])=>{
+  const west=(14.15-21)*.3048+.72
+  const level=u<0?west*(-u/47.25):(.65*.3048)*u/39.63
+  return [x,y-level,u]
+})
+const triangles=Array.from({length:indices.length/3},(_,k)=>[0,1,2].map(i=>points[indices[k*3+i]]))
 const models = [market,roman,ottoman]
 
 test('all three monuments and their complete meshes belong to the December assignment',()=>{
   assert.equal(souk.id,issue.owner)
   assert.equal(souk.issue,issue.id)
   assert.deepEqual(souk.landmarks.map(s=>s.id),['suq-al-qattanin','ecce-homo-arch','sabil-bab-al-nazir'])
-  const observations = souk.observations ?? souk.activities
+  const observations = souk.observations
   assert.ok(souk.summary.length<=240)
   assert.equal(observations.length,3)
   assert.ok(observations.every(t=>t.length>0 && t.length<=72))
@@ -62,16 +70,17 @@ test('paving runs 94.5 m between the mapped ends and spans the modeled wings',()
         Math.abs(b-sign*47.25)<.001))
   }
   assert.ok(points.some(([,y])=>y<-.4))
-  assert.ok(points.every(([,y])=>y>=-.6 && y<12.1))
+  assert.ok(points.every(([,y])=>y>=-1.9 && y<14.2))
 })
 
 test('the central walk and both portals have pedestrian clearance',()=>{
-  for (const triangle of triangles) {
-    if (triangle.every(p=>p[1]<.06) || triangle.every(p=>p[1]>2.45)) continue
-    const portal = triangle.some(p=>Math.abs(p[2])>45.7)
-    const halfWidth = portal ? 1.26 : 2.15
-    assert.ok(triangle.every(p=>p[0]>=halfWidth) || triangle.every(p=>p[0]<=-halfWidth),
-      'a face crosses the central walk')
+  // A face through the finished street must keep a continuous open band.
+  // The four lower steps and two eastern flights have their own grade.
+  for(const triangle of triangles){
+    if(triangle.every(p=>p[1]<.06)||triangle.every(p=>p[1]>2.45))continue
+    if(triangle.every(p=>p[2]>39.5)||triangle.every(p=>p[2]<-47.26))continue
+    const halfWidth=triangle.some(p=>p[2]<-45.7)?1.26:2.15
+    assert.ok(triangle.every(p=>p[0]>=halfWidth)||triangle.every(p=>p[0]<=-halfWidth),'a face crosses the walk')
   }
 })
 
@@ -173,7 +182,8 @@ test('the fountain retains the two separately counted bands of flowers',()=>{
 
 for (const {site,m,v,indices,triangles} of models) {
   test(site.name+' has a valid deterministic mesh and respects its parent transform',()=>{
-    assert.ok(m.vertexCount>4000 && m.vertexCount<=45000)
+    // The new gateway includes 24 steps, returns, tunnel and shutters.
+    assert.ok(m.vertexCount>4000 && m.vertexCount<=(site.id==='suq-al-qattanin'?48000:45000))
     assert.equal(indices.length%3,0)
     assert.ok(v.every(Number.isFinite))
     assert.ok(indices.every(i=>i<m.vertexCount))

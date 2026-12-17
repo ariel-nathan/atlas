@@ -669,7 +669,7 @@ function museum(m:Mesh){
 export default {
   id:'museum',name:'Israel Museum and Shrine of the Book',issue:'ATLAS-0035',
   summary:'On the western hill, the Shrine’s low white lid faces a slab of black basalt. A stepped walk climbs past garden terraces to the stone galleries and the glass pavilions added in 2010.',
-  activities:[
+  observations:[
     'The pale walls stop just below the flat roofs, leaving narrow bands of glass.',
     'Terracotta blades shade the newer glass pavilions at both ends of the climb.',
     'Curved stone walls hold up broad terraces in Isamu Noguchi’s garden.'

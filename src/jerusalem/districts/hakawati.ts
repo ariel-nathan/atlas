@@ -9,7 +9,7 @@ const district: District = {
   name:'El-Hakawati and the American Colony',
   issue:'ATLAS-0038',
   summary:'The former al-Nuzha cinema opened as El-Hakawati in 1984. Farther north, the American Colony Hotel preserves the courtyard of a nineteenth-century Palestinian home.',
-  activities:[
+  observations:[
     'Red grilles flank the arched theatre door.',
     'A fountain stands between the hotel’s gallery and its low south terrace.',
     'Three arches open onto a balcony above the old Nablus Road frontage.'

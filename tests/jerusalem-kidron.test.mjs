@@ -20,7 +20,7 @@ test('all five anchors share the December claim and follow the mapped slope',()=
   assert.equal(district.issue,issue.id)
   assert.equal(district.id,issue.owner)
   assert.ok(district.summary.length<=240)
-  assert.equal(district.activities.length,3)
+  assert.equal(district.observations.length,3)
   assert.deepEqual(district.landmarks.map(site=>site.id),
     ['church-of-all-nations','gethsemane','mary-magdalene','absalom-monument','zechariah-benei-hezir'])
   assert.deepEqual([issue.from,issue.until],['2026-12-01','2027-01-01'])

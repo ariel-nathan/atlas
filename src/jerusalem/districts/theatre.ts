@@ -588,7 +588,7 @@ const theatre: District = {
   name:'Jerusalem Theatre',
   issue:'ATLAS-0037',
   summary:'In Talbiya, pale bands of stone curve around the Sherover Theatre. A promenade leads from its wide entrance plaza to the stepped court of the later Crown wing.',
-  activities:[
+  observations:[
     'Two rounded stone walls frame the Sherover entrance.',
     'Folded concrete forms cast shadows above the dark glass.',
     'The stage loft rises behind the lower terraces.',

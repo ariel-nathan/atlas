@@ -1,17 +1,24 @@
 {
   "name": "atlas",
   "version": "1.0.0",
-  "description": "Atlas — a human civilization simulation using raw WebGPU and WGSL",
+  "description": "Atlas — explore Jerusalem through time using WebGPU, WGSL and Rust",
   "directories": {
     "test": "tests"
   },
   "scripts": {
     "test": "node --test tests/*.test.mjs",
+    "test:geometry": "node tools/check-reconstruction.mjs",
     "test:browser": "node tools/browser.mjs",
+    "test:jerusalem": "node tools/jerusalem-browser.mjs",
+    "test:jerusalem:production": "node tools/jerusalem-browser.mjs --built",
     "test:production": "node tools/production.mjs",
     "film": "node tools/film.mjs",
-    "dev": "vite",
+    "library": "node tools/library.mjs",
+    "predev": "node tools/library.mjs && node tools/bake-dates.mjs",
+    "prebuild": "node tools/library.mjs",
+    "dev": "vite --host 127.0.0.1 --port 5175",
     "notes": "node tools/brief.mjs",
+    "bake:dates": "node tools/bake-dates.mjs",
     "bake:quarter": "node tools/quarter.mjs",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview"

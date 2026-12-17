@@ -15,6 +15,9 @@ export interface Landmark {
   yaw?: number
   /** A public-facing observation, with any material uncertainty made clear. */
   note: string
+  /** Optional vertical ground offset relative to this anchor in local metres.
+   * The supplied coordinates are world-aligned east and south offsets. */
+  footing?(east:number,south:number):number
   /** Model at local origin, bottom y=0. Include a short below-grade skirt. */
   build(mesh:MeshBuilder): void
 }
@@ -25,8 +28,8 @@ export interface District {
   issue: string
   /** Human-readable account of the modeled district, at most 240 characters. */
   summary: string
-  /** Plausible, simulated daily activities with local context. */
-  activities: string[]
+  /** Architectural features to look for in this district. */
+  observations: string[]
   landmarks: Landmark[]
 }
 

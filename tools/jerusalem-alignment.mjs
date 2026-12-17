@@ -154,7 +154,8 @@ function rasterize(triangle, {cells, step}) {
 function profile(landmark, control, grid) {
   const {id, lon, lat, clear} = landmark
   const origin = ground(lon,lat)
-  if (!Number.isFinite(clear) || clear < 0 || Math.hypot(...origin) > 4000)
+  // The outlying village sites use the same 16 km square as the renderer.
+  if (!Number.isFinite(clear) || clear < 0 || origin.some(m => !Number.isFinite(m) || Math.abs(m)>8000))
     throw new RangeError(`Invalid anchor or clearance for ${id}`)
   const builder = new MeshBuilder()
   landmark.build(builder)
@@ -312,7 +313,7 @@ function compareMap(models, {cells, step}, buildings) {
 
 /** Supply all nine districts after integration, or a subset for author review.
  * Include secondary landmarks in clearance so their roofs also count. */
-export function audit(districts, buildings, {fine=false}={}) {
+export function audit(districts, buildings, {fine=false, supplementary=[]}={}) {
   const models = [], grid = buildings ? {step:fine ? .125 : .5, cells:new Set()} : undefined
   for (const district of districts) {
     const control = controls.find(c => c.district === district.id)
@@ -320,6 +321,14 @@ export function audit(districts, buildings, {fine=false}={}) {
       throw new Error(`Missing landmark control match in ${district.id}`)
     for (const landmark of district.landmarks)
       models.push(profile(landmark, landmark.id === control.id ? control : null, grid))
+  }
+  // Additional sites without independent entrance controls contribute to
+  // clearance. They must never be reported as surveyed control matches.
+  for (const district of supplementary) {
+    if (controls.some(c => c.district === district.id))
+      throw new Error('Surveyed district in supplementary set: ' + district.id)
+    for (const landmark of district.landmarks)
+      models.push(profile(landmark, null, grid))
   }
   return {
     source:'© OpenStreetMap contributors, 2026-12-15, https://opendatacommons.org/licenses/odbl/1-0/',

@@ -3,12 +3,14 @@ import {createHash} from 'node:crypto'
 import {lstatSync,mkdirSync,readFileSync,readdirSync,writeFileSync} from 'node:fs'
 import {basename,join} from 'node:path'
 
+const january=year=>(year<0?'-':'')+String(Math.abs(year)).padStart(4,'0')+'-01-01'
+const yearLabel=year=>Math.abs(year)+(year<0?' BCE':' CE')
 const themes=[
   ['dates','Jerusalem through time',[]],
   ['places','Landmarks and districts',[]],
   ['land','Maps, imagery and terrain',['satellite','orbital','geodata','elevation','survey','gazetteer','atlas1865','atlas1945']],
   ['streets','Streets and buildings',['streets','paving','fabric','eraspatial']],
-  ['views','Time and navigation',['solar','minimap','globe','integration']],
+  ['views','Time and navigation',['solar','minimap','globe','integration','chronology']],
   ['methods','Evidence and testing',[]]
 ]
 const escape=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#39;")
@@ -49,9 +51,9 @@ function readIssues(root) {
     owners.add(owner)
     if(typeof brief!=='string'||!/^docs\/research\/[a-z0-9-]+\.md$/.test(brief))throw Error('Invalid brief path in '+name)
     const modern=district&&from==='2026-12-01'&&until==='2027-01-01'
-    const year=district&&typeof from==='string'?Number(from.slice(0,4)):undefined
-    const dated=district&&Number.isInteger(year)&&year>0&&year<2026&&
-      from===String(year).padStart(4,'0')+'-01-01'&&until===String(year+1).padStart(4,'0')+'-01-01'
+    const year=district&&typeof from==='string'?Number(from.slice(0,-6)):undefined
+    const dated=district&&Number.isInteger(year)&&year!==0&&year>=-999999&&year<2026&&
+      from===january(year)&&until===january(year===-1?1:year+1)
     if(district&&(typeof place!=='string'||!/^Jerusalem\b/i.test(place)||(!modern&&!dated)))throw Error('Expected Jerusalem with a valid dated interval in '+name)
     const source=read(join(research,basename(brief)))
     if(!source.trim())throw Error('Empty brief at '+brief)
@@ -440,7 +442,7 @@ function page(title,kicker,description,contents,html,record) {
   const toCity=record?.dated?'/?site=jerusalem&amp;year='+record.year:
     record?.owner==='atlas1865'||record?.owner==='atlas1945'?'/?site=jerusalem&amp;year='+record.owner.slice(5)+'&amp;map=1':
     record?.district?'/?site=jerusalem&amp;place='+record.owner:'/?site=jerusalem'
-  const visit=record?.dated?'Visit '+record.year+' CE':record?.district?'Visit this district':'Explore Jerusalem'
+  const visit=record?.dated?'Visit '+yearLabel(record.year):record?.district?'Visit this district':'Explore Jerusalem'
   const library=record?'<a href="index.html">Evidence library</a>':''
   return `<!doctype html>
 <html lang="en">
@@ -482,7 +484,7 @@ ${html}
 
 function detail(record) {
   const {id,owner,brief,district,place,from,until,title,theme,hash,rendered}=record
-  const period=district?`<dt>Model interval</dt><dd><time>${from}</time> up to but excluding <time>${until}</time></dd>`:''
+  const period=record.dated&&record.year<0?`<dt>Model year</dt><dd>${yearLabel(record.year)}</dd>`:district?`<dt>Model interval</dt><dd><time>${from}</time> up to but excluding <time>${until}</time></dd>`:''
   const source=`<h2 id="provenance">Source record</h2>
 <dl class="record">
 <dt>Assignment</dt><dd>${id} · ${owner}</dd>
@@ -492,7 +494,7 @@ ${period}
 <dt>SHA-256</dt><dd><code>${hash}</code></dd>
 </dl>
 <p class="caption">The digest identifies the brief’s UTF-8 text with LF line endings and no initial byte order mark. External pages can change after publication.</p>`
-  const scope=record.dated?'Jerusalem · '+record.year+' CE':district?'Jerusalem · December 2026':'Jerusalem · Shared research'
+  const scope=record.dated?'Jerusalem · '+yearLabel(record.year):district?'Jerusalem · December 2026':'Jerusalem · Shared research'
   return page(title,scope,theme[1]+'  /  '+id,rendered.contents,rendered.html+source,record)
 }
 
@@ -511,7 +513,7 @@ function index(records) {
     html+=`<h2 id="${id}">${label}</h2><ul class="subjects">`
     for(const record of members){
       const {id,path,place,title,district,rendered}=record
-      const name=(record.dated?record.year+' CE · ':'')+(district?place.replace(/^Jerusalem · /,''):title)
+      const name=(record.dated?yearLabel(record.year)+' · ':'')+(district?place.replace(/^Jerusalem · /,''):title)
       html+=`<li><a href="${path}"><strong dir="auto">${escape(name)}</strong><span class="caption">${id} · ${plural(rendered.count,'web link')}</span></a></li>`
     }
     html+='</ul>'

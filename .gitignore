@@ -8,3 +8,7 @@ test-results/
 .DS_Store
 Thumbs.db
 __pycache__/
+
+/public/survey/jerusalem/library/
+
+/.atlas-cache/

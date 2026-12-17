@@ -47,9 +47,9 @@ Use a dedicated clone of the authorized host. Keep it on `main` with no author w
 4. **Publish only the ledger.** Record the old and proposed ledger IDs. Compare the advertised ledger with the old ID and any source with the exact PR head. For a new assignment the source might not exist yet. Only the authorized lead publishes the ordinary fast-forward. Check the advertised IDs again immediately afterwards.
 
    ```sh
-   git ls-remote --refs --exit-code origin refs/heads/atlas-claims
-   git ls-remote --refs --exit-code origin refs/heads/history/jerusalem-test-9101
+   node tools/claims.mjs check-hosted origin OLD_LEDGER_SHA
    git push origin refs/heads/atlas-claims:refs/heads/atlas-claims
+   node tools/claims.mjs check-hosted origin
    ```
 
 5. **Audit before acting.** In a fresh clone repeat steps 1 and 2. Confirm the precise issue, owner, bounds and interval. For a verified submission compare the report, ledger head field, advertised source and PR head. The CLI recomputes the stored digest. Any separately authorized GitHub merge should require `--match-head-commit REVIEWED_SHA`. This conditions integration on the expected source even if it moved after the last read.
@@ -60,6 +60,8 @@ Use a dedicated clone of the authorized host. Keep it on `main` with no author w
 - **Source moved or disappeared.** Pause integration. Recover the author’s branch if missing. A changed scope needs correction against the accepted issue. For an updated head, run `review` again, repeat the evidence and code checks and write a fresh report. A previous receipt remains available as `git show OLD_LEDGER_SHA:review-ATLAS-9101.md`. Keep reviewed source branches available for future audits.
 - **Verification push lost to another write.** Recheck the PR, report, exact source and accepted in-review row in a new clone. If unchanged, submit the same decision against that new ledger parent. If any changed, reopen review. Never release a previously verified cell just to clear a stale status.
 
-## Recommended changes
+## What the lead checks
 
-Add a lead-side check that compares each advertised branch and PR head with the local tips before and after publication. Report missing local heads separately from changed remote heads. Preserve a permanent record of prior acceptance across renewed review. In the current [CLI](../../tools/claims.mjs), reopening drops the active receipt and `release` checks only the current status. A previously verified place therefore needs an explicit retention rule during renewed review. Keep host ledger writes limited to the lead. A reviewer string alone cannot establish who performed a review.
+The [CLI](../../tools/claims.mjs) checks the local ledger and source branches before reading the advertised tips. Use the full accepted ledger ID in place of `OLD_LEDGER_SHA`. The preflight permits a descendant proposal and expects that original ID on the host. After publication, omit the argument to require equality. Both invocations check each review against the hosted source branch. A successful read describes one moment in time. Compare the PR head separately at integration.
+
+Reopening a verified claim keeps a pointer to the last approved ledger. Its receipt remains verifiable, and `release` cannot free the cell. Restrict publication to the lead. A reviewer string alone cannot establish who performed a review.

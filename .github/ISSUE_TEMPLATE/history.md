@@ -1,5 +1,5 @@
 ---
-name: Historical settlement
+name: A place in history
 about: Research and implement one place for a bounded time interval
 title: "[History] "
 ---
@@ -9,9 +9,10 @@ title: "[History] "
 - Atlas ID, place and contemporary names
 - Dates as stated in the sources and normalized start and exclusive end
 - Geographic footprint in WGS 84 with any shared borders or connections
-- Acceptance tests for scale, chronology, simulation and visuals
+- What changed here and what evidence lets a viewer see that change?
+- Acceptance tests for scale, chronology and the rendered view
 - Candidate owner, branch and path to the historical brief
-- Ledger commit and owning agent once assigned
+- Ledger commit and contributor once assigned
 
 ## Research plan
 

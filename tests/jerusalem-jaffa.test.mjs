@@ -22,8 +22,8 @@ test('Jaffa and Mamilla use the December cell and independent mapped controls',(
   assert.deepEqual(['2026-11-30','2026-12-01','2026-12-31','2027-01-01'].map(covered),
     [false,true,true,false])
   assert.ok(district.summary.length<=240)
-  assert.equal(district.activities.length,3)
-  assert.ok(district.activities.every(detail=>detail.length<80 && detail.endsWith('.')))
+  assert.equal(district.observations.length,3)
+  assert.ok(district.observations.every(detail=>detail.length<80 && detail.endsWith('.')))
   assert.deepEqual(origin(gate),[35.2275435,31.7766282])
   assert.ok(Math.hypot(...delta(origin(avenue),eastEnd.map((v,i)=>(v+westEnd[i])/2)))<.05)
   for(const site of district.landmarks) {

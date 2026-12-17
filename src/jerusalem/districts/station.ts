@@ -499,7 +499,7 @@ const station: District = {
   name: 'First Station and Railway Park',
   issue: 'ATLAS-0036',
   summary: 'The 1892 passenger hall and its lower wings survive beside a timber deck. The station closed in 1998 and reopened for cultural use in 2013. A planted path follows the railway south.',
-  activities: [
+  observations: [
     'Round vents punctuate the stone shoulders beside the upstairs windows.',
     'Iron brackets spread beneath the platform roof.',
     'Two steel rails frame a strip of timber-patterned concrete in the park.',

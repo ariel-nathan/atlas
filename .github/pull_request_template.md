@@ -8,8 +8,8 @@ Summarize the evidence for this place at this time. For each important claim, in
 
 ## Implementation and tests
 
-List code, assets and attributions. Explain the geographic controls and temporal boundaries. Include the orbit and ground views, reproducible checks, before and after dates, performance results, known gaps and any effects on another site.
+List code, assets and attributions. Explain the geographic controls and temporal boundaries. Give a saved view, what to look for and a comparison date if available. Include reproducible checks, performance results, known gaps and any effects on another site.
 
 ## Main-thread review
 
-The main thread will claim review on the exact commit, check the brief and code against the sources, run the simulation, and record any changes requested or its verification. Additional commits reopen review.
+The main thread will claim review on the exact commit, check the brief and code against the sources, inspect the rendered change, and record any changes requested or its verification. Additional commits reopen review.

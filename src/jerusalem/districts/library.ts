@@ -527,7 +527,7 @@ const library:Landmark & {footing:typeof footing}={
 const district:District={
   id:'library',name:'National Library of Israel',issue:'ATLAS-0034',
   summary:'A deep curve of pale limestone hangs above the glazing along Ruppin Road. On the higher side of the site, two curved supports frame the entrance from Kaplan Street.',
-  activities:[
+  observations:[
     'Rounded stones frame small openings in the façade.',
     'Tall timber frames divide the glass below the overhang.',
     'A dark circle interrupts the pale roof above the reading halls.'

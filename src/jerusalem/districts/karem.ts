@@ -11,7 +11,7 @@ const karem:District = {
   issue:'ATLAS-0039',
   name:'Ein Karem',
   summary:'At the foot of the mosque a spring feeds a stone trough. Across the valley the clock tower of St John faces two church terraces rising above the red roofs and cypresses.',
-  activities:[
+  observations:[
     'Three stone arches shade the spouts below the mosque.',
     'Pointed windows flank the 1895 portal of St John.',
     'Five gilded domes rise above the Visitation’s tiled roof.'

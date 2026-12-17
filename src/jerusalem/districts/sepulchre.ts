@@ -1183,7 +1183,7 @@ const district:District = {
   name:'Christian Quarter',
   issue:'ATLAS-0002',
   summary:'A red roof caps the Holy Sepulchre’s bell tower. Across the court stands the square minaret of the Mosque of Omar. A pale stone pyramid tops the Redeemer’s tower farther east.',
-  activities:[
+  observations:[
     'A short ladder rests below the window above the sealed doorway.',
     'An eight-sided balcony crowns the square minaret.',
     'Four arches line each face below the Redeemer’s pointed roof.'

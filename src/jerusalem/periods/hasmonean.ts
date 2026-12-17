@@ -30,7 +30,7 @@ const period: Period = {
   issue: 'ATLAS-0026',
   id: 'hasmonean',
   year: -100,
-  style: 'herodian',
+  style: 'hasmonean',
   name: 'Hasmonean Jerusalem',
   summary: 'The Temple stands on the eastern hill. A stone circuit reaches across the valley and around a western ridge where houses still leave room for gardens.',
   evidence: 'Excavated walls and waterworks anchor the scene. The square Temple court follows one reading of later texts. The palace site, several tomb dates and most lanes are uncertain.',
