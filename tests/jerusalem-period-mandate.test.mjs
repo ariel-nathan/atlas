@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs'
 import {MeshBuilder, VERTEX_STRIDE} from '../src/mesh.ts'
 import {ll} from '../src/jerusalem/period.ts'
 import period from '../src/jerusalem/periods/mandate.ts'
-import {city, fourteenC, town} from '../src/jerusalem/periods/mandate/survey.ts'
+import {city, fourteenC, tenB, town} from '../src/jerusalem/periods/mandate/survey.ts'
 
 const claim=JSON.parse(readFileSync(new URL('../docs/issues/ATLAS-0018.json',import.meta.url)))
 const [west,south,east,north]=claim.bounds[0]
@@ -265,13 +265,15 @@ function outline(l){
   return hull(pts)
 }
 
-test('station and hotel buildings clear adjacent roofs and streets at their full width',()=>{
+test('station, hotel and gate buildings clear adjacent streets at their full width',()=>{
   // The first 57 volumes include joined wings of larger compounds.
   const buildings=period.buildings.slice(57).map((b,i)=>({name:'#'+(57+i),points:b.points}))
-  const stops=period.landmarks.filter(l=>/station|yard|customs|khan|scots|assembly|press|imperial/.test(l.id))
+  const stops=period.landmarks.filter(l=>/station|yard|customs|khan|scots|assembly|press|imperial|junction/.test(l.id))
     .map(l=>({name:l.id.slice(8),points:outline(l)}))
   const shapes=[...buildings,...stops]
-  for(const [i,a] of shapes.entries()){
+  // St Louis and St George’s each have joined wings bordering the approach.
+  const wings=[27,28,29,30,40,41,42].map(i=>({name:'#'+i,points:period.buildings[i].points}))
+  for(const [i,a] of [...shapes,...wings].entries()){
     for(const b of shapes.slice(i+1)){
       assert.ok(!overlaps(a.points,b.points),a.name+' / '+b.name)
     }
@@ -381,5 +383,129 @@ test('freight and passenger ranges share grade, and rail tops meet the outgoing 
   for(let i=1;i<samples.length;i++){
     const rise=heights[i]-heights[i-1]
     assert.ok(rise>0&&rise/distance(samples[i],samples[i-1])<.01)
+  }
+})
+
+test('the four roads meet above the gate and the two western entrances share a continuous square',()=>{
+  const forecourt=line('Damascus Gate · forecourt'),stairs=line('Damascus Gate · steps and portal')
+  const approaches=['Street of the Prophets','Road along the northern wall',
+    'Nablus road','Northern and eastern approach']
+  for(const name of approaches){
+    assert.ok(line(name).points.some(p=>distance(p,forecourt.points[0])<.01),name)
+  }
+  assert.deepEqual(forecourt.points.at(-1),stairs.points[0])
+  assert.ok(forecourt.width>10&&stairs.width<4)
+  assert.ok(distance(stairs.points[2],loc(landmark('damascus')))<.05)
+  const descent=line('From Damascus Gate to the Valley')
+  assert.deepEqual(descent.points[0],stairs.points.at(-1))
+  assert.ok(descent.points.some(p=>distance(p,line('North–south bazaars').points.at(-1))<.01))
+  const carriage=line('Jaffa Gate · carriage opening'),arch=line('Jaffa Gate · pedestrian opening')
+  const jaffa=line('Jaffa Road · shops to gate')
+  assert.deepEqual(line('Jaffa Road').points.at(-1),jaffa.points[0])
+  const wallRoad=line('Road along the northern wall'),entry=line('Lane to New Gate')
+  assert.ok(jaffa.points.some(p=>distance(p,wallRoad.points[0])<.01))
+  assert.ok(wallRoad.points.some(p=>distance(p,entry.points[0])<.01))
+  assert.deepEqual(entry.points.at(-1),line('St Francis Road').points[0])
+  const left=line('Jaffa Gate to New Gate').points.at(-1),right=line('New Gate to Damascus Gate').points[0]
+  assert.ok(entry.points.some(p=>distance(p,[(left[0]+right[0])/2,(left[1]+right[1])/2])<.1))
+  assert.deepEqual(jaffa.points.at(-1),carriage.points[0])
+  assert.deepEqual(line('Hinnom valley road').points[0],carriage.points[0])
+  assert.deepEqual(line('David Street · via Suwayqat Allun').points[0],carriage.points.at(-1))
+  assert.ok(jaffa.points.some(p=>distance(p,line('Mamilla Road').points.at(-1))<.01))
+  assert.ok(jaffa.points.some(p=>distance(p,arch.points[0])<.01))
+  assert.ok(distance(arch.points[3],loc(landmark('jaffa')))<.05)
+  assert.ok(carriage.width>=8&&arch.width<4)
+  // Test the full-width carriage route against the upper stonework.
+  const upper=outline(landmark('jaffa'))
+  for(const [a,b] of edges(carriage.points).slice(1)){
+    const steps=Math.ceil(3*distance(a,b))
+    for(let i=0;i<=steps;i++){
+      const x=a[0]+(b[0]-a[0])*i/steps,z=a[1]+(b[1]-a[1])*i/steps
+      assert.ok(!contains(upper,[x,z]))
+      for(const [[u,v],[e,f]] of edges(upper)){
+        const t=Math.min(1,Math.max(0,((x-u)*(e-u)+(z-v)*(f-v))/((e-u)**2+(f-v)**2)))
+        assert.ok(Math.hypot(x-u-t*(e-u),z-v-t*(f-v))>carriage.width/2)
+      }
+    }
+  }
+})
+
+test('the measured jamb, uphill levels, curved steps and surveyed frontage survive at Bab al-Amud',()=>{
+  const surface=(x,z)=>period.pads.find(p=>contains(p.outline,[x,z]))?.altitude
+  const d=landmark('damascus'),{vertices:v,indices}=mesh(d)
+  assert.equal(surface(...loc(d)),754.02)
+  assert.ok(distance(tenB(174,1147),loc(d))<9)
+  assert.ok(Math.abs(surface(-86,-574)-2481*.3048)<.1)
+  assert.ok(Math.abs(surface(-101,-615)-2491*.3048)<.1)
+  for(const name of ['Jaffa Gate · carriage opening','Jaffa Gate · pedestrian opening']){
+    for(const pt of line(name).points)assert.equal(surface(...pt),770.75)
+  }
+  const c=Math.cos(-2.42),s=Math.sin(-2.42),steps=new Set()
+  let west=0,east=0,upper=0
+  for(let i=0;i<v.length;i+=VERTEX_STRIDE){
+    const u=c*v[i]-s*v[i+2],z=s*v[i]+c*v[i+2],h=v[i+1]
+    if(v[i+9]===14&&v[i+4]>.95&&z>=10&&z<=21&&Math.abs(u)<5&&h>.2&&h<2)
+      steps.add(Math.round(h*1000))
+    if(z>24&&z<61&&h>5.2){
+      if(u>7)west++
+      if(u< -17)east++
+      assert.ok(Math.abs(u+8)>9,'the middle of the street must remain clear')
+    }
+    if(z>28&&z<48&&u< -21&&h>3&&h<4)upper++
+  }
+  assert.deepEqual([...steps].sort((a,b)=>a-b),Array.from({length:10},(_,i)=>335+170*i))
+  assert.equal(west+east,0,'the two market wings were taken down in 1937')
+  assert.ok(upper>0,'the retaining bank survives')
+  // Neither the outer lintel nor the abbreviated inner arch can block
+  // the width of the lane at head height, including the stone reveals.
+  const radius=line('Damascus Gate · steps and portal').width/2
+  for(let k=0;k<indices.length;k+=3){
+    const tri=[]
+    for(let j=0;j<3;j++){
+      const t=indices[k+j]*VERTEX_STRIDE
+      tri.push([c*v[t]-s*v[t+2],v[t+1],s*v[t]+c*v[t+2]])
+    }
+    if(tri.every(([,h])=>h<.2)||tri.every(([,h])=>h>2.36))continue
+    if(tri.every(([,,z])=>z>8)||tri.every(([,,z])=>z< -8))continue
+    assert.ok(tri.every(([u])=>u>radius)||tri.every(([u])=>u< -radius))
+  }
+  assert.ok(distance(loc(landmark('junction')),[-112,-592])<.1)
+  assert.equal(period.buildings.some(b=>contains(b.points,[-373,-3])),false,
+    'check the wall-side interval outside Jaffa Gate against this edition')
+})
+
+test('al-Wad descends to the Cotton turn and connects the side lanes on both banks',()=>{
+  const base=(x,z)=>8+.01*x-.02*z,g=period.grade(base)
+  for(const pt of [[-190,-223],[5,-630],[455,-296],[100,83],[-617,1059]])
+    assert.equal(g(...pt),base(...pt))
+  const street=line('From Damascus Gate to the Valley').points,alt=pt=>g(...pt)+750
+  const end=street.findIndex(([x,z])=>x===207.5&&z===-89)
+  assert.ok(end>=15)
+  for(const [x,z,feet] of [[-17,-457,2442.1],[50.5,-382,2427],[93,-332,2418],
+      [120,-300,2413],[134,-286,2412]])assert.ok(Math.abs(alt([x,z])-feet*.3048)<.05)
+  assert.ok(Math.abs(alt([135,-382])-750)<.15)
+  assert.ok(Math.abs(alt([194,-286])-740)<.15)
+  assert.ok(Math.abs(739-alt(street[end])-(2420.4-2399)*.3048)<.01)
+  // Wilson’s two spots south of Cotton support a climb to the upper crossing.
+  const chain=line('Chain Street · Tariq Bab es-Silsila').points
+  assert.deepEqual(chain[0],line('David Street · via Suwayqat Allun').points.at(-1))
+  assert.ok(chain.some(pt=>distance(pt,street[end+3])<.01))
+  assert.ok(Math.abs(alt(street[end+1])-734)<.02)
+  assert.ok(Math.abs(alt(street[end+3])-739.79)<.02)
+  for(let i=end;i<end+3;i++){
+    const a=street[i],b=street[i+1],rise=alt(b)-alt(a)
+    assert.ok(rise>0&&rise/distance(a,b)<.22)
+  }
+  const main=street.slice(0,end+1)
+  for(let i=1;i<main.length;i++){
+    const a=main[i-1],b=main[i],fall=alt(a)-alt(b)
+    assert.ok(fall>0&&fall/distance(a,b)<.22)
+  }
+  for(const name of ['Bab an-Nadhir','Bab al-Hadid','Cotton merchants’ street']){
+    const lane=line(name).points
+    const i=lane.findIndex(pt=>main.some(r=>distance(pt,r)<.02))
+    assert.ok(i>=0&&i<lane.length-1)
+    assert.ok(alt(lane.at(-1))>alt(lane[i]))
+    if(i>0)assert.ok(alt(lane[0])>alt(lane[i]))
   }
 })

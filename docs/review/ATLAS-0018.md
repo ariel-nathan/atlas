@@ -1,7 +1,5 @@
 ## Claim
 
-Closes #71
-
 The mandate agent authored [ATLAS-0018](https://github.com/ariel-nathan/atlas/issues/71) on `history/jerusalem-mandate`. See the [ledger assignment](https://github.com/ariel-nathan/atlas/blob/atlas-claims/registry.json) and the [research brief](https://github.com/ariel-nathan/atlas/blob/history/jerusalem-mandate/docs/research/jerusalem-mandate.md) at `docs/research/jerusalem-mandate.md`.
 
 The claim covers Jerusalem, 35.146–35.316° E and 31.705–31.849° N, from 1 January 1945 up to 1 January 1946, exclusive.
@@ -20,11 +18,15 @@ The lead identified an error in my original hotel location. Hotel Citadel now st
 
 I read 770.75 m at the outer jamb of Jaffa Gate on [10.C, survey of 1935](https://humanities-collections.exeter.ac.uk/dame/s/en/item/2355), p. 25. [Wilson’s 1865 plan](https://commons.wikimedia.org/wiki/File:1865_Ordnance_Survey_of_Jerusalem_Old_City_full_map.jpg), Bab al-Khalil, places the gate and hotel street within 0.22 m of that reading. In `levels.ts` a shared court and interpolated lane surfaces join the uphill observations at 2,537 ft and 2,540 ft. The hall and freight warehouse likewise share the +3.814 m station terrace. Track heights are interpolated from the turntable to the running line. Between z 844 and 1,395 m the reconstructed centre lines sampled at intervals of at most 0.4 m had peak gradients near 2.4% on the running line and 2.6% on the siding approaches. These are rendering checks. No engineered profile survives in the source sheets checked here.
 
+The [Survey of Palestine, 10.A–10.C](https://humanities-collections.exeter.ac.uk/dame/s/en/item/2355), pp. 23–25, shows the market ranges, curved flight and **754.02 m** jamb at Damascus Gate. [September 1937 demolition](https://www.loc.gov/item/2019707374/) and [Matson’s 1940–46 view](https://www.loc.gov/item/2019712365/) fix the change. The 1945 approach opens into a wide paved forecourt with a short stair up the cut bank. The revised plan shows a break in the wall-side frontage at Jaffa Gate. The upper junction, hospital frontage and street to New Gate follow the maps. The [October 1938 view down Jaffa Road](https://www.loc.gov/item/2019709589/) informs the low tiled roofs. The walk through the Jaffa arch and carriage opening beside it join David Street on one terrace.
+
+On al-Wad, Wilson’s street levels guide the descent for about 509 m to the Cotton turn. A gradual adjustment of up to 1.26 m preserves the difference from the adopted 739 m court. The short rise to Chain Street follows the 2,404 and 2,423 ft marks. The lower reading is less clear. The two gateway passages, market bay divisions, exact steps and side-lane heights are approximations. See the brief for each coordinate and height control.
+
 ## Implementation and tests
 
-The new period in `src/jerusalem/periods/mandate.ts` and its companion directory provide 149 zones, 115 traces, 86 terrain polygons including the narrow interpolated strips, 129 secondary building volumes and 28 detailed landmarks. The custom meshes together have 336,104 vertices and 169,364 triangles before shared terrain and housing. All geometry is original. The government sheets are public domain as catalogued on Commons. No image files, external dependencies or changes to other years are included.
+The new period in `src/jerusalem/periods/mandate.ts` and its companion directory provide 150 zones, 123 traces, 248 terrain polygons including the narrow interpolated strips, 149 secondary building volumes and 29 detailed landmarks. The custom meshes together have 348,236 vertices and 175,506 triangles before shared terrain and housing. All geometry is original. The government sheets are public domain as catalogued on Commons. No image files, external dependencies or changes to other years are included.
 
-All fourteen period tests passed. The repository suite passed all 54 tests. TypeScript reported no errors.
+All 17 period tests and the complete suite of 57 tests passed. Strict TypeScript and whitespace checks passed. The new checks include the gates, stair treads, street joins, market clearance, terrain profile and side streets.
 
 ```sh
 node --test tests/jerusalem-period-mandate.test.mjs
@@ -32,10 +34,16 @@ node --test 'tests/*.test.mjs'
 tsc --ignoreConfig --moduleResolution bundler --target es2023 --module esnext --strict --allowImportingTsExtensions --noEmit --noUnusedLocals src/jerusalem/periods/mandate.ts
 ```
 
-I inspected the individual models in a local CPU preview at 43° vertical field of view and 0.55 radians pitch. At 1.65 m eye height, look north along the pavement from its south end, then north from the parvis toward the braced doors. An additional run used the integrated terrain, DEM and WebAssembly planner. It yielded 16,235 representative houses and 880,670 triangles in 657 blocks. I checked the seven railway area cameras, their shared aerial view and the station and Hotel Citadel at eye height. The preview omits most planting and shader effects. The full WebGPU view and frame rate remain for integration review.
+I inspected the individual models in a local CPU preview at 43° vertical field of view and 0.55 radians pitch. At 1.65 m eye height, look north along the pavement from its south end, then north from the parvis toward the braced doors. An additional run used the integrated terrain, DEM and WebAssembly planner. It yielded 16,228 representative houses and 886,161 triangles in 666 blocks. I checked the seven railway area cameras, their shared aerial view and the station and Hotel Citadel at eye height. The preview omits most planting and shader effects.
 
 Room divisions, façade colours, many heights and both grades along the retaining face are estimates. The outer survey may displace a street frontage by tens of metres. Peripheral villages and agriculture are selective.
 
+The latest offline check used the integrated `gradePeriod` and sampled the triangulated street surfaces every 0.35 m or less. From the inner gate to Cotton the steepest interval was about 19%. The Bab an-Nadhir, Bab al-Hadid and Cotton approaches reached 13%, 10% and 15%. The crossing at Chain Street reached 739.67 m after the short 21% ascent. The street along the crossing peaked at 17%. I also checked overhead and oblique views of the three gates, the new Nablus Road stop, the hotel and the al-Wad junctions. At 0.4 m spacing I found no ground showing through the modeled stone and road aprons. Edge heights and stairs remain estimates.
+
 ## Main-thread review
 
-The first integrated review found that the wall crossed the entrance to Jaffa Gate and the lane by the Western Wall sat too low. I moved the wall to the northern corner shown on the plan, adjusted both camera views, raised the lane from 725 m to 729 m and rebuilt the six large courses. New tests check the full width of the connecting wall at the gate façade and count the exposed masonry courses relative to the pavement. Local previews now include the adjoining wall and both levels of the precinct. A subsequent comparison identified a station pin too far south. I separated the northern pavilion from the customs warehouse and traced six siding connections and the approach roads. Tests check that the tracks, roads and surrounding buildings stay clear, the six rail joints match the height and inner gauge of the adjoining track, and the concrete roof replaces the earlier gable. Independent browser review of the updated commit remains pending.
+For the terrain use the integrated `Period.grade` hook before landmark grading and flat pads. Check the route from Nablus Road through the gate to Cotton and Chain Street. At Jaffa Gate compare the turn from Mamilla with the pedestrian arch and adjacent carriageway. Compare the vacant forecourt with the 1935 shops removed in 1937. The GPU check of this revision remains with the lead.
+
+The first integrated review found that the wall crossed the entrance to Jaffa Gate and the lane by the Western Wall sat too low. I moved the wall to the northern corner shown on the plan, adjusted both camera views, raised the lane from 725 m to 729 m and rebuilt the six large courses. New tests check the full width of the connecting wall at the gate façade and count the exposed masonry courses relative to the pavement. Local previews now include the adjoining wall and both levels of the precinct. A subsequent comparison identified a station pin too far south. I separated the northern pavilion from the customs warehouse and traced six siding connections and the approach roads. Tests check that the tracks, roads and surrounding buildings stay clear, the six rail joints match the height and inner gauge of the adjoining track, and the concrete roof replaces the earlier gable.
+
+Closes #71

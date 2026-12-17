@@ -1,6 +1,6 @@
 import type { Period } from '../../period.ts'
 import type { Sheet } from './survey.ts'
-import { city, fourteenA, fourteenC, metres, north, read, south, thirteenD, town, west } from './survey.ts'
+import { city, fourteenA, fourteenC, metres, north, read, south, tenB, thirteenD, town, west } from './survey.ts'
 
 /** Secondary roof symbols on Survey of Palestine sheets.
  * Preserve enclosed and open yards instead of infilling the compounds.
@@ -47,7 +47,7 @@ export function institutions():NonNullable<Period['buildings']> {
   core(11,693,400,707,397,716,416,705,421)
   // Cathedral School and St George's, north of the walls.
   core(10,945,231,955,233,948,265,937,264)
-  core(12,970,222,982,214,995,220,990,237,974,234)
+  core(12,977,222,981,223,981,229,990,230,989,214,996,224,995,242,988,238,975,235)
   core(16,976,234,1013,244,1014,251,976,246)
   core(11,978,245,993,246,990,267,976,266)
   core(12,1016,424,1049,424,1048,440,1016,440)
@@ -64,9 +64,11 @@ export function institutions():NonNullable<Period['buildings']> {
   // Old City sheet gives the edges of St Louis, the Austrian Hospice,
   // St Anne and the Armenian convent ranges more clearly.
   const old=group(city)
-  old(12,45,569,87,560,93,577,53,596)
-  old(12,46,569,58,578,72,615,63,619)
-  old(12,69,604,99,587,105,596,72,614)
+  const frontage=group(metres)
+  // The hospital has a recessed court and two separate projecting wings.
+  frontage(12,-550,-291,-540,-293,-530,-274,-524.8,-251.5,-533,-247,-550,-278)
+  frontage(12,-535,-276,-528,-278,-523,-280,-525,-298,-511,-304,-503,-272,-530,-258)
+  frontage(12,-511,-304,-500,-310,-492,-272,-501,-265)
   old(12,710,480,720,467,758,480,752,503,714,492)
   old(10,1143,358,1179,349,1190,372,1156,387)
   old(11,423,1158,445,1149,462,1160,451,1179,425,1179)
@@ -171,7 +173,6 @@ export function institutions():NonNullable<Period['buildings']> {
   east(9,663,614,677,615,672,625,664,625)
   east(8,664,638,678,634,686,642,672,652)
 
-  const frontage=group(metres)
   // Salmon J3–4. The rectangle enclosing the uphill court lies apart
   // from the five balcony bays. The low strip by the gate stays separate.
   frontage(11,-333.66,-35.44,-311.34,-63.56,-310.17,-46.79,-320.83,-33.21)
@@ -182,5 +183,33 @@ export function institutions():NonNullable<Period['buildings']> {
   frontage(5,-317,29,-298,22,-296,27,-313,32)
   frontage(10,-256,24,-260,1,-249,0,-247,24)
   frontage(11,-243,24,-241,10,-218,7,-217,24)
+  // 10.A–B. The road junction outside Damascus Gate. The wedge
+  // facing both streets is modeled in squares.ts.
+  frontage(8,-120,-620.6,-111.3,-625.2,-103.6,-606.4,-113.4,-607.6)
+  frontage(8,-177.8,-612.6,-172.1,-629.4,-151.4,-620,-155.4,-602.1)
+  frontage(8,-200.4,-623.3,-196.2,-635.6,-175.8,-630.8,-180.6,-613)
+  frontage(8,-223,-634.6,-218.9,-649,-197.8,-644.6,-203,-624.4)
+  frontage(10,-168.2,-715.6,-156,-720.3,-137,-673,-152,-664)
+  frontage(9,-185.4,-521.1,-171.2,-539.2,-162.2,-531.4,-176.2,-514.2)
+  frontage(8,-170.2,-540.6,-157.6,-555.5,-149.4,-548.8,-161.2,-534.3)
+  frontage(5,-241,-463,-236,-535,-230,-535,-234,-463)
+  // Government offices, the narrow ranges beside the road and mill.
+  const offices=group(tenB)
+  offices(11,118,916,216,878,231,916,139,966)
+  offices(6,183,949,215,929,218,934,187,956)
+  offices(5,253,914,286,897,289,904,255,919)
+  offices(10,235,808,266,794,280,825,249,838)
+  offices(7,221,817,234,811,242,827,228,831)
+  offices(8,109,698,121,693,130,721,119,724)
+  offices(8,110,745,122,741,128,760,114,763)
+
+  // 10.C. Wall-side frontage outside Jaffa Gate. The last short row
+  // and the paved crossing are drawn at street scale in squares.ts.
+  frontage(8,-430,-46,-424,-51,-398,-28,-396,-18)
+  // The 1945 plan shows an open interval in this line.
+  frontage(10,-437,-7,-417,0,-428,16,-446,7)
+  frontage(10,-413,8,-359,40,-367,55,-417,25)
+  frontage(8,-401,62,-387,49,-368,58,-366,80,-378,77)
+  frontage(9,-375,98,-364,96,-364,125,-380,126)
   return masses
 }

@@ -1,5 +1,6 @@
 import type { Period, Trace, Zone } from '../period.ts'
-import type { Landmark, Point } from '../types.ts'
+import type { Ground, Landmark, Point } from '../types.ts'
+import { grade } from './mandate/valley.ts'
 import { city, fourteenA, fourteenC, metres, town } from './mandate/survey.ts'
 import { oldCity, pads } from './mandate/oldCity.ts'
 import { grades } from './mandate/levels.ts'
@@ -7,6 +8,7 @@ import { outer } from './mandate/outer.ts'
 import { aqsa, hall, rock, sanctuary } from './mandate/east.ts'
 import { hurva, mughrabi, tiferet } from './mandate/quarters.ts'
 import { dormition, omar, redeemer, sanSalvador, sepulchre } from './mandate/churches.ts'
+import { fork } from './mandate/squares.ts'
 import { citadel, citadelCentre, damascus, jaffa } from './mandate/gates.ts'
 import { hotel, ymca } from './mandate/julian.ts'
 import { institutions } from './mandate/institutions.ts'
@@ -41,14 +43,16 @@ const landmarks:Landmark[]=[
     'The bell tower, finished in 1898, rises above the lanes of the Muristan. This view simplifies the adjoining cloister.'),
   site('mandate-salvador','San Salvador',city(268,595),17,116,.42,sanSalvador,
     'The Franciscan bell tower has the upper storey added in 1932. The surrounding convent is represented only in outline.'),
-  site('mandate-jaffa','Jaffa Gate · Bab al-Khalil',city(285,921),10,48,-1.96,jaffa,
+  site('mandate-jaffa','Jaffa Gate · Bab al-Khalil',city(285,921),10,89,-1.91,jaffa,
     'The Ottoman clock tower had been removed in 1922. The road beside the gate connects Mamilla and Jaffa Road to the head of David Street.'),
   site('mandate-citadel','Citadel and Tower of David',city(...citadelCentre),39,213,-.97,citadel,
     'The Ottoman minaret and the great rectangular tower mark opposite corners of a long courtyard south of Jaffa Gate.'),
   site('mandate-imperial','Hotel Citadel · later the New Imperial',metres(-278,20),12,61,-.33,imperial,
     'Five balcony bays face the square inside Jaffa Gate. The hotel above the shops is labelled Citadel on the survey. Its owners later used the name Imperial.'),
-  site('mandate-damascus','Damascus Gate · Bab al-Amud',city(562,336),19,93,-2.6,damascus,
-    'The recessed entrance sits between two tall flanking towers. Inside the gate the principal lanes fork toward the bazaars and the Valley.'),
+  site('mandate-junction','Nablus Road junction',metres(-112,-592),8,91,.29,fork,
+    'A wedge of buildings separates the roads to Nablus and the new western districts. The survey fixes their shape. Doorways, shutters and upper windows are estimates.'),
+  site('mandate-damascus','Damascus Gate · Bab al-Amud',city(562,336),19,109,-2.68,damascus,
+    'The shops that once lined this approach came down in 1937. An open paved forecourt now leads from Nablus Road to the steps between the towers.'),
   site('mandate-zion','Dormition Abbey',city(430,1445),25,139,-.69,dormition,
     'The round church, its pointed turrets and a separate clock tower stand just outside Zion Gate. The abbey was completed in 1910.'),
   site('mandate-ymca','Jerusalem YMCA',town(482,870),41,186,1.56,ymca,
@@ -81,7 +85,7 @@ const landmarks:Landmark[]=[
     'Twelve shallow domes cover the 1924 church beside Gethsemane. The coloured field in the pediment suggests the 1930 mosaic.')
 ]
 
-const period:Period={
+const period:Period & {grade:(base:Ground)=>Ground}={
   id:'mandate',
   issue:'ATLAS-0018',
   year:1945,
@@ -94,7 +98,7 @@ const period:Period={
     'Iron braces cover the south entrance of the Holy Sepulchre.',
     'The YMCA tower and King David Hotel face each other across Julian’s Way.'
   ],
-  zones,routes,landmarks,buildings:institutions(),
+  zones,routes,landmarks,grade,buildings:institutions(),
   pads:[...pads,...grades]
 }
 export default period
