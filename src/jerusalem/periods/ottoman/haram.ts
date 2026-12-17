@@ -283,6 +283,14 @@ function portal(m: MeshBuilder, eastern: boolean) {
   }
 }
 
+/** Project west from the upper portal along the 95 m covered street.
+ * Wilson's end levels are about 2,420 and 2,399 ft. The illustrative
+ * drop from the 739 m pad tracks the vault. Extend it to the fountain. */
+export function cottonFooting(east: number, south: number) {
+  const run = south*Math.sin(.158)-east*Math.cos(.158)
+  return -Math.max(0,Math.min(run,95))*.064
+}
+
 export function cottonHall(m: MeshBuilder) {
   // The lower end descends to the valley street. The pitch is conjectural.
   m.push(0,0,0,pi/2+.158)

@@ -3,7 +3,7 @@ import type { Period } from '../period.ts'
 import { place, survey } from './ottoman/survey.ts'
 import { podium, routes, zones } from './ottoman/plan.ts'
 import { shrine, rock } from './ottoman/rock.ts'
-import { courts, western, southCourt, qibli, cotton, cottonHall } from './ottoman/haram.ts'
+import { courts, western, southCourt, qibli, cotton, cottonHall, cottonFooting } from './ottoman/haram.ts'
 import { aqueductBridge, nazir, southernFountain } from './ottoman/water.ts'
 import { church, muristan } from './ottoman/church.ts'
 import { damascus, eastern, jaffa, sahira, southOpening, westCourt, zion } from './ottoman/gates.ts'
@@ -19,7 +19,14 @@ const ottoman: Period = {
     'Grey metal and older mosaics cover the Dome of the Rock.',
     'An open timber cone and a tall belfry rise above the Holy Sepulchre.'
   ],
-  pads: [{ outline: podium, altitude: 739 }],
+  pads: [
+    { outline: podium, altitude: 739 },
+    // Al-Wad meets the lower gate 6.08 m beneath the eastern court.
+    // The crossing lane begins its climb to the west. See the Wilson
+    // street levels in the brief. Keep the terraces close to the junction.
+    { outline: [[199,-114],[208,-115],[212,-99],[212,-80],[203,-79],[201,-97]], altitude: 732.92 },
+    { outline: [[193,-96],[198,-97],[199,-89],[194,-88]], altitude: 733.9 }
+  ],
   routes, zones,
   landmarks: [
     place('rock','Dome of the Rock',rock,34,116,.56,
@@ -40,9 +47,9 @@ const ottoman: Period = {
     place('damascus','Bab al-Amud • Damascus Gate',survey(1249,1362),17.3,63,-2.25,
       'Built in 1538, the northern portal faces the road to Nablus. Inside it the street forks towards Khan al-Zayt and the valley of al-Wad.',
       damascus,-2.43),
-    place('cotton','Cotton Merchants’ street',cotton,10,51,1.24,
+    Object.assign(place('cotton','Cotton Merchants’ street',cotton,10,51,1.24,
       'A high Mamluk portal opens onto the court. Thirty skylit bays descend to the valley street and a new drinking fountain. The slope is approximate.',
-      cottonHall),
+      cottonHall), { footing: cottonFooting }),
     place('qaytbay','Qaytbay’s fountain and school',western,11,86,1.68,
       'The carved stone dome of a Mamluk fountain stands in front of the two-storey Ashrafiyya. The school’s lost upper rooms are suggested in outline.',
       courts),
