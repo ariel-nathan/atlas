@@ -2,6 +2,7 @@ import type {Period} from '../period.ts'
 import {ORIGIN, type Landmark} from '../types.ts'
 import {alAqsa, cottonGate, goldenGate} from './wilson/aqsa.ts'
 import {citadel, customsArcade, jaffaGate} from './wilson/jaffa.ts'
+import {kubakiyya,kubakiyyaStop,mamilla,mamillaStop} from './wilson/mamilla.ts'
 import {anne, christChurch, damascus, dung, lions, zion} from './wilson/north.ts'
 import {buildings, outside, pads as ridgePads, paths} from './wilson/outskirts.ts'
 import {pads, routes, zones} from './wilson/plan.ts'
@@ -63,6 +64,10 @@ export default {
       'The small Gothic church and its garden walk stand opposite the citadel. The precise window tracery is uncertain.'),
     site('trinity','Holy Trinity Cathedral',-765,-510,24,85,-1.51,trinity,
       'The church shell stands between two pilgrim hospices. The domes are shown with an estimated metal finish.'),
+    site('mamilla','Mamilla Pool',...mamillaStop,7,119,-.34,mamilla,
+      'Worn steps descend between limestone walls in the Muslim cemetery. Rainwater collected here and fed Hezekiah’s Pool. The water level and individual markers are inferred.'),
+    site('kubakiyya','Al-Kubakiyya',...kubakiyyaStop,6.4,24,-2.43,kubakiyya,
+      'A pointed arch projects from this domed mausoleum northeast of the pool. The facade follows a nineteenth-century drawing. The extent of damage is uncertain.'),
     site('mill','Montefiore Windmill',-646.6,608,11,66,-.82,mill,
       'A stone mill stands uphill from the new cottages. Its cap and four lattice sails are reconstructed.'),
     site('cottages','Mishkenot Sha’ananim',-571.5,666,15,162,1.99,cottages,

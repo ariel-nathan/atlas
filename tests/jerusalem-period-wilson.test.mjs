@@ -214,6 +214,61 @@ test('landmarks are deterministic, have skirts and valid indexed triangles',t=>{
     buildings.length+' masses',period.zones.length+' zones',period.routes.length+' traces'].join(', '))
 })
 
+test('Mamilla keeps the surface separate from the retaining walls, steps and cemetery',()=>{
+  const pool=period.zones.find(p=>p.name==='Mamilla pool')
+  const grade=period.pads.find(q=>inside(anchor(site('mamilla')),q.outline))
+  assert.equal(grade.altitude,770.85)
+  assert.ok(pool.points.every(p=>inside(p,grade.outline)))
+  assert.ok(!inside(anchor(site('mamilla')),pool.points))
+  assert.ok(Math.min(...edges(pool.points).map(e=>distanceToSegment(anchor(site('mamilla')),e)))<5)
+  assert.ok(period.pads.some(q=>q.altitude>grade.altitude+3&&inside(anchor(site('kubakiyya')),q.outline)))
+  // Walk a ray out of the wet area toward each wall just above the water.
+  // Repeat halfway up. A crack or a misplaced bank would leave a ray clear.
+  const center=[-983.5,-108]
+  for(const y of [.11,1.52]){
+    const walls=section(site('mamilla'),y)
+    for(const [a,b] of edges(pool.points)){
+      for(const t of [.12,.29,.51,.79,.88]){
+        const point=a.map((v,j)=>v+(b[j]-v)*t)
+        const far=point.map((v,j)=>v+.07*(v-center[j]))
+        assert.ok(walls.some(e=>crosses([center,far],e)),String(point))
+      }
+    }
+  }
+  const {vertices:v,indices:ix}=mesh(site('mamilla'))
+  const [x,z]=anchor(site('mamilla')),west=new Set(),east=new Set()
+  for(let i=0;i<ix.length;i+=3){
+    const [a,b,c]=[ix[i],ix[i+1],ix[i+2]].map(k=>k*VERTEX_STRIDE)
+    assert.notEqual(v[a+9],15,'The shared basin supplies the water')
+    if(v[a+4]<.999||v[a+1]<.1||v[a+1]>3.03)continue
+    const u=x+v[a],w=z+v[a+2]
+    const length=Math.max(...[[a,b],[b,c],[c,a]].map(([m,n])=>Math.hypot(v[m]-v[n],v[m+2]-v[n+2])))
+    if(u< -1025&&w> -91&&w< -80&&length>1.51&&length<1.73)west.add(v[a+1])
+    if(u> -945&&w> -82&&w< -73&&length>1.97&&length<2.19)east.add(v[a+1])
+  }
+  assert.ok(west.size>=14&&east.size>=14,'Two worn flights of different widths')
+})
+
+test('the complete Mamilla and al-Kubakiyya models clear the approaches',()=>{
+  for(const key of ['mamilla','kubakiyya']){
+    const s=site(key),[x,z]=anchor(s),v=mesh(s).vertices
+    let minX=Infinity,maxX=-Infinity,minZ=Infinity,maxZ=-Infinity
+    for(let i=0;i<v.length;i+=VERTEX_STRIDE){
+      minX=Math.min(minX,x+v[i]);maxX=Math.max(maxX,x+v[i])
+      minZ=Math.min(minZ,z+v[i+2]);maxZ=Math.max(maxZ,z+v[i+2])
+    }
+    // Include buried skirts, outlying slabs and the road's full width.
+    const box=[[minX,minZ],[maxX,minZ],[maxX,maxZ],[minX,maxZ]]
+    for(const r of period.routes){
+      assert.ok(!r.points.some(p=>inside(p,box)),r.name)
+      for(let j=1;j<r.points.length;j++){
+        const line=[r.points[j-1],r.points[j]]
+        assert.ok(edges(box).every(e=>separation(line,e)>r.width/2),r.name+' near '+s.name)
+      }
+    }
+  }
+})
+
 // Intersect the actual transformed triangles with a horizontal section.
 // Compare a straight line into the far wall with the turned street.
 function section(s,y){
