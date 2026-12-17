@@ -324,3 +324,12 @@
 #reader .j-sheets{display:flex;gap:3px;border:1px solid #dfdfdc26;border-radius:11px;padding:3px;margin:10px 0}
 #reader .j-sheets button{flex:1 1 0;justify-content:center;font-size:13px;min-height:34px;border-radius:8px}
 #reader .j-sheets button[aria-pressed=true]{color:var(--glass);background:var(--gold)}
+
+.j-filter{display:flex;align-items:center;justify-content:space-between;margin-top:12px;color:var(--dim)}
+#reader .j-filter button{border:1px solid var(--stroke);padding:6px 10px;border-radius:8px;font-size:12px}
+.j-filter small{font-size:12px}
+.j-filter+.j-stories{margin-top:7px}
+.j-stories>p{padding:10px}
+.j-pages label{position:relative;display:flex;align-items:center;gap:5px;color:var(--gold);padding:7px 12px;border-radius:6px}
+.j-pages label:focus-within,.j-pages label:hover{background:#ffffff18}
+#reader .j-pages select{cursor:pointer;position:absolute;inset:0;width:100%;height:100%;opacity:0}

@@ -1,5 +1,5 @@
 import {escape as e,glyph,link} from './controls'
-import {available,chapterOf,guideDates,type Guide} from './journeys'
+import {guideDates,type Guide} from './journeys'
 import {date,type Entry,type Reading,primary} from './story'
 import type {Trail} from './locations'
 import {unproject} from './projection'
@@ -61,7 +61,7 @@ function related(id:string){
     `<button class="j-link" data-place="${e(place)}">${glyph('location',15)}${e(label)}</button>`
   ).join('<br>')??''
 }
-export function placeNotes(trail:Trail,page:Entry,story?:string){
+export function placeNotes(trail:Trail,page:Entry,story?:Guide){
   const {here,chosen,entries}=trail
   const site=(here??chosen).site
   const {lat,lon}=unproject(chosen.site.x,0,chosen.site.z)
@@ -80,7 +80,7 @@ export function placeNotes(trail:Trail,page:Entry,story?:string){
     ${entries.length>1||!here?`<h3>At this location</h3><div class="j-site-years">${dates}</div>`:''}
     ${offset>12?`<p class="j-alt">The camera stays on the same coordinates. This model’s viewpoint lies about ${offset} m away.</p>`:''}
     ${here&&site!==chosen.site?`<button class="j-link" data-place="${e(site.id)}">${glyph('location',15)} Frame this model</button>`:''}
-    ${story?`<div><button class="j-link" data-story="${e(story)}">${glyph('stories',16)} View the comparison story</button></div>`:''}
+    ${story?`<div><button class="j-link" data-story="${e(story.journey.id)}" data-chapter-index="${story.index}">${glyph('stories',16)} Compare ${guideDates(story)}</button></div>`:''}
     ${here&&site.observations?.length?`<h3>Look for in this district</h3><ul>${site.observations.map(row=>`<li>${e(row)}</li>`).join('')}</ul>`:''}
     <div class="j-coords">${coordinates(lat,lon)}</div>
     ${here?`<p>${site.owner==='gazetteer'?link('/survey/jerusalem/library/gazetteer.html','Location sources'):brief(site.owner)}</p>`:''}
@@ -148,13 +148,21 @@ export const usage=`<div class="j-keys">
     ${link('https://data.jrc.ec.europa.eu/dataset/f41a22f1-5741-4c41-86eb-6384654f6927','Height model')}</p>
   <p>The 1865 and 1945–46 surveys and the July 1980 regional map use public-domain material. Open History at a mapped date for sources and alignment errors. Historical boundaries reflect the original maps.</p>`
 
-export function storyList(list:Entry[]){
-  return `<p>Choose a place, then slide the divider to see what changed. The two sides share a camera.</p>
-    <div class="j-location-list j-stories">${available(list).map((j,i)=>{
-      const dates=guideDates(chapterOf(j,0))
-      return `<button data-story="${e(j.id)}"><em>${String(i+1).padStart(2,'0')}</em>
-        <span><b>${e(j.place)}</b><small>${dates} · ${j.chapters.length} views</small></span>${glyph('right',16)}</button>`
-    }).join('')}</div>`
+export function storyList(year:number){
+  return `<p>Slide the divider across a place to see what changed.</p>
+    <label class="j-find">${glyph('search')}<input type="search" aria-label="Find a story" placeholder="Search by place, year or topic" autocomplete="off"></label>
+    <div class="j-filter"><button data-era aria-pressed="false">In ${date(year)}</button><small role="status"></small></div>
+    <div class="j-location-list j-stories"></div>`
+}
+export function storyRows(items:Guide[],filtered:boolean){
+  if(!items.length)return '<p>No matching comparisons. Try a different place or year.</p>'
+  return items.map((g,i)=>{
+    const {journey:j,index}=g
+    const heading=filtered?g.chapter.title:j.place
+    const detail=filtered?e(j.place)+' · '+guideDates(g):guideDates(g)+' · '+j.chapters.length+' views'
+    return `<button data-story="${e(j.id)}" data-chapter-index="${index}"><em>${String(i+1).padStart(2,'0')}</em>
+      <span><b>${e(heading)}</b><small>${detail}</small></span>${glyph('right',16)}</button>`
+  }).join('')
 }
 export function chapterNotes(guide:Guide){
   const {chapter:c,journey:j,index}=guide
@@ -165,7 +173,10 @@ export function chapterNotes(guide:Guide){
       ${c.sources.map(([id,title])=>`<p>${brief(id,title)}</p>`).join('')}</details>
       <div class="j-pages">
         <button data-action="chapter-back" aria-label="Previous chapter">${glyph('back')}</button>
-        <span>${index+1} of ${j.chapters.length}</span>
+        <label><span>${index+1} of ${j.chapters.length}</span>${glyph('down',14)}
+          <select aria-label="Jump to comparison">${j.chapters.map((ch,i)=>
+            `<option value="${i}" ${index===i?'selected':''}>${i+1}. ${e(ch.title)} · ${guideDates({journey:j,index:i,chapter:ch})}</option>`
+          ).join('')}</select></label>
         <button data-action="chapter-next" aria-label="Next chapter">${glyph('right')}</button>
       </div>
       <div class="j-all"><button class="j-link" data-action="stories">${glyph('stories',16)} All stories</button>

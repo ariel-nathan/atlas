@@ -1,7 +1,7 @@
 import {clamp,project} from '../math'
 import {interfaceHTML,escape,glyph} from './controls'
-import {available,chapterOf,shows,viewpoint,type Guide} from './journeys'
-import {dateList,chapterNotes,storyList,coordinates,heading,lightPanel,notes,placeNotes,usage,type Panel} from './notes'
+import {available,chapterOf,storyIndex,shows,viewpoint,type Guide} from './journeys'
+import {dateList,chapterNotes,storyList,storyRows,coordinates,heading,lightPanel,notes,placeNotes,usage,type Panel} from './notes'
 import {date,primary,compare,choose,frameFor,match,type Reading} from './story'
 import type {Reader} from './reader'
 import {locationIndex,type Labels,type SiteRef} from './locations'
@@ -26,6 +26,8 @@ export function viewer(camera:Navigator,reader:Reader,initial?:Destination,guide
   let open:Panel|undefined
   const stories=available(list)
   const index=locationIndex(list,names)
+  const searchStories=storyIndex(stories,index.paths)
+  let storyQuery='',storyYear:number|undefined
   const summary=get('.j-summary')
   let mark=initial,labels=false,notice=0
   let locator:ReturnType<typeof createLocator>|undefined
@@ -67,6 +69,28 @@ export function viewer(camera:Navigator,reader:Reader,initial?:Destination,guide
       const {target,d,yaw}=camera.view
       locator.update(target[0],target[2],d,yaw)
     }
+  }
+  function contents(){
+    const {year}=reader.active()
+    if(year!==storyYear)storyYear=undefined
+    body.innerHTML=storyList(year)
+    const field=get<HTMLInputElement>('.j-body input'),box=get('.j-stories'),era=get('[data-era]')
+    field.value=storyQuery
+    function filter(){
+      storyQuery=field.value
+      const matches=searchStories(storyQuery,storyYear)
+      const filtered=!!storyQuery.trim()||storyYear!==undefined
+      era.setAttribute('aria-pressed',String(storyYear!==undefined))
+      get('.j-filter small').textContent=matches.length+' '+(filtered?matches.length===1?'comparison':'comparisons':'stories')
+      box.innerHTML=storyRows(matches,filtered)
+    }
+    field.oninput=filter
+    field.onkeydown=e=>{
+      if(e.key==='Enter'&&!e.isComposing)box.querySelector('button')?.click()
+      if(e.key==='Escape'&&field.value){e.preventDefault();field.value='';filter()}
+    }
+    era.onclick=()=>{storyYear=storyYear===undefined?year:undefined;filter()}
+    filter()
   }
   function places(){
     const entry=reader.active()
@@ -159,12 +183,19 @@ export function viewer(camera:Navigator,reader:Reader,initial?:Destination,guide
     if(mode==='places')places()
     else if(mode==='dates')body.innerHTML=dateList(list,state.selected)
     else if(mode==='settings')settings()
-    else if(mode==='stories')body.innerHTML=storyList(list)
-    else if(mode==='chapter'&&guide)body.innerHTML=chapterNotes(guide)
+    else if(mode==='stories')contents()
+    else if(mode==='chapter'&&guide){
+      body.innerHTML=chapterNotes(guide)
+      const select=get<HTMLSelectElement>('.j-pages select')
+      select.onchange=()=>{if(guide)jumpChapter(guide.journey.id,Number(select.value))}
+    }
     else if(mode==='notes')body.innerHTML=notes(reader.active(),active().map,state.sheet)
     else if(mode==='place'&&mark){
       const trail=index.trail(mark,reader.active().year)
-      body.innerHTML=placeNotes(trail,reader.active(),stories.find(j=>j.id===trail.chosen.key)?.id)
+      const story=stories.find(j=>j.id===trail.chosen.key)
+      const year=reader.active().year
+      const at=story?.chapters.findIndex(({reading:r})=>r.left.year===year||r.right?.year===year)
+      body.innerHTML=placeNotes(trail,reader.active(),story&&chapterOf(story,at??0))
     }
     else body.innerHTML=usage
     body.scrollTop=0
@@ -255,7 +286,7 @@ export function viewer(camera:Navigator,reader:Reader,initial?:Destination,guide
     scrub.refresh()
     summarize()
     if(open==='place'&&!mark)close()
-    else if(open==='places'||open==='notes'||open==='place'||open==='dates')display(open)
+    else if(open==='places'||open==='notes'||open==='place'||open==='dates'||open==='stories')display(open)
     labelsFor()
     address(!next||!camera.flight)
     return true
@@ -350,7 +381,7 @@ export function viewer(camera:Navigator,reader:Reader,initial?:Destination,guide
       address()
       return
     }
-    if(el.dataset.story){jumpChapter(el.dataset.story,0);return}
+    if(el.dataset.story){jumpChapter(el.dataset.story,Number(el.dataset.chapterIndex??0));return}
     if(el.dataset.mapPair){
       const year=Number(el.dataset.mapPair)
       for(const j of stories.filter(s=>s.id==='maps'||s.id==='region')){

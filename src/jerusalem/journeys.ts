@@ -1,4 +1,5 @@
 import {date,sameFrame,type Frame,type Reading,type Entry} from './story.ts'
+import {fold,type SiteRef} from './locations.ts'
 import type {Stop} from './navigator.ts'
 
 /** All chapters of a story use a single anchor in the Jerusalem tangent plane.
@@ -251,4 +252,32 @@ export function guideDates(guide:Guide){
   const {left:a,right:b}=guide.chapter.reading
   const label=(f:Frame)=>date(f.year)+(f.map?' map':a.year===b?.year?' model':'')
   return label(a)+'  /  '+label(b!)
+}
+
+/** Text can match any historical name for this place. Numbers refer to
+ * displayed years only, even if the essay mentions another date. */
+export function storyIndex(stories:Journey[],paths:Map<string,SiteRef[]>){
+  const rows=stories.flatMap(j=>{
+    const names=[fold(j.place),...(paths.get(j.id)?.map(r=>r.words)??[])].join(' ')
+    return j.chapters.map(({reading:{left,right},title,text},i)=>{
+      const years=[left.year,right!.year]
+      const words=names+' '+fold(title+' '+text)+(left.map||right?.map?' map':'')
+      return {guide:chapterOf(j,i),years,words}
+    })
+  })
+  return (value:string,current?:number):Guide[]=>{
+    const query=fold(value.replace(/(^|\s)[-−](\d+)/g,'$1$2 bce'))
+    const fields=query.split(' ').filter(Boolean)
+    if(!fields.length&&current===undefined)return stories.map(j=>chapterOf(j,0))
+    const match=fields.map((word,i)=>{
+      if(/^\d+$/.test(word)){
+        const year=Number(word),era=fields[i+1]
+        return ({years}:typeof rows[number])=>years.some(y=>era==='bce'||era==='bc'?y===-year:era==='ce'||era==='ad'?y===year:Math.abs(y)===year)
+      }
+      if(word==='bc'||word==='bce')return ({years}:typeof rows[number])=>years.some(y=>y<0)
+      if(word==='ce'||word==='ad')return ({years}:typeof rows[number])=>years.some(y=>y>0)
+      return ({words}:typeof rows[number])=>words.includes(word)
+    })
+    return rows.filter(row=>(current===undefined||row.years.includes(current))&&match.every(test=>test(row))).map(row=>row.guide)
+  }
 }

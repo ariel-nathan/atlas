@@ -2,7 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readdirSync,existsSync} from 'node:fs'
 import {catalogue,choose,compare,readQuery,writeQuery,primary} from '../src/jerusalem/story.ts'
-import {journeys,available,chapterOf,findGuide,shows} from '../src/jerusalem/journeys.ts'
+import {journeys,available,chapterOf,findGuide,shows,storyIndex} from '../src/jerusalem/journeys.ts'
+import {locationIndex} from '../src/jerusalem/locations.ts'
 import {configure,linkTo} from '../src/jerusalem/viewlink.ts'
 
 const periods=await Promise.all(readdirSync('src/jerusalem/periods').filter(n=>n.endsWith('.ts'))
@@ -134,4 +135,29 @@ test('Sharing a near-horizontal interior view does not move the eye above the do
   const next=setup(searchParams)
   assert.equal(next.camera.current.pitch,camera.current.pitch)
   assert.equal(next.camera.current.lift,camera.current.lift)
+})
+
+test('Comparison lookup accepts a topic, local names and dates without leaking years from narrative text',()=>{
+  const names={'jaffa-gate':{id:'jaffa-gate',he:'שער יפו',ar:'باب الخليل'}}
+  const {paths}=locationIndex(catalogue([{id:'jaffa-gate',name:'Jaffa Gate'}],periods),names)
+  const search=storyIndex(available(list),paths)
+  assert.deepEqual(search('').map(row=>row.journey),journeys)
+  const ids=(q,year)=>search(q,year).map(row=>row.journey.id+'/'+row.index)
+  assert.ok(ids('Jaffa 1912 1865').includes('jaffa/1'))
+  assert.deepEqual(ids('שער יפו 1912'),ids('باب الخليل 1912'))
+  assert.ok(ids('باب الخليل 1912').includes('jaffa/0'))
+  assert.deepEqual(ids('Gihon -701'),ids('Gihon 701 BCE'))
+  assert.deepEqual(ids('Gihon 701 CE'),[])
+  assert.ok(ids('Gihon 701 BCE 30 CE').includes('gihon/1'))
+  assert.deepEqual(ids('Gihon 70'),[])
+  assert.deepEqual(ids('Gihon',2026),[])
+  assert.ok(ids('Givʿati',-100).includes('givati/2'))
+  assert.ok(ids('clock',1912).includes('jaffa/0'))
+  assert.deepEqual(ids('193'),[])
+  assert.deepEqual(ids('no such landmark'),[])
+  for(const page of list){
+    const all=journeys.flatMap(j=>j.chapters.filter(c=>[c.reading.left.year,c.reading.right.year].includes(page.year)))
+    assert.deepEqual(search('',page.year).map(g=>g.chapter),all)
+    assert.deepEqual(search(String(page.year)).map(g=>g.chapter),all)
+  }
 })
