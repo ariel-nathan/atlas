@@ -6,7 +6,7 @@ import district from '../src/jerusalem/districts/jaffa.ts'
 import {dateIndex, validateIssue} from '../tools/claims.mjs'
 
 const issue=JSON.parse(readFileSync(new URL('../docs/issues/ATLAS-0006.json',import.meta.url)))
-const [gate,avenue,ymca,hotel,notreDame]=district.landmarks
+const [gate,avenue,ymca,hotel,notreDame,pool,kubakiyya]=district.landmarks
 const delta=([lon,lat],[x,z])=>[(lon-x)*94700,(z-lat)*110880]
 const turn=[35.2275900,31.7765911]
 const eastEnd=[35.2269665,31.7765254], westEnd=[35.2259913,31.7773068]
@@ -60,8 +60,8 @@ function clear(triangles,x0,x1,z0,z1) {
   assert.equal(hit,undefined,'pedestrian volume obstructed at '+JSON.stringify(hit))
 }
 
-function ceiling(triangles,x,z) {
-  let nearest=Infinity
+function ceiling(triangles,x,z,fromAbove=false) {
+  let nearest=fromAbove?-Infinity:Infinity
   for(const [a,b,c] of triangles) {
     const dx=b[0]-a[0], dz=b[2]-a[2], ex=c[0]-a[0], ez=c[2]-a[2]
     const area=dx*ez-dz*ex
@@ -70,10 +70,13 @@ function ceiling(triangles,x,z) {
     const v=((z-a[2])*dx-(x-a[0])*dz)/area
     if(u<0 || v<0 || u+v>1) continue
     const h=(1-u-v)*a[1]+u*b[1]+v*c[1]
-    if(h>.11) nearest=Math.min(h,nearest)
+    if(fromAbove) nearest=Math.max(h,nearest)
+    else if(h>.11) nearest=Math.min(h,nearest)
   }
   return nearest
 }
+
+const surface=(t,x,z)=>ceiling(t,x,z,true)
 
 test('The L-shaped passage and the later opening are both clear under real arches',()=>{
   const {triangles:t,project}=survey(gate)
@@ -180,6 +183,79 @@ test('The chapel, towers and galleries define three sides of an open court',()=>
   for(const x of [-29.55,30.91]) assert.ok(Math.abs(ceiling(t,x,10)-3.765)<.04)
 })
 
+// The map's long northern edge fixes the normal independently of model yaw.
+const nw=[35.2201869,31.7782908], ne=[35.2211092,31.7782272]
+const sw=[35.2201341,31.7777378], se=[35.2210565,31.7776743]
+const [east,south]=delta(ne,nw)
+const poolAxis=[-south,east]
+
+test('The mapped pool rim hides both edges of the terrain cut on all four sides',()=>{
+  assert.equal(pool.id,'mamilla-pool')
+  centre(pool,sw[0],se[1],ne[0],nw[1])
+  const {triangles:t,project}=survey(pool,poolAxis)
+  for(const corner of [nw,ne,se,sw]) {
+    const [x,z]=project(...delta(corner,origin(pool)))
+    assert.ok(Math.abs(Math.abs(x)-43.82)<.04 && Math.abs(Math.abs(z)-30.75)<.04)
+  }
+  const masonry=t.filter(tri=>tri.every(p=>p[1]<=.25))
+  const grounded=(x,z)=>{
+    const h=surface(masonry,x,z)
+    assert.ok(h>.04 && h<.25,'uncovered rim at '+[x,z,h])
+  }
+  for(const s of [-1,1]) {
+    for(const d of [-.31,0,.31]) {
+      for(let i=-20;i<=20;i++) {
+        grounded(43.82*i/20,(30.75+d)*s)
+        grounded((43.82+d)*s,30.75*i/20)
+      }
+    }
+    // Two centre buttresses project into the open basin.
+    assert.ok(surface(t,0,s*29.53)>.09)
+    assert.ok(surface(t,4,s*29.53)<-5)
+  }
+})
+
+test('The west stair descends to an exposed bed beside shallow seasonal water',()=>{
+  const {triangles:t}=survey(pool,poolAxis)
+  for(let i=0;i<36;i++) {
+    const h=surface(t,-41.45,21.07-(i+.5)*.372)
+    assert.ok(Math.abs(h-(.155-i*6.755/36))<.018,'step '+i+' at '+h)
+  }
+  assert.ok(Math.abs(surface(t,-29.3,8.45)+6.6)<.035)
+  assert.ok(Math.abs(surface(t,19.4,1.31)+6.527)<.003)
+  const mesh=new MeshBuilder()
+  pool.build(mesh)
+  const {vertices:v,indices}=mesh.build()
+  let wetArea=0
+  for(let i=0;i<indices.length;i+=3) {
+    const [a,b,c]=[0,1,2].map(j=>indices[i+j]*VERTEX_STRIDE)
+    if(v[a+9]!==3) continue
+    for(const p of [a,b,c]) {
+      assert.ok(Math.abs(v[p+1]+6.527)<.003)
+      assert.ok(v[p+4]>.999)
+    }
+    wetArea+=((v[b+2]-v[a+2])*(v[c]-v[a])-(v[b]-v[a])*(v[c+2]-v[a+2]))*.5
+  }
+  assert.ok(wetArea>950 && wetArea<1500)
+})
+
+test('The six-metre domed mausoleum clears the mapped path and building corner',()=>{
+  assert.equal(kubakiyya.id,'al-kubakiyya')
+  assert.deepEqual(origin(kubakiyya),[35.2216082,31.7784723])
+  const north=[35.2215403,31.7785031],south=[35.2216374,31.7783868]
+  const {triangles:t,project}=survey(kubakiyya,delta(north,south))
+  const [edge]=project(...delta(north,origin(kubakiyya)))
+  const [left,right]=skyline(t,-.31)
+  assert.ok(edge>right+.06 && right-left>5.98 && right-left<6.39)
+  const [x,z]=project(...delta([35.2216152,31.7785121],origin(kubakiyya)))
+  // The neighbouring building continues east, away from this corner.
+  assert.equal(surface(t,x,z),-Infinity)
+  assert.ok(surface(t,.018,.01)>5.98)
+  assert.ok(Math.abs(surface(t,2.39,2.42)-3.367)<.03)
+  assert.ok(peak(t,0,3.19,.19)>3.52)
+  for(const s of [-1,1]) assert.ok(surface(t,s*1.39,3.44)>1.78)
+})
+
 for(const site of district.landmarks) {
   test(site.id+' has deterministic indexed metre geometry and preserves the parent transform',()=>{
     const m=new MeshBuilder()
@@ -213,12 +289,16 @@ for(const site of district.landmarks) {
       }
       materials.add(v[i+9])
     }
-    assert.ok(low>=-.5 && low<0)
+    if(site===pool) assert.ok(Math.abs(low+6.804)<.01)
+    else assert.ok(low>=-.5 && low<0)
     if(site===ymca) assert.ok(Math.abs(high-46.33)<.01)
     else if(site===hotel) assert.ok(Math.abs(high-36.83)<.01)
     else if(site===notreDame) assert.ok(high>25 && high<33)
+    else if(site===pool) assert.ok(high>8 && high<11)
+    else if(site===kubakiyya) assert.ok(high>5.91 && high<6.1)
     else assert.ok(high>11.5 && high<15)
-    assert.deepEqual(materials,new Set([0,7,8,14]))
+    const expected=site===pool?[0,2,3,14]:site===kubakiyya?[0,14]:[0,7,8,14]
+    assert.deepEqual(materials,new Set(expected))
     for(let i=0;i<idx.length;i+=3) {
       const a=idx[i]*VERTEX_STRIDE,b=idx[i+1]*VERTEX_STRIDE,c=idx[i+2]*VERTEX_STRIDE
       const dx=v[b]-v[a],dy=v[b+1]-v[a+1],dz=v[b+2]-v[a+2]
