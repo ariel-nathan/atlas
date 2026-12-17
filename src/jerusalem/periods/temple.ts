@@ -1,6 +1,7 @@
 import type { Period } from '../period.ts'
-import { rock, portico, palace, bethesda, siloam, quarry, houses, kidron } from './temple/controls.ts'
+import { rock, portico, palace, bethesda, siloam, quarry, houses, kidron, gihon } from './temple/controls.ts'
 import { sanctuary } from './temple/sanctuary.ts'
+import { springBank, springGrade } from './temple/gihon.ts'
 import { enclosure, porticoGrade } from './temple/platform.ts'
 import { gardens } from './temple/palace.ts'
 import { twins, lowerWater } from './temple/basins.ts'
@@ -61,7 +62,7 @@ const temple: Period = {
     },
     {
       id: 'temple-siloam', name: 'Siloam and Birkat el-Hamra', ...siloam, clear: 38, range: 134, yaw: .68,
-      note: 'Steps stop at a plastered face above the broad hollow. The names of the pools and the extent of open water remain disputed.',
+      note: 'A plastered landing at 630.25 m ends at a vertical face. The hollow beyond, the streets above and the amount of open water in 30 CE are uncertain.',
       build: lowerWater
     },
     {
@@ -73,6 +74,11 @@ const temple: Period = {
       id: 'temple-antonia', name: 'The northern scarp', ...ledge, clear: 33, range: 132, yaw: .51,
       note: 'Antonia rose above the northwest corner of the courts. This simplified silhouette suggests its scale. The footprint and upper levels are conjectural.',
       build: northernRock
+    },
+    {
+      id: 'temple-gihon', name: 'The slope above Gihon', ...gihon, clear: 19, range: 50, yaw: .96,
+      note: 'A retaining wall lined the Kidron. Excavators found a probable lime pit in rubble west of it. The layout of farm plots and whether the pit was in use by 30 CE are uncertain.',
+      ...{ footing: springGrade }, build: springBank
     }
   ],
   zones, routes, pads, buildings

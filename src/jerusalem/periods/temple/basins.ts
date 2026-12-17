@@ -1,5 +1,5 @@
 import type { MeshBuilder } from '../../../mesh.ts'
-import { poolAxis } from './controls.ts'
+import { poolAxis, southAxis, stairHeads } from './controls.ts'
 import { ash, east, floor, front, lime, olive, paving, plinth, roof, row, sand, shadow,
   stair, stonework, trim, water, wood } from './stone.ts'
 
@@ -80,7 +80,7 @@ function broadSteps(m: MeshBuilder) {
 }
 
 export const lowerWater = stonework(m => {
-  m.push(0,0,0,.085)
+  m.push(0,0,0,southAxis)
   m.box(0,-4.53,0,68,9.47,94,plinth)
   m.box(0,-1.1,28,66,2.76,37,sand)
   // A low, open hollow beyond the excavated landing.
@@ -107,8 +107,8 @@ export const lowerWater = stonework(m => {
   m.push(-9,0,-43.93)
   stair(m,0,6.77,0,14.61,11,.218,.38,4.48)
   m.pop()
-  for (const x of [-22.38,5.41]) {
-    stair(m,x,7.98,-47,9.77,11,.152,2.19,4.5)
+  for (const x of [stairHeads.valley,stairHeads.ridge]) {
+    stair(m,x,stairHeads.top,stairHeads.z,9.77,11,.152,2.19,4.5)
   }
   // Short unfinished stretches of pavement. Loose blocks are illustration.
   m.box(18.92,5.17,-34.51,17.54,1.54,24.87,sand)

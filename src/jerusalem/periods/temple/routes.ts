@@ -1,9 +1,10 @@
 import { ll, type Trace } from '../../period.ts'
 import type { Point } from '../../types.ts'
-import { frame, mount, plateau } from './controls.ts'
+import { frame, mount, plateau, southPool, stairHeads } from './controls.ts'
 import { grade, valley } from './valley.ts'
 
 const rise = frame(valley,grade)
+const atStairs = (x: number) => southPool(x,stairHeads.z-.2)
 const path = (name: string, ...points: Point[]): Trace => ({ name,kind:'path',width:2.65,points })
 const lane = (name: string, ...points: Point[]): Trace => ({ name,kind:'lane',width:3.12,points })
 const street = (name: string, width: number, ...points: Point[]): Trace =>
@@ -18,8 +19,10 @@ export const routes: Trace[] = [
     [-255,482],[-223,514]),
   wall('First Wall · above Hinnom',5.1,8.4,[-214,524],[-179,624],[-133,643],[-64,656],
     [8,671],[98,696],[180,730],[264,769],[328,783],[372,785]),
-  wall('First Wall · along the eastern spur',4.8,7.6,[387,784],[428,783],[468,757],[501,696],
-    [528,609],[546,511],[534,390],[534,319],[561,239],mount(...plateau[2])),
+  // Follow the shoulder above Gihon. The retaining courses beside the
+  // stream are separate structures. The bends between controls are inferred.
+  wall('First Wall · along the eastern spur',4.8,7.6,[387,784],[428,783],[459,751],[468,684],
+    [461,606],[456,535],[463,466],[468,406],[474,355],[492,304],[537,228],mount(...plateau[2])),
   wall('First Wall · towards the bridge',4.6,7.2,[-137,49],[-88,34],[-17,39],[50,66]),
   wall('First Wall · upper terraces',4.6,7.2,[62,67],[111,60],[151,35],[211,21]),
   wall('Second Wall · proposed western turn',3.8,7.3,[-145,49],[-134,-25],[-86,-53],
@@ -36,11 +39,11 @@ export const routes: Trace[] = [
   // The route breaks at the modelled frontage. This avoids a second road drawn over the steps.
   street('Tyropoeon ascent · northern end',7.4,[321,228],[322,281],[323,358],[330,429],rise(0,-40)),
   { name:'Tyropoeon ascent · southern end',kind:'path',width:7.4,
-    points:[rise(0,40),[348,605],[351,641],[362,672]] },
+    points:[rise(0,40),[348,605],[351,641],atStairs(stairHeads.valley)] },
   street('Approach below the south wall',6.4,[321,228],[336,223],[383,208],[413,198],
     mount(-18,298),mount(51,298),[565,157],[589,144]),
   street('Ridge of the Lower City',4.4,[452,185],[437,236],[435,298],[437,361],[429,413],
-    [423,482],[411,531],[409,596],[400,640],[395,671]),
+    [423,482],[411,531],[409,596],[400,640],atStairs(stairHeads.ridge)),
   street('Way to the pools',4.2,[108,86],[150,117],[179,158],[184,208],[193,267],[179,355],
     [205,407],[238,501],[254,557],[259,621],[282,692],[317,737],[351,764],[379,785]),
 
@@ -67,12 +70,12 @@ export const routes: Trace[] = [
   lane('Slope passage',[179,158],[224,177],[251,195],[290,182],[317,185]),
   lane('Lower City · hill lane',[383,208],[377,276],[381,337],[376,392],[381,443],[395,487],[411,531]),
   lane('Ophel cross lane',[322,281],[366,262],[411,250],[437,236],[493,231],[526,209]),
-  lane('Ophel passage',[323,358],[381,337],[435,298],[476,284],[526,271]),
-  lane('Eastern terrace',[493,231],[476,284],[479,352],[474,406],[471,467],[452,536],[447,589],[411,637]),
-  lane('Eastern spur lane',[330,429],[352,415],[376,392],[437,361],[479,352],[520,328]),
-  lane('Way towards the spring',[395,487],[423,482],[471,467],[510,460],[536,459]),
-  lane('Crossing above the pools',rise(0,40),[369,573],[411,531],[452,536],[508,531]),
-  lane('Below the eastern spur',[351,641],[400,640],[447,589],[489,596]),
+  lane('Ophel passage',[323,358],[381,337],[435,298],[476,284],[500,272]),
+  lane('Eastern terrace',[493,231],[476,284],[459,352],[453,406],[447,467],[440,536],[439,589],[411,637]),
+  lane('Eastern spur lane',[330,429],[352,415],[376,392],[437,361],[459,352]),
+  lane('Above the spring',[395,487],[423,482],[447,467]),
+  lane('Crossing above the pools',rise(0,40),[369,573],[411,531],[440,536]),
+  lane('Below the eastern spur',[351,641],[400,640],[439,589]),
   lane('Lane by the southern hollow',[317,737],[329,679],[351,641]),
   lane('North valley fork',[32,-395],[20,-332],[18,-279],[27,-196],[31,-139],[37,-82],[52,-26],[53,65]),
   lane('Inside the northern bend',[-145,49],[-110,-17],[-66,-43],[-13,-58],[37,-82],[95,-102],[153,-105],[208,-113],[271,-146]),

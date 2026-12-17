@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { MeshBuilder, VERTEX_STRIDE } from '../src/mesh.ts'
 import { ll } from '../src/jerusalem/period.ts'
 import period from '../src/jerusalem/periods/temple.ts'
-import { bearing, deck, frame, mount, plateau, rock, stoaAt, west } from '../src/jerusalem/periods/temple/controls.ts'
+import { bearing, deck, frame, mount, plateau, rock, southPool, stoaAt, west } from '../src/jerusalem/periods/temple/controls.ts'
 import { grade, valley } from '../src/jerusalem/periods/temple/valley.ts'
 
 const issue = JSON.parse(readFileSync(new URL('../docs/issues/ATLAS-0011.json',import.meta.url),'utf8'))
@@ -41,8 +41,8 @@ test('Temple period belongs to the accepted year and geographic box',()=>{
   assert.ok(period.name.length<=30)
   for (const points of allPoints) for (const [x,z] of points)
     assert.ok(x>=left && x<right && z<=bottom && z>top, 'outside the claim '+[x,z])
-  assert.equal(period.landmarks.length,10)
-  assert.equal(new Set(period.landmarks.map(l=>l.id)).size,10)
+  assert.equal(period.landmarks.length,11)
+  assert.equal(new Set(period.landmarks.map(l=>l.id)).size,period.landmarks.length)
   assert.equal(new Set(period.routes.map(r=>r.name)).size,period.routes.length)
   for (const l of period.landmarks) {
     assert.ok(l.name.length && l.note.length>45 && l.note.length<240)
@@ -111,6 +111,55 @@ test('Northern limit, aqueduct fragments and stepped route represent the early h
   assert.ok(distance(south.points.at(-1),local(site('siloam')))<56)
   assert.ok(local(site('siloam'))[1]>local(site('palace'))[1]+490)
   assert.ok(local(site('bethesda'))[1]<Math.min(...plateau.map(p=>mount(...p)[1])))
+})
+
+test('Siloam landing matches the published datum and the two routes meet their own steps',()=>{
+  const pool = site('siloam')
+  const pad = period.pads.find(p=>inside(local(pool),p.outline))
+  near(pad.altitude,628.56)
+  const m = new MeshBuilder()
+  pool.build(m)
+  const {vertices:v} = m.build()
+  const [x,z] = local(pool)
+  const tops=[]
+  for (let i=0; i<v.length; i+=VERTEX_STRIDE) {
+    if (v[i+4]>.999) tops.push([x+v[i],z+v[i+2],v[i+1]+pad.altitude])
+  }
+  // The broad plastered tread begins 14.49 m into the bank, at z = 7.065.
+  for (const sign of [-1,1]) {
+    const corner = southPool(sign*27.265,7.065)
+    assert.ok(tops.some(t=>distance(t,corner)<.01 && Math.abs(t[2]-630.25)<.01))
+  }
+  for (const [name,u] of [['Ridge of the Lower City',5.41],['Tyropoeon ascent · southern end',-22.38]]) {
+    const r = route(name)
+    near(distance(r.points.at(-1),southPool(u,-47.2)),0)
+    assert.ok(r.width<9.77)
+    for (const sign of [-1,1]) {
+      const corner = southPool(u+sign*9.77/2,-47)
+      assert.ok(tops.some(t=>distance(t,corner)<.01 && Math.abs(t[2]-636.54)<.01))
+    }
+  }
+})
+
+test('Gihon lies on the open bank below the built ridge and separate from the city wall',()=>{
+  const spring = site('gihon')
+  assert.equal(spring.lon,35.236572)
+  assert.equal(spring.lat,31.773246)
+  const [x,z] = local(spring)
+  const ledges = period.zones.find(q=>q.name.startsWith('Gihon'))
+  assert.equal(ledges.use,'open')
+  for (const u of [-35,-20,0,12]) for (const v of [-20,0,20]) {
+    const p = [x+u,z+v]
+    assert.ok(inside(p,ledges.points))
+    assert.ok(!period.zones.some(q=>q.density && inside(p,q.points)))
+  }
+  const wall = route('First Wall · along the eastern spur')
+  const i = wall.points.findIndex(p=>p[1]<z)
+  const [a,b] = wall.points[i-1], [c,d] = wall.points[i]
+  const ridge = a+(c-a)*(z-b)/(d-b)
+  assert.ok(ridge<x-45 && ridge>route('Ridge of the Lower City').points[4][0])
+  near(spring.footing(0,0),0)
+  assert.ok(spring.footing(-10,0)>3 && spring.footing(10,0)<-1)
 })
 
 function gradeAt(l,at) {
