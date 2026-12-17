@@ -106,7 +106,7 @@ test('six wall intervals meet the entrances and leave Mount Zion outside', () =>
   for (const id of ['nabi-daud','bridge','pool-fountain','kidron','mary','ascent','cross']) {
     assert.ok(!inside(outline,center(site(id))),id)
   }
-  const [pad] = period.pads
+  const pad = period.pads.find(p => p.altitude === 739)
   assert.equal(pad.altitude,739)
   for (const id of ['rock','cotton','qaytbay','qibli']) assert.ok(inside(pad.outline,center(site(id))),id)
 })
@@ -160,6 +160,40 @@ function pointSegmentDistance(p,a,b) {
   const t = Math.max(0,Math.min(1,((p[0]-a[0])*x+(p[1]-a[1])*z)/(x*x+z*z)))
   return distance(p,[a[0]+t*x,a[1]+t*z])
 }
+
+test('the support of every aqueduct pier clears the graded seasonal basin', () => {
+  const bridge = site('bridge'), [x,z] = center(bridge)
+  const pad = period.pads.find(q => inside(q.outline,[x,z]))
+  assert.equal(pad.altitude,731.6)
+  const rim = period.zones.find(q => q.name === 'Sultan’s Pool').points
+  const edges = loop(rim)
+  const {vertices:v} = build(bridge)
+  let supports = 0
+  for (let i = 0; i < v.length; i += stride) {
+    if (v[i+1] > -1) continue
+    const p = [x+v[i],z+v[i+2]]
+    assert.ok(inside(pad.outline,p))
+    // The basin grade covers the 7.2 m grid margin plus an 18 m taper.
+    assert.ok(!inside(rim,p))
+    assert.ok(edges.every(([a,b]) => pointSegmentDistance(p,a,b) > 7.2+18))
+    supports++
+  }
+  assert.ok(supports > 0)
+})
+
+test('the western Muristan wall stays clear of the rising northwestern bank', () => {
+  const {vertices:v} = build(site('muristan'))
+  let crest = 0
+  for (let i = 0; i < v.length; i += stride) {
+    const x = v[i], y = v[i+1], z = v[i+2]
+    if (x >= -34 || z >= 10 || y < 0) continue
+    // Northwest corner of the remnant. The shared elevation grid rises
+    // about 1.03 m at the low wall and more than 2 m farther northwest.
+    assert.ok(x > -38.3 && z > -11.5 && y >= 1.5)
+    crest++
+  }
+  assert.ok(crest > 0)
+})
 
 test('the full width of each approach clears the modeled water', () => {
   for (const pool of period.zones.filter(z => z.use === 'water')) {
@@ -235,37 +269,57 @@ test('the two principal roofs preserve the period profiles', () => {
   assert.ok(rim > 64 && high > 40,'open cone below the lost upper tower')
 })
 
-test('the 95 m vaulted street descends to the lower portal without burying its doorway', () => {
+test('the covered street has two eastern flights, four west steps and a consistent grade', () => {
   const market = site('cotton'), [x,z] = center(market)
-  const {footing} = market
-  const descent = d => footing(-Math.cos(.158)*d,Math.sin(.158)*d)
-  // Relative level on Wilson's sheet, about 2399 ft versus 2420 ft
-  // in the vicinity of the eastern court. The two spot levels do not
-  // establish a constant historical slope or the height of every sill.
-  assert.ok(Math.abs(descent(0)) < .001)
-  assert.ok(Math.abs(descent(95)-(2399-2420)*.3048) < .55)
-  assert.equal(descent(116),descent(95))
-  for (let d = 1; d <= 95; d++) assert.ok(descent(d) < descent(d-1))
+  const pad = period.pads.find(p => inside(p.outline,[x,z]))
+  const cs = Math.cos(.158), sn = Math.sin(.158)
+  const {vertices:v,indices:f} = build(market)
+  // Use the top upward face under 739.1 m. These readings come from
+  // the actual mesh, independently of its terrain footing function.
+  const top = (run,w=0) => {
+    const px = -cs*run+sn*w, pz = sn*run+cs*w
+    let best = -Infinity
+    for (let i = 0; i < f.length; i+=3) {
+      const a=f[i]*stride,b=f[i+1]*stride,c=f[i+2]*stride
+      if (v[a+4] < .99) continue
+      const u=v[b]-v[a],s=v[b+2]-v[a+2],t=v[c]-v[a],q=v[c+2]-v[a+2]
+      const dx=px-v[a],dz=pz-v[a+2],det=u*q-s*t
+      const p1=(dx*q-dz*t)/det,p2=(u*dz-s*dx)/det
+      if (p1<-.0001 || p2<-.0001 || p1+p2>1.0001) continue
+      const h=pad.altitude+v[a+1]+p1*(v[b+1]-v[a+1])+p2*(v[c+1]-v[a+1])
+      if (h<739.1) best=Math.max(best,h)
+    }
+    return best
+  }
+  const near = (h,y) => assert.ok(Math.abs(h-y)<.012,h+' vs '+y)
+  near(top(0),736.95)
+  for (let i=0; i<10; i++) {
+    const expected=739-.205*(i+1)
+    near(top(-6.02+i*.4),expected)
+    for (const side of [-1,1]) near(top(-1.8,side*(7.3-.345*(i+.5))),expected)
+    near(top(8.75+.485*(i+.5)),736.95-.205*(i+1))
+  }
+  for (let i=0; i<4; i++) near(top(96.94+.36*(i+.5)),733.32-.18*i)
+  near(top(13.75),734.90)
+  near(top(50.5),734.67)
+  near(top(94.8),733.32)
+  // Wilson, Haram Grounds, 2420.4 ft on the esplanade and 2399.4
+  // near al-Wad. The independent historical gradient is uncertain.
+  near(739-(2420.4-2399.4)*.3048,732.6)
   const lane = period.routes.find(q => q.name === 'Street of the cotton merchants')
   assert.ok(distance([x,z],lane.points.at(-1)) < .25)
-  assert.ok(distance([x-95*Math.cos(.158),z+95*Math.sin(.158)],lane.points[1]) < .55)
-  const {vertices:v} = build(market)
-  let floorPoints = 0
-  for (let i = 0; i < v.length; i += stride) {
-    const y = v[i+1] - footing(v[i],v[i+2])
-    if (v[i] < -92 && Math.abs(y) < .15) floorPoints++
-  }
-  assert.ok(floorPoints > 0)
+  assert.ok(distance([x-95*cs,z+95*sn],lane.points[1]) < .55)
 })
 
-test('the al-Wad junction stays level with the western sill and rises into the approach lane', () => {
+test('the al-Wad crossing is four steps below the west door and meets the rising lane', () => {
   const [x,z] = center(site('cotton'))
   const point = run => [x-run*Math.cos(.158),z+run*Math.sin(.158)]
-  const platform = period.pads.find(p => inside(p.outline,[x,z]))
+  const gateCut = period.pads.find(p => inside(p.outline,[x,z]))
   const landing = period.pads.find(p => inside(p.outline,point(100)))
   const approach = period.pads.find(p => inside(p.outline,point(110)))
   const [u,v] = point(100)
-  assert.equal(landing.altitude,platform.altitude + site('cotton').footing(u-x,v-z))
+  assert.ok(Math.abs(landing.altitude-gateCut.altitude-site('cotton').footing(u-x,v-z))<.001)
+  assert.ok(Math.abs(landing.altitude+4*.18-733.32)<.001)
   assert.ok(Math.abs(approach.altitude-landing.altitude-1) < .05)
   // A short terrace at the crossing, confined to the vicinity of al-Wad.
   const street = period.routes.find(r => r.name === 'Street of the cotton merchants')

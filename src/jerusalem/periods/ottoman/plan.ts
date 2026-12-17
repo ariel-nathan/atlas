@@ -107,7 +107,7 @@ const courts: Zone[] = [
 ]
 
 const slopes: Zone[] = [
-  area('Sultan’s Pool','water',[605,2834, 710,2826, 730,2887, 725,3068, 607,3082, 608,2935]),
+  area('Sultan’s Pool','water',[605,2875, 710,2830, 730,2887, 725,3068, 607,3082, 608,2935]),
   area('Terraced olives of the western valley','grove',[60,2260, 281,2209, 466,2305, 485,2494, 426,2711, 240,2802, 51,2711]),
   area('The upper Hinnom slope','grove',[480,2376, 725,2308, 754,2417, 718,2645, 621,2773, 523,2711]),
   area('Burial ground outside Zion Gate','cemetery',[885,2856, 1103,2860, 1071,2950, 992,3015, 1035,3159, 899,3191]),
@@ -267,7 +267,7 @@ const streets: Trace[] = [
   trace('Upper school road','lane',2.57,[1949,1320, 2021,1292, 2053,1295, 2132,1271, 2161,1337, 2178,1479, 2191,1503]),
   trace('Hospital lane','lane',2.49,[1399,1544, 1452,1548, 1507,1563, 1589,1581, 1703,1557, 1703,1592]),
   trace('Northern school street','lane',2.63,[1544,1718, 1568,1663, 1631,1706, 1698,1692, 1749,1698]),
-  trace('Street of the cotton merchants','street',3.81,[1653.8,1999, 1663.4,1997.6, 1725,1987.75, 1805,1975]),
+  trace('Street of the cotton merchants','street',3.29,[1653.8,1999, 1663.4,1997.6, 1725,1987.75, 1805,1975]),
   trace('Iron Gate lane','lane',3.21,[1639,1906, 1687,1902, 1725,1927, 1783,1907]),
   trace('Central school lane','lane',2.78,[1329,1955, 1387,1942, 1446,1940, 1507,1931, 1573,1922, 1598,2012, 1653.8,1999]),
   trace('Lower transverse','lane',2.68,[1451,1738, 1456,1826, 1432,1896, 1446,1940, 1439,2045, 1482,2045, 1598,2012]),
