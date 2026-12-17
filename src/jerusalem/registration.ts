@@ -1,0 +1,137 @@
+import {MeshBuilder,type MeshData} from '../mesh.ts'
+import {mix,smooth} from '../math.ts'
+import {project} from './projection.ts'
+import type {Point,District,Ground,Landmark,Building,Road} from './types.ts'
+
+export type Anchor=Landmark&{x:number;z:number;y:number;district:District;mesh:MeshData;hull:Point[];reach:number}
+
+export function inside(x:number,z:number,points:Point[]){
+  let hit=false
+  for(let i=0,j=points.length-1;i<points.length;j=i++){
+    const [a,b]=points[j],[c,d]=points[i]
+    if((b>z)!==(d>z)&&x<a+(c-a)*(z-b)/(d-b))hit=!hit
+  }
+  return hit
+}
+export function center(poly:Point[]):Point{
+  let sum=0,x=0,z=0
+  const [x0,z0]=poly[0]
+  for(let i=1;i<poly.length-1;i++){
+    const [a,b]=poly[i],[c,d]=poly[i+1]
+    const s=(a-x0)*(d-z0)-(c-x0)*(b-z0)
+    sum+=s;x+=(x0+a+c)*s;z+=(z0+b+d)*s
+  }
+  return Math.abs(sum)<1e-6?[x0,z0]:[x/(3*sum),z/(3*sum)]
+}
+function turn(a:Point,b:Point,c:Point){return (b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0])}
+export function hull(points:Point[]){
+  if(points.length<3)return points
+  const unique=points.sort((a,b)=>a[0]-b[0]||a[1]-b[1])
+  function side(pts:Point[]){
+    const stack:Point[]=[]
+    for(const p of pts){
+      while(stack.length>1&&turn(stack[stack.length-2],stack[stack.length-1],p)<=0)stack.pop()
+      stack.push(p)
+    }
+    stack.pop();return stack
+  }
+  return [...side(unique),...side(unique.reverse())]
+}
+export function mark(districts:District[],raw:Ground):Anchor[]{
+  const anchors:Anchor[]=[]
+  for(const district of districts)for(const l of district.landmarks){
+    const [x,,z]=project(l.lon,l.lat)
+    const builder=new MeshBuilder()
+    l.build(builder)
+    const mesh=builder.build()
+    const v=mesh.vertices
+    const points:Point[]=[]
+    let reach=l.clear
+    const limit=l.id==='dome-of-the-rock'?6:2
+    for(let i=0;i<v.length;i+=10)if(v[i+1]>limit){
+      points.push([x+v[i],z+v[i+2]])
+      reach=Math.max(reach,Math.hypot(v[i],v[i+2]))
+    }
+    anchors.push({...l,x,z,y:raw(x,z),reach,district,mesh,hull:hull(points)})
+  }
+  // Use one grade across the adjacent church and garden and across the
+  // large platform. The upper stone terrace is a separate modeled surface.
+  for(const id of ['kidron','dome','jaffa','zion']){
+    const shared=anchors.filter(a=>a.district.id===id)
+    if(!shared.length)continue
+    const elevation=id==='dome'?-11:shared.reduce((sum,p)=>sum+p.y,0)/shared.length
+    for(const a of shared)a.y=elevation
+  }
+  return anchors
+}
+const plateau:Point[]=[[268,-298],[562,-343],[597,106],[333,156]]
+function edgeDistance(x:number,z:number,poly:Point[]){
+  let d=Number.MAX_VALUE
+  for(let j=poly.length-1,k=0;k<poly.length;j=k++){
+    const [a,b]=poly[j],u=poly[k][0]-a,v=poly[k][1]-b
+    const t=Math.max(0,Math.min(1,((x-a)*u+(z-b)*v)/(u*u+v*v||1)))
+    const dx=x-a-u*t,dz=z-b-v*t
+    d=Math.min(d,dx*dx+dz*dz)
+  }
+  return Math.sqrt(d)
+}
+export function level(anchors:Anchor[],raw:Ground):Ground{
+  // Targets are model support, never corrections to the source DEM.
+  return (x,z)=>{
+    const base=raw(x,z)
+    if(x< -1200||x>1600||z< -1300||z>1400)return base
+    let best=0,height=base
+    if(x>240&&x<640&&z> -390&&z<195){
+      if(inside(x,z,plateau))return -11
+      best=1-smooth(1,24,edgeDistance(x,z,plateau))
+      height=-11
+    }
+    for(const a of anchors){
+      const dx=x-a.x,dz=z-a.z
+      if(Math.max(Math.abs(dx),Math.abs(dz))>a.reach+38)continue
+      let distance=Math.sqrt(dx*dx+dz*dz)-a.clear
+      if(distance>0&&a.hull.length>2){
+        distance=inside(x,z,a.hull)?0:Math.min(distance,edgeDistance(x,z,a.hull))
+      }
+      const w=1-smooth(2,Math.max(18,Math.min(38,10+a.clear*.53)),distance)
+      if(w>best){height=a.y;best=w}
+    }
+    return mix(base,height,best)
+  }
+}
+
+export type Footprint=Pick<Anchor,'x'|'z'|'clear'|'reach'|'hull'>
+export function covered(b:Building,sites:Footprint[],cx:number,cz:number){
+  if(b.id===161058989)return false
+  // The mall includes a pedestrian passage. Two shop polygons intersect
+  // the reconstructed vault edge even though their centroids lie outside.
+  if(b.id===158063849||b.id===1393394550||b.id===1393395790)return true
+  if(Math.abs(cx)>2000||Math.abs(cz)>1800)return false
+  for(const s of sites){
+    const dx=cx-s.x,dz=cz-s.z
+    if(Math.max(Math.abs(dx),Math.abs(dz))>s.reach+290)continue
+    if(dx*dx+dz*dz<s.clear*s.clear||inside(cx,cz,s.hull))return true
+    if(inside(s.x,s.z,b.points)&&!b.holes?.some(h=>inside(s.x,s.z,h)))return true
+  }
+  return false
+}
+
+/** Keep the survey’s junction topology, including lanes touching the bazaar.
+ * The two portal observations define a straight centreline under the vault. */
+export function alignMarket(roads:Road[]){
+  const way=roads.find(r=>r.id===291837739&&r.points.length>=2)
+  if(!way)return
+  const [a,b]=way.points[0],[c,d]=way.points.at(-1)!
+  const dx=c-a,dz=d-b
+  const byPoint=new Map<string,Point>()
+  for(const [x,z] of way.points.slice(1,-1)){
+    const t=((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz||1)
+    byPoint.set(x+','+z,[a+t*dx,b+t*dz])
+  }
+  for(const road of roads)for(let i=0;i<road.points.length;i++){
+    const [x,z]=road.points[i]
+    if(x<200||x>310||z< -140||z> -75)continue
+    const p=byPoint.get(x+','+z)
+    if(p)road.points[i]=p
+  }
+}

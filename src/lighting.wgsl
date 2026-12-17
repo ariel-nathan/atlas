@@ -97,7 +97,8 @@ fn atmosphericHaze(dist:f32,d:f32)->f32{
   let aerial=1.-exp(-max(0.,dist-d*.945)*.000032);
   return min(.98,mix(closeFog,aerial,smoothstep(110.,900.,d))*(1.-smoothstep(3000.,44000.,d)));
 }
-@fragment fn light(v:Vary) -> @location(0) vec4f {
+@fragment fn light(v:Vary) -> @location(0) vec4f { return paintSurface(v); }
+fn paintSurface(v:Vary) -> vec4f {
   let p=v.world;
   let dist=length(p-g.eye);
   let view=(g.eye-p)/max(.0001,dist);

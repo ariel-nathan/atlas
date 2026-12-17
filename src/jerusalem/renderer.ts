@@ -16,10 +16,11 @@ import type {makeTerrain} from './terrain'
 const SAMPLES=4
 const loc=(shaderLocation:number,offset:number,format:GPUVertexFormat='float32x3')=>({shaderLocation,offset,format})
 const solid:GPUVertexBufferLayout={arrayStride:40,attributes:[loc(0,0),loc(1,12),loc(2,24),loc(3,36,'float32')]}
+const packed:GPUVertexBufferLayout={arrayStride:24,attributes:[loc(0,0),loc(1,12,'snorm8x4'),loc(2,16,'unorm8x4'),loc(3,20,'float32')]}
 const earth:GPUVertexBufferLayout={arrayStride:32,attributes:[loc(0,0),loc(1,12),loc(2,24,'float32x2')]}
 const pose:GPUVertexBufferLayout={arrayStride:32,stepMode:'instance',attributes:[loc(4,0,'float32x4'),loc(5,16,'float32x4')]}
 const next:GPUVertexBufferLayout={arrayStride:40,attributes:[loc(6,0),loc(7,12)]}
-export interface Pipelines {solid:GPURenderPipeline;road:GPURenderPipeline;model:GPURenderPipeline}
+export interface Pipelines {solid:GPURenderPipeline;road:GPURenderPipeline;model:GPURenderPipeline;block:GPURenderPipeline;pavement:GPURenderPipeline}
 export type Objects=(pass:GPURenderPassEncoder,tech:Pipelines,shadow:boolean)=>void
 
 export async function makeRenderer(engine:Engine,rings:ReturnType<typeof makeTerrain>){
@@ -61,18 +62,21 @@ export async function makeRenderer(engine:Engine,rings:ReturnType<typeof makeTer
         depthBias:fragment?bias:2,depthBiasSlopeScale:fragment?(bias?-.6:0):1.1}
     })
   }
-  const [globe,tiles,post,city,roads,model,depth,modelDepth]=await Promise.all([
+  const [globe,tiles,post,city,roads,model,depth,modelDepth,block,pavement,blocksDepth]=await Promise.all([
     globeReady,imagery(device),finishing,
     pipe('Architecture','terrain',[solid],'light'),
     pipe('Paving','terrain',[solid],'light',undefined,-6),
     pipe('Instanced details','model',[solid,pose,next],'light'),
     pipe('Building shadows','sunDepth',[solid],undefined),
-    pipe('Moving shadows','modelDepth',[solid,pose,next],undefined)
+    pipe('Moving shadows','modelDepth',[solid,pose,next],undefined),
+    pipe('Masonry','footprint',[packed],'district'),
+    pipe('Streets','footprint',[packed],'district',undefined,-6),
+    pipe('Block shadows','footprintDepth',[packed],undefined)
   ])
   const survey=await pipe('Geographic surface','land',[earth],'landscape',tiles.layout)
   const surface=rings.map(({inner,outer,vertices,indices})=>({inner,outer,data:new Batch(device,{vertices,indices},'Jerusalem terrain '+outer)}))
-  const colorPass={solid:city,road:roads,model}
-  const depthPass={solid:depth,road:depth,model:modelDepth}
+  const colorPass={solid:city,road:roads,model,block,pavement}
+  const depthPass={solid:depth,road:depth,model:modelDepth,block:blocksDepth,pavement:blocksDepth}
   const exposure=uniform(32)
   const tone=new Float32Array(8)
   let width=0,height=0,allocated:GPUTexture[]=[]

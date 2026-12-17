@@ -103,3 +103,30 @@ fn poseAt(i:Pose,v:vec3f)->vec3f{
 @vertex fn modelDepth(v:Vertex,i:Pose,w:NextPose)->@builtin(position)vec4f{
   return g.shadow*vec4f(poseAt(i,mix(v.position,w.p,i.size.w)),1);
 }
+
+// A pair of complementary coverage masks fades fine work over the same
+// footprint. Both passes use the same screen hash, including at silhouettes.
+struct Block {
+  @builtin(position) clip:vec4f,
+  @location(0) world:vec3f, @location(1) normal:vec3f,
+  @location(2) color:vec3f, @location(3) @interpolate(flat) material:f32,
+  @location(4) @interpolate(flat) threshold:u32
+}
+struct Packed {
+  @location(0) p:vec3f, @location(1) n:vec4f,
+  @location(2) color:vec4f, @location(3) material:f32
+}
+@vertex fn footprint(v:Packed,@builtin(instance_index) maskID:u32)->Block{
+  return Block(g.vp*vec4f(v.p,1.),v.p,v.n.xyz,v.color.rgb,v.material,maskID);
+}
+@vertex fn footprintDepth(v:Packed)->@builtin(position)vec4f{
+  return g.shadow*vec4f(v.p,1.);
+}
+@fragment fn district(v:Block)->@location(0) vec4f {
+  if(v.threshold!=0u){
+    let t=f32(v.threshold&255u)/255.;
+    let fine=hash21(floor(v.clip.xy)+vec2f(53.,17.))<t;
+    if(fine!=((v.threshold&256u)!=0u)){discard;}
+  }
+  return paintSurface(Vary(v.clip,v.world,v.normal,v.color,v.material));
+}
