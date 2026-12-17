@@ -13,7 +13,9 @@ mkdirSync(dir,{recursive:true})
 const app=built?await preview({preview:{host:'127.0.0.1',port:0,open:false}}):undefined
 const base=app?'http://127.0.0.1:'+app.httpServer.address().port+'/':uri??'http://127.0.0.1:5175/'
 const report={built,errors:[],timing:[],checks:[]}
-const years=[-1700,-701,30,200,570,740,1149,1490,1541,1865,1912,1945,1965,1980,2026]
+// Check the public controls against the full set of reviewed time slots.
+const years=[-1700,-701,-580,-100,30,200,350,570,740,1055,1149,1250,
+  1490,1541,1800,1865,1898,1912,1935,1945,1965,1980,1995,2026]
 let browser,page
 try{
   browser=await chromium.launch({headless:true,channel:process.env.ATLAS_CHANNEL||(process.platform==='win32'?'msedge':undefined)})
@@ -101,8 +103,8 @@ try{
   const z=rail.y+rail.height/2
   await page.mouse.move(x(years.length-1)-1,z)
   await page.mouse.down()
-  await page.mouse.move(x(2),z,{steps:6})
-  await page.mouse.move(x(9),z,{steps:4})
+  await page.mouse.move(x(years.indexOf(30)),z,{steps:6})
+  await page.mouse.move(x(years.indexOf(1865)),z,{steps:4})
   await page.mouse.up()
   await waitYear(1865)
   await waitFrames(25)
@@ -114,12 +116,12 @@ try{
   await action('right')
   await waitQuery('side','right')
   await track.press('ArrowLeft')
-  await waitQuery('compare','1980')
+  await waitQuery('compare',String(years.at(-2)))
   assert.equal(params().get('year'),'1865')
   await shot('compare')
   check('Pointer scrubbing settles at the last date and the comparison edits only the selected side')
   await action('compare')
-  await waitYear(1980)
+  await waitYear(years.at(-2))
   await action('places')
   const field=page.locator('.j-find input')
   for(const q of ['מחנה יהודה','يهودا','mahane']){
