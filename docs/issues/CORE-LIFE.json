@@ -1,0 +1,8 @@
+{
+  "id": "CORE-LIFE",
+  "owner": "life",
+  "branch": "core/life",
+  "brief": "docs/research/core-life.md",
+  "title": "Fictional residents and household simulation",
+  "focus": "Implement the Rust domain model for residents, households, professions, resources, relationships, activities and life history, complementary to engine routing."
+}
