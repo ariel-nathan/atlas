@@ -199,76 +199,147 @@ function jaffa(m:M){
   lantern(m,18,-.8)
 }
 
-function shopBlock(m:M,w:number,d:number,bays:number){
-  body(m,0,0,12.27,w,d,lime,-4.5)
-  m.box(0,4.12,0,w+.42,.22,d+.42,buff)
-  stone(m,0,d/2+.62,-1.62,.21,w+.17,1.26,bone)
-  stone(m,-w/2-.64,.53,-1.62,.22,1.31,d+1.39,lime)
-  m.box(0,8.1,0,w+.36,.24,d+.36,buff)
-  facades(m,w,d,(width,face)=>{
-    const n=face%2===1?Math.floor(d/3.45):bays
-    const step=width/n
-    for(let j=0;j<n;j++){
-      const x=step*(j-(n-1)/2)
-      windowBay(m,x,-.28,.02,2.28,2.68,.82,.18,j%2?ebony:cedar)
-      for(const floor of [4.31,8.36]){
-        windowBay(m,x,floor,0,1.33,2,.61,.17,glass)
-        m.box(x,floor+.97,.05,.074,2,.095,bone)
-        for(const s of sides){
-          m.box(x+s*.973,floor+.96,.12,.42,1.95,.13,0x526465)
-        }
-      }
-      if(face===0||face===3){
-        const color=[0x9a623e,0xbfa882,0x738078][j%3]
-        m.box(x,3.29,1.21,step-.11,.096,2.41,color,0,.24)
-        m.box(x,2.89,2.35,step-.11,.27,.071,color)
-        m.beam([x,3.01,2.3],[x,2.67,0],.067,iron)
-        m.beam([x,4.07,1.1],[x,3.67,0],.086,iron)
-        for(const edge of [-1,1]){
-          const u=x+(step/2-.11)*edge
-          m.beam([u,3.53,.16],[u,3.41,2.4],.053,iron)
-          m.beam([u,3.53,.16],[u,2.91,2.4],.053,iron)
-          m.beam([u,2.92,.16],[u,3.41,2.4],.053,iron)
-        }
-      }
-    }
-    if(face===0||face===3){
-      for(const h of [4.18,8.18]){
-        m.box(0,h,.68,width+.07,.135,1.44,buff)
-        m.box(0,h+.96,1.35,width,.069,.077,iron)
-        for(let i=1;i<4*n;i++)m.box(width*(i/(4*n)-.5),h+.537,1.35,.047,.89,.052,iron)
-      }
-    }
-  })
-  stone(m,0,0,12.29,12.77,w-.28,d-.28,honey)
-  m.box(0,12.79,0,w-.97,.1,d-.97,ashlar)
-}
-
+// Five principal bays and a cut corner in the prewar Matson views.
+// The central lintel spans a passage between the two rear wings.
 function hotel(m:M){
-  m.push(0,0,0,.073)
-  shopBlock(m,28,15,8)
-  m.pop()
-  m.push(6,0,-15.8,.073)
-  body(m,0,0,10.9,12,19,honey)
-  m.pop()
-  // Shorter frontage beyond the galleries in the photograph looking back to the clock.
-  m.push(-31,0,5.51,.108)
-  body(m,0,0,7.28,15.93,7.8,honey)
-  facades(m,10.31,7.8,(width,i)=>{
-    if(i===1||i===2)return
-    for(const k of [-1,0,1]){
-      const x=width*.297*k
-      windowBay(m,x,.08,.09,1.95,2.09,.75,.139,cedar)
-      m.box(x,5.41,.19,1.33,2.1,.45,bone)
-      panel(m,x,4.59,.47,1.08,1.65,glass)
-      m.box(x,5.41,.49,.06,1.65,.05,bone)
+  const chalk=0xe9dbbd,shutter=0xc6c1a8,rail=0x746752
+  m.push(0,0,0,.09)
+  // The rear court flares slightly at the northern end.
+  for(const s of sides){
+    const w=s<0?12.8:8.38,d=s<0?14.4:18.2
+    m.push(s*(w/2+1.98)+.22,0,-3.3-d/2)
+    body(m,0,0,12.93,w,d,honey)
+    m.push(s*w/2,0,0,s*pi/2)
+    for(let k=0;k<4;k++){
+      const x=(k-1.5)*3.43
+      windowBay(m,x,.12,0,2.23,2.62,.69,.16,cedar)
+      for(const y of [4.78,9.07]){
+        panel(m,x,y,.013,1.52,2.51,chalk)
+        panel(m,x,y+.14,.027,1.23,2.23,glass)
+        panel(m,x,y+.17,.04,.063,2.18,bone)
+        m.box(x,y-.06,.23,1.84,.14,.63,buff)
+      }
     }
-    m.box(0,3.44,.51,width+.63,.2,1.4,buff)
-  })
-  hip(m,0,0,7.46,16.84,8.85,1.48,0x8b7963,.41)
+    m.pop()
+    m.push(-s*w/2,0,0,-s*pi/2)
+    for(const x of [-4,0,4]){
+      windowBay(m,x,.16,.043,1.57,2.24,.701,.19,cedar)
+      panel(m,x,.58,.098,1.24,1.8,ebony)
+      for(const y of [5.12,9.37])windowBay(m,x,y,.024,1.23,1.61,.58,.14,glass)
+    }
+    m.pop().pop()
+  }
+  m.push(.22,0,4.88)
+  for(const s of sides)stone(m,5.86*s,-4.09,-3,13.7,8.36,8.18,0xe3cda9)
+  stone(m,0,-4.09,4.21,13.7,3.36,8.18,chalk)
+  stone(m,-11.26,-5.31,-3,13.7,2.44,5.74,lime)
+  m.material=14
+  m.tri([-12.48,13.7,-2.44],[-10.04,13.7,0],[-10.04,13.7,-2.44],lime)
+  m.material=0
+
+  function balcony(x:number,y:number,w:number){
+    m.box(x,y,.42,w+.13,.132,.99,bone)
+    m.box(x,y+.962,.861,w,.062,.055,rail)
+    for(const s of sides)m.box(x+s*w/2,y+.959,.442,.048,.053,.86,rail)
+    for(let i=-3;i<=3;i++)m.box(x+i*w/6,y+.504,.861,.046,.873,.044,rail)
+  }
+  for(const y of [4.4,8.95,13.57]){
+    m.box(0,y,.093,20.21,.194,.38,bone)
+    m.box(0,y-.21,.064,20.18,.155,.28,buff)
+  }
+  // Paired columns and plinths frame the entrance and its upper galleries.
+  for(const y of [0,4.48,9.03]){
+    for(const s of sides){
+      for(const dx of [0,.52]){
+        const x=(1.77+dx)*s
+        m.box(x,y+.43,.36,.532,1.03,.63,buff)
+        m.cylinder(x,y+2.52,.36,.183,.219,3.19,7,bone)
+        m.box(x,y+4.11,.36,.572,.27,.65,chalk)
+      }
+    }
+    m.box(0,y+4.253,.348,5.21,.257,.786,bone)
+    if(y>0){
+      for(const s of sides)windowBay(m,.619*s,y+.04,.03,1.08,2.64,.55,.133,glass)
+      balcony(0,y,2.98)
+    }
+  }
+  for(const x of [-8.08,-4.41,4.41,8.08]){
+    panel(m,x,.027,.047,2.88,3.5,cedar)
+    panel(m,x,.65,.067,2.59,2.61,ebony)
+    m.box(x,1.93,.092,.072,2.61,.078,shutter)
+    m.box(x,3.68,.185,2.97,.482,.186,0x5e4733)
+    for(const y of [4.48,9.03]){
+      panel(m,x,y,.053,2.46,3.04,bone)
+      panel(m,x,y+.12,.078,2.04,2.74,glass)
+      for(const s of sides){
+        panel(m,x+s*.802,y+.13,.095,.509,2.64,shutter)
+        for(let i=0;i<6;i++)panel(m,x+s*.802,y+.89+i*.28,.116,.48,.03,0x85795e)
+      }
+      panel(m,x,y+.19,.105,.072,2.68,bone)
+      m.box(x,y+3.13,.129,2.72,.159,.43,lime)
+      balcony(x,y,2.63)
+    }
+    // The American Colony photograph shows projecting canvas awnings.
+    const fabric=x<0?0xebddb9:0xdccbaa
+    m.box(x,2.98,1.11,3.04,.073,2.24,fabric,0,.357)
+    m.box(x,2.48,2.137,3.04,.265,.067,fabric)
+    for(const side of sides)m.beam([x+1.49*side,2.6,2.14],[x+1.49*side,2.01,.11],.051,iron)
+  }
+  for(const side of sides)m.box(side*6.19,8.21,.164,6.52,.757,.17,0x594838)
+  m.box(0,8.24,.773,3.83,.684,.19,cedar)
+  // The diagonal window bay, visible from the gate.
+  m.push(-11.26,0,-1.22,-pi/4)
+  m.material=14
+  panel(m,0,-3,0,2.44*Math.SQRT2,16.7,honey)
+  m.material=0
+  for(const y of [0,4.48,9.03]){
+    windowBay(m,0,y+.12,.032,1.5,2.31,.75,.213,y?glass:cedar)
+    if(y)balcony(0,y,2.14)
+    m.box(0,y+4.25,.085,3.56,.17,.294,bone)
+  }
   m.pop()
-  lantern(m,-13,9)
-  lantern(m,14,9)
+  m.push(-12.48,0,-5.31,-pi/2)
+  windowBay(m,0,0,.038,2.67,2.61,.83,.18,cedar)
+  for(const y of [4.48,9.03]){
+    panel(m,0,y,.024,2.41,3.06,bone)
+    panel(m,0,y+.156,.04,2.02,2.73,glass)
+    for(const side of sides)panel(m,.781*side,y+.16,.06,.482,2.68,shutter)
+    balcony(0,y,2.704)
+  }
+  m.pop()
+  // Corner urns, low iron railing and the slender poles over the roof.
+  m.box(0,14.46,-.21,20.06,.052,.046,iron)
+  for(let j=0;j<6;j++){
+    const x=(j-2.5)*3.91
+    m.box(x,14.09,-.21,.48,.95,.52,lime)
+    m.box(x,14.62,-.21,.617,.127,.636,bone)
+    m.cylinder(x,14.86,-.21,.24,.083,.351,7,lime)
+    m.cylinder(x,15.1,-.21,.065,.262,.21,7,bone)
+    if(j<5){
+      m.cylinder(x+1.96,15.37,-.29,.021,.043,j===2?5.39:3.79,5,iron)
+      for(let i=1;i<6;i++)m.box(x+i*.653,14.104,-.21,.036,.715,.04,rail)
+    }
+  }
+  m.pop().pop()
+  // Narrower range across the street rising beside the hotel.
+  m.push(24.19,0,-8.2,.185)
+  body(m,0,0,11.19,10.36,26.48,honey)
+  facades(m,10.36,26.48,(width,i)=>{
+    if(i===1||i===2)return
+    const n=i===0?3:7
+    for(let j=0;j<n;j++){
+      const x=width*((j+.5)/n-.5)
+      windowBay(m,x,.1,.02,2.06,2.38,.81,.16,cedar)
+      for(const y of [4.07,7.42]){
+        panel(m,x,y,.02,1.63,2.32,bone)
+        panel(m,x,y+.17,.04,1.32,2.02,glass)
+        m.box(x,y-.07,.18,1.89,.14,.51,lime)
+      }
+    }
+  })
+  m.pop()
+  lantern(m,-10.5,9.61)
+  lantern(m,8.9,8.7)
 }
 
 function court(m:M){
@@ -320,8 +391,8 @@ function court(m:M){
 export const gates=[
   at('jaffa','Jaffa Gate and the four dials',-327.4,41.2,15,74,-1.98,
     'The clock stands on the gate. Below it, a separate road beside the arched passage passes a domed fountain. Tower dates differ by a year, 1907 or 1908.',jaffa),
-  at('hotel','Grand New Hotel frontage',-249,15,22,78,-.62,
-    'An arcaded ground floor, fabric shades and projecting iron balconies face David Street. The exact shop widths are inferred.',hotel),
+  at('hotel','Grand New Hotel frontage',-278,20,17,65,-.62,
+    'A passage runs below five tall bays. Canvas shades shelter the shops where Baedeker listed Vester and Boulos Meo. The exact widths are inferred.',hotel),
   at('court','Courtyard by the west gate',-278,103,48,179,-.98,
     'The old masonry and a slender minaret rise south of the approach. The outline simplifies the different building phases.',court)
 ]

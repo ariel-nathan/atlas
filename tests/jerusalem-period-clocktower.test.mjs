@@ -499,3 +499,34 @@ test('the Dung Gate orchard path joins the southern lanes without a doubled appr
     }
   }
 })
+
+test('the five front bays span an open passage in the Grand New Hotel',()=>{
+  const hotel=site('hotel'),[x,z]=anchor(hotel),v=mesh(hotel).vertices
+  assert.ok(Math.hypot(x+278,z-20)<.1)
+  const c=Math.cos(.09),s=Math.sin(.09),ends=new Set(),fabric=[0,0]
+  for(let i=0;i<v.length;i+=stride){
+    const u=v[i]*c-v[i+2]*s,w=v[i]*s+v[i+2]*c
+    // Four canvas awnings descend to their outer valances.
+    if(Math.abs(v[i+4]-Math.cos(.357))<.001){
+      if(w>7&&Math.abs(v[i+1]-2.62)<.02)fabric[0]++
+      if(w<5&&Math.abs(v[i+1]-3.41)<.02)fabric[1]++
+    }
+    if(Math.abs(w-5.795)<.005&&Math.abs(v[i+1]-9.096)<.005)ends.add(Math.round(u*100))
+  }
+  assert.deepEqual(fabric,[8,8])
+  const balcony=[...ends].sort((a,b)=>a-b)
+  assert.equal(balcony.length,10)
+  for(let i=0;i<10;i+=2)assert.ok(balcony[i+1]-balcony[i]>=275)
+  const alley=route('Passage beneath the Grand New Hotel')
+  assert.ok(route('Hotel lane').points.some(q=>q.every((u,i)=>u===alley.points.at(-1)[i])))
+  const road=route('The 1898 opening')
+  const gap=Math.min(...road.points.slice(1).map((p,i)=>distance(alley.points[0],road.points[i],p)))
+  assert.ok(Math.abs(gap-road.width/2)<alley.width*.09)
+  for(const t of [alley,route('Hotel lane'),road])for(const y of [.07,.64,1.73,2.36,3.27]){
+    assert.ok(clearance('hotel',[t],y)>Math.hypot(t.width/2,.4),t.name)
+  }
+  for(const [a,b,feet] of [[-266,-11,2537],[-287,-42,2540]]){
+    const pad=scene.pads.find(p=>contains([a,b],p.outline))
+    assert.ok(Math.abs(pad.altitude-feet*.3048)<.02)
+  }
+})
