@@ -399,11 +399,13 @@
         "Distinguish observations, reconstruction, geography of uncertain scope, absence of evidence and genuine change."
       ]
     },
-    "status": "in-review",
+    "status": "verified",
     "claimedAt": "2026-12-17T01:21:09.334Z",
     "head": "f63c648a2e5d0aff9a0106883428603830aeeaba",
     "reviewer": "main-thread",
-    "reviewedAt": "2026-12-17T04:09:51.276Z"
+    "reviewedAt": "2026-12-17T04:09:51.276Z",
+    "receipt": "096a8966bf331c3c7f7b51c4d990cd33fd86fc85b598265b59de28aad5f98ba2",
+    "verifiedAt": "2026-12-17T07:57:03.114Z"
   },
   {
     "issue": {
