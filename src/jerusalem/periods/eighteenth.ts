@@ -3,7 +3,7 @@ import type { Period } from '../period.ts'
 import { place, survey } from './eighteenth/survey.ts'
 import { podium, routes, zones } from './eighteenth/plan.ts'
 import { shrine, rock } from './eighteenth/rock.ts'
-import { courts, western, southCourt, qibli, cotton, cottonHall, cottonFooting } from './eighteenth/haram.ts'
+import { courts, western, southCourt, qibli, cotton, cottonHall, cottonFooting, cottonPads } from './eighteenth/haram.ts'
 import { aqueductBridge, nazir, southernFountain } from './eighteenth/water.ts'
 import { church, muristan } from './eighteenth/church.ts'
 import { damascus, eastern, jaffa, sahira, southOpening, westCourt, zion } from './eighteenth/gates.ts'
@@ -24,14 +24,15 @@ const eighteenth: Period = {
     'A two-storey orchard house stands apart on the northeastern ridge.'
   ],
   pads: [
+    ...cottonPads,
     { outline: podium, altitude: 739 },
     // The seasonal pool is several metres lower than the bridge apron.
     { outline: [survey(598,2815),survey(694,2780),survey(702,2800),survey(606,2836)], altitude: 731.6 },
-    // Al-Wad meets the lower gate 6.08 m beneath the eastern court.
+    // Al-Wad meets the lower gate 6.4 m beneath the eastern court.
     // The crossing lane begins its climb to the west. See the Wilson
     // street levels in the brief. Keep the terraces close to the junction.
-    { outline: [[199,-114],[208,-115],[212,-99],[212,-80],[203,-79],[201,-97]], altitude: 732.92 },
-    { outline: [[193,-96],[198,-97],[199,-89],[194,-88]], altitude: 733.9 }
+    { outline: [[199,-114],[208,-115],[212,-99],[212,-80],[203,-79],[201,-97]], altitude: 732.6 },
+    { outline: [[193,-96],[198,-97],[199,-89],[194,-88]], altitude: 733.58 }
   ],
   routes, zones,
   landmarks: [
@@ -81,7 +82,7 @@ const eighteenth: Period = {
       'An inscription dates this recessed arch to 1538–39. The street turns through it. The later broad roadway beside the western courts has yet to be opened.',
       jaffa,-2.87),
     Object.assign(place('cotton','Cotton Merchants’ street',cotton,10,42,1.24,
-      'The tall Mamluk portal opens onto the court. Light falls through a line of thirty roof openings down to the fountain on the valley street. The slope is estimated.',
+      'Two flights descend through the Mamluk portal to a street lit by thirty roof openings. Four steps rise from the valley street to its western arch. Step heights are estimates.',
       cottonHall), { footing: cottonFooting }),
     place('qaytbay','Qaytbay’s fountain and school',western,11,81,1.68,
       'The high carved dome of the fountain stands in front of the Ashrafiyya. The lost upper rooms of the school are shown in outline.',

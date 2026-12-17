@@ -10,9 +10,11 @@ The city includes the [Haseki Sultan foundation](https://islamicart.museumwnf.or
 
 At the Monastery of the Cross, the [Georgian architectural account](https://allgeo.org/index.php/ka/1558-2019-10-18-21-21-59) guides the 27.5 m church and [the two dated inscriptions](https://iverieli.nplg.gov.ge/bitstream/1234/529058/1/Pro_Georgia_2019_N29.pdf#page=129) support the 1643–44 repair. I recomputed the modern compound center and aligned the dome after checking the 1865 and 1945–46 maps. The older square court, exact crossing and southeast approach remain estimates. The model omits the nineteenth-century belfry and school.
 
+The covered street now follows the stepped profile described by [Burgoyne, p. 85](https://centers.ju.edu.jo/ar/Manuscripts/ConferencesPDF/المؤتمر%20الثالث%20المجلد%20الاول.pdf#page=95) and [Tuqan, pp. 103–5](https://dspace.alquds.edu/server/api/core/bitstreams/eaf655f2-d424-4282-98b9-0185828e522c/content#page=119). [Wilson’s detailed sheet](https://commons.wikimedia.org/wiki/File:Charles_William_Wilson._Ordnance_Survey_of_Jerusalem._1865.jpg) supports the three-sided outer stair and a drop of 6.40 m between court and valley street. The two upper flights and four western steps are modeled individually. Tests sample each tread and both street ends. The elevations and pitches remain estimates.
+
 ## Implementation and checks
 
-The period entry is `src/jerusalem/periods/eighteenth.ts`. Its 35 landmark groups total 366,898 vertices and 183,831 triangles. The plan has 110 routes, 116 zones and four local grade controls. Two small terraces follow the 1865 survey levels at the western end of the covered street. From 1.64 m above the lane the arch opens onto the uphill passage. The terrain beyond these terraces can become steep. I adapted my own ATLAS-0015 geometry and survey readings for enduring fabric, including the walls and courts, and built the dated forms directly with the native mesh writer. This period stands alone. It adds no dependencies, scans or runtime assets.
+The period entry is `src/jerusalem/periods/eighteenth.ts`. Its 35 landmark groups total 369,562 vertices and 185,163 triangles. The plan has 110 routes, 116 zones and eleven local grade controls. Two small terraces follow the 1865 survey levels at the western end of the covered street. From 1.64 m above the lane the arch opens onto the uphill passage. The terrain beyond these terraces can become steep. I adapted my own ATLAS-0015 geometry and survey readings for enduring fabric, including the walls and courts, and built the dated forms directly with the native mesh writer. This period stands alone. It adds no dependencies, scans or runtime assets.
 
 - `node --test tests/jerusalem-period-eighteenth.test.mjs` passed all 16 cases. Coverage includes geometry, period profiles, sightlines, plan extents, the Cotton Merchants’ street descent, water, walls and route clearances.
 - `node --test` passed 154 of 154 on this branch with local Git fixtures enabled.
@@ -23,6 +25,6 @@ The period entry is `src/jerusalem/periods/eighteenth.ts`. Its 35 landmark group
 
 The later plans constrain enduring axes. Lost wings, upper rooms, village extent, slopes, roof colours, fields and seasonal water are estimates. The engraving provides a relative order of distant forms. The viewing point is approximate.
 
-For WebGPU review, look east-southeast from the convent, then inspect the Haseki courts and the transition from the 739 m court to the 732.92 m sill of the covered street. Check the nine arches at the head of Sultan’s Pool and include `eighteenth-bridge` wherever the shared renderer recognizes the earlier conduit bridge. Shared integration and the final review of this exact head belong to the lead.
+For WebGPU review, look east-southeast from the convent, then inspect the Haseki courts and the transition from the 739 m court to the 733.32 m western sill and al-Wad at 732.60 m. Check the nine arches at the head of Sultan’s Pool and the gate to the old monastery. Shared integration and the final review of this exact head belong to the lead.
 
 Closes #110
