@@ -4,6 +4,9 @@ import {existsSync,linkSync,mkdirSync,mkdtempDisposableSync,readdirSync,readFile
 import {join} from 'node:path'
 import test from 'node:test'
 import {buildLibrary} from '../tools/library.mjs'
+import {dateIndex,validateIssue} from '../tools/claims.mjs'
+import {MeshBuilder,VERTEX_STRIDE as stride} from '../src/mesh.ts'
+import libraryDistrict from '../src/jerusalem/districts/library.ts'
 
 const pilot={id:'ATLAS-0001',owner:'main-thread',place:'Amboise, Touraine',brief:'docs/research/amboise-1495.md'}
 const district={id:'ATLAS-0020',owner:'garden',place:'Jerusalem · Garden & lane',brief:'docs/research/jerusalem-garden.md',
@@ -232,5 +235,220 @@ test('BCE briefs sort before CE, keep signed links and cross from 1 BCE to 1 CE 
   for(const [from,until] of [['0000','0001'],['-0001','0000'],['-701','-700'],['-0701','-0699']]){
     add('0035','invalid',from,until)
     assert.throws(f.generate,/valid dated interval/)
+  }
+})
+
+// ATLAS-0034 · National Library of Israel, public exterior in December 2026.
+const issue=validateIssue(JSON.parse(readFileSync(new URL('../docs/issues/ATLAS-0034.json',import.meta.url),'utf8')))
+const [site]=libraryDistrict.landmarks
+function build(){
+  const mesh=new MeshBuilder()
+  site.build(mesh)
+  return mesh.build()
+}
+const {vertices:v,indices:p}=build()
+const close=(a,b,e)=>assert.ok(Math.abs(a-b)<=e,`${a} differs from ${b} by more than ${e}`)
+
+test('the named library and its evidence belong only to the December 2026 claim',()=>{
+  assert.equal(libraryDistrict.issue,issue.id)
+  assert.equal(libraryDistrict.id,issue.owner)
+  assert.equal(issue.branch,'history/jerusalem-library')
+  assert.equal(issue.brief,'docs/research/jerusalem-library.md')
+  assert.equal(site.id,'national-library')
+  assert.equal(libraryDistrict.landmarks.length,1)
+  assert.equal(libraryDistrict.observations.length,3)
+  assert.ok(libraryDistrict.summary.length<=240)
+  const owns=date=>dateIndex(issue.from)<=dateIndex(date)&&dateIndex(date)<dateIndex(issue.until)
+  assert.deepEqual(['2026-11-30','2026-12-01','2026-12-31','2027-01-01'].map(owns),[false,true,true,false])
+  assert.deepEqual(issue.bounds,[[35.196,31.775,35.209,31.7815]])
+  const [[west,south,east,north]]=issue.bounds
+  assert.ok(west<=site.lon&&site.lon<east&&south<=site.lat&&site.lat<north)
+  close(site.lon,35.2031789,1e-7)
+  close(site.lat,31.7767947,1e-7)
+  assert.ok(site.clear>=23&&site.clear<50)
+})
+
+// Control pairs from © OpenStreetMap contributors, way 1056806872 v7.
+// Linearized WGS 84 scale at the anchor is sufficient at this short range.
+function local(lon,lat){
+  const rad=Math.PI/180,phi=site.lat*rad,e2=.00669437999014
+  const a=6378137,w=Math.sqrt(1-e2*Math.sin(phi)**2)
+  const n=a/w,m=a*(1-e2)/w**3
+  return [(lon-site.lon)*rad*Math.cos(phi)*(n+750),(site.lat-lat)*rad*(m+750)]
+}
+const nw=local(35.2024807,31.7770527),sw=local(35.2033991,31.7761544)
+const se=local(35.2037661,31.7761574),ne=local(35.2033688,31.7771336)
+const gap=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1])
+function heightNear(q,r){
+  let h=-Infinity
+  for(let i=0;i<v.length;i+=stride)if(Math.hypot(v[i]-q[0],v[i+2]-q[1])<r)h=Math.max(h,v[i+1])
+  return h
+}
+
+test('the lifted shell reaches the mapped corners and the high side meets Kaplan',()=>{
+  close(gap(nw,sw),132.26,.06)
+  close(gap(sw,se),34.77,.06)
+  close(gap(se,ne),114.61,.06)
+  close(gap(ne,nw),84.61,.06)
+  close(Math.atan2(sw[0]-nw[0],nw[1]-sw[1])*180/Math.PI,138.88,.05)
+  for(const [corner,top] of [[nw,30.05],[sw,20.15],[se,20.55],[ne,30.35]]){
+    close(heightNear(corner,.09),top,.04)
+  }
+  const west=local(35.2031504,31.7764715)
+  const eastA=local(35.2036487,31.7767731),eastB=local(35.2035329,31.7768802)
+  close(gap(eastA,eastB),16.16,.05)
+  for(const q of [eastA,eastB]){
+    close(heightNear(q,.35),9.1,.05)
+    close(site.footing(...q)-site.footing(...west),5.9,.05)
+  }
+})
+
+test('native mesh is deterministic and leaves the caller’s transform and material intact',()=>{
+  const copy=build()
+  assert.deepEqual(copy.vertices,v)
+  assert.deepEqual(copy.indices,p)
+  const mesh=new MeshBuilder()
+  mesh.material=14
+  mesh.push(7,11,13)
+  site.build(mesh)
+  assert.equal(mesh.material,14)
+  mesh.tri([0,0,0],[1,0,0],[0,1,0],0xffffff)
+  mesh.pop()
+  const vertices=mesh.build().vertices
+  assert.deepEqual([...vertices.slice(v.length,v.length+3)],[7,11,13])
+  assert.equal(vertices[v.length+9],14)
+  close(vertices[0],v[0]+7,1e-5)
+  close(vertices[1],v[1]+11,1e-5)
+  close(vertices[2],v[2]+13,1e-5)
+})
+
+test('all cut stones and rounded reveals have finite, correctly oriented triangles',()=>{
+  assert.ok(v.length/stride<145000&&p.length/3<92000)
+  assert.ok(v.every(Number.isFinite))
+  for(let i=0;i<v.length;i+=stride){
+    close(Math.hypot(v[i+3],v[i+4],v[i+5]),1,2e-6)
+    assert.ok(Math.hypot(v[i],v[i+2])<100&&v[i+1]>=-5&&v[i+1]<=31)
+  }
+  for(let i=0;i<p.length;i+=3){
+    const a=p[i]*stride,b=p[i+1]*stride,c=p[i+2]*stride
+    const x=v[b]-v[a],y=v[b+1]-v[a+1],z=v[b+2]-v[a+2]
+    const s=v[c]-v[a],t=v[c+1]-v[a+1],u=v[c+2]-v[a+2]
+    const nx=y*u-z*t,ny=z*s-x*u,nz=x*t-y*s,area=Math.hypot(nx,ny,nz)
+    assert.ok(area>1e-5)
+    const dot=j=>nx*v[j+3]+ny*v[j+4]+nz*v[j+5]
+    assert.ok((dot(a)+dot(b)+dot(c))>2.25*area)
+  }
+})
+
+// Downward ray through rendered triangles, independent of the roof formula.
+function roof(x,z){
+ let best=-Infinity, color
+ for(let i=0;i<p.length;i+=3){
+   const a=p[i]*stride,b=p[i+1]*stride,c=p[i+2]*stride
+   if(v[a+4]<.25) continue
+   const ux=v[b]-v[a],uz=v[b+2]-v[a+2],vx=v[c]-v[a],vz=v[c+2]-v[a+2],D=ux*vz-uz*vx
+   if(Math.abs(D)<1e-9)continue
+   const dx=x-v[a],dz=z-v[a+2],u=(dx*vz-dz*vx)/D,w=(dz*ux-dx*uz)/D
+   if(u< -1e-7||w< -1e-7||u+w>1.0000001)continue
+   const y=v[a+1]*(1-u-w)+v[b+1]*u+v[c+1]*w
+   if(y>best){best=y;color=[v[a+6],v[a+7],v[a+8]]}
+ }
+ return {y:best,r:color?.[0],g:color?.[1],b:color?.[2]}
+}
+test('the dark circular field slopes north to south inside a continuous stone roof',()=>{
+  for(let i=0;i<24;i++){
+    const a=i*Math.PI/12,x=Math.cos(a),z=Math.sin(a)
+    const pane=roof(22.6*x,22.6*z),stone=roof(23.8*x,23.8*z)
+    assert.ok(pane.b>pane.r&&pane.r<.24&&pane.y>10)
+    assert.ok(stone.r>.8&&stone.r>stone.b&&stone.y>10)
+  }
+  const center=roof(0,0),north=roof(0,-19),south=roof(0,19)
+  assert.ok(north.y-south.y>5&&north.y+south.y-2*center.y>1.7)
+  assert.ok(roof(34,62).r<.3&&roof(39,62).r>.8)
+})
+
+test('the low apertures have real depth above the south glazing',()=>{
+  let front=0,reveal=0,glass=0,wood=0
+  for(let i=0;i<v.length;i+=stride){
+    const x=v[i],y=v[i+1],z=v[i+2]
+    if(x<23||x>53)continue
+    const offset=z-71.01+(x-20.84)*.32/34.77
+    if(y>8.24&&y<10.96){
+      if(Math.abs(offset)<.002)front++
+      if(offset<-.31&&offset>-.33)reveal++
+    }
+    if(y>0&&y<6.46&&z>65&&z<66){
+      if(v[i+6]<.3)glass++
+      if(v[i+6]>.5&&v[i+8]<.4)wood++
+    }
+  }
+  assert.ok(front>800&&reveal>400&&glass>45&&wood>20)
+})
+
+// Check the street pad against the same 20 m triangles as the outer city.
+// The local grid phase follows the survey anchor in docs/research.
+function terrain(x,z){
+  const i=20*Math.floor((x-2635.56)/20)+2635.56
+  const j=20*Math.floor((z+22.43)/20)-22.43
+  const t=(x-i)/20,s=(z-j)/20
+  const a=site.footing(i,j),b=site.footing(i+20,j),c=site.footing(i,j+20),d=site.footing(i+20,j+20)
+  return t+s<1?a+(b-a)*t+(c-a)*s:d+(c-d)*(1-t)+(b-d)*(1-s)
+}
+test('the Ruppin pavement clears the terrain and stays outside the carriageway',()=>{
+  // Ruppin 784701050 v13 and Kaplan 784701051 v12 from the December map.
+  const ruppin=[[-82.99,-33.73],[-42.39,13.22],[-22.94,34.52],[-13.29,45.72],
+    [-8.29,51.52],[2.76,65.72],[12.81,78.72],[20.41,89.67],[24.66,95.92]]
+  const kaplan=[[26.11,-92.78],[34.41,-77.03],[40.76,-65.68],[47.71,-49.98],
+    [52.06,-37.98],[55.21,-29.33],[73.56,22.47]]
+  let paving=0
+  for(let i=0;i<v.length;i+=stride){
+    const x=v[i],y=v[i+1],z=v[i+2]
+    if(Math.abs(y+2.594)<.001){
+      assert.ok(y>terrain(x,z))
+      paving++
+    }
+    for(const road of [ruppin,kaplan]){
+      for(let j=1;j<road.length;j++){
+        const [a,b]=road[j-1],dx=road[j][0]-a,dz=road[j][1]-b
+        const t=Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz)))
+        assert.ok(Math.hypot(x-a-dx*t,z-b-dz*t)>(road===ruppin?3.425:3.5))
+      }
+    }
+  }
+  assert.ok(paving>1500)
+})
+
+test('the Ruppin approach reaches the overhang and Kaplan has an open court',()=>{
+  // Centre lines of 1441520628 v1 and 1441520637 v2, both 1.8 m wide.
+  const paths=[
+    [[-13.29,45.72],[-2.69,35.82]],
+    [[52.06,-37.98],[46.06,-19.58],[49.71,-7.38],[54.46,8.52],[73.56,22.47]]
+  ]
+  const nearest=[Infinity,Infinity]
+  for(let i=0;i<v.length;i+=stride){
+    const x=v[i],z=v[i+2],height=v[i+1]-terrain(x,z)
+    if(height<.2||height>2.6)continue
+    for(let k=0;k<paths.length;k++){
+      const path=paths[k]
+      for(let j=1;j<path.length;j++){
+        const [a,b]=path[j-1],dx=path[j][0]-a,dz=path[j][1]-b
+        const t=Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz)))
+        nearest[k]=Math.min(nearest[k],Math.hypot(x-a-dx*t,z-b-dz*t))
+      }
+    }
+  }
+  assert.ok(nearest.every(d=>d>.9))
+  assert.ok(roof(-2.69,35.82).y>12)
+  close(roof(45,0).y,3.3,.01)
+})
+
+test('the 43 degree orbit view and an overhead view contain the whole model',()=>{
+  for(const [yaw,pitch,d] of [[site.yaw,.48,site.range],[-.1,1.35,265]]){
+    const a=Math.cos(yaw),b=Math.sin(yaw),h=Math.cos(pitch),e=Math.sin(pitch)
+    const f=Math.tan(43*Math.PI/360)
+    for(let i=0;i<v.length;i+=stride){
+      const x=v[i],y=v[i+1]-11,z=v[i+2],r=b*x+a*z,depth=d-r*h-y*e
+      assert.ok(depth>0&&Math.abs(a*x-b*z)<4/3*f*depth&&Math.abs(y*h-r*e)<f*depth)
+    }
   }
 })
