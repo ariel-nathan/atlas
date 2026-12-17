@@ -43,9 +43,9 @@ export async function startJerusalem(params:URLSearchParams){
   const limited=engine.adapter.info.isFallbackAdapter||ram!==undefined&&ram<=4
   const budget=(limited?224:544)*1024*1024
   const reader=createReader(renderer,camera,list,{layer:renderer.today,ground,plan,...urban},builder.load,budget)
-  const {r,stop}=configure(params,camera,reader)
+  const {r,stop,guide}=configure(params,camera,reader)
   if(!await reader.open(r))throw Error(reader.state.error||'Unable to open Jerusalem')
-  const hud=viewer(camera,reader,stop)
+  const hud=viewer(camera,reader,stop,guide)
   const game={camera,engine,renderer,clock,ground,urban,plan,sites,points,fps:0,frames:0,reader,hud}
   if(import.meta.env.DEV)Object.assign(window,{jerusalem:game})
   addEventListener('resize',()=>engine.resize())

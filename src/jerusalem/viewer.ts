@@ -1,6 +1,7 @@
 import {clamp,project} from '../math'
 import {interfaceHTML,escape,glyph} from './controls'
-import {coordinates,heading,lightPanel,notes,placeNotes,usage,type Panel} from './notes'
+import {available,chapterOf,shows,type Guide} from './journeys'
+import {chapterNotes,storyList,coordinates,heading,lightPanel,notes,placeNotes,usage,type Panel} from './notes'
 import {date,primary,compare,choose,frameFor,match,type Reading} from './story'
 import type {Reader} from './reader'
 import type {Destination} from './modern'
@@ -11,7 +12,7 @@ import {bindScrubber} from './scrub'
 import {caption,fit,linkTo,mapView,overview} from './viewlink'
 import './viewer.css'
 
-export function viewer(camera:Navigator,reader:Reader,initial?:Destination){
+export function viewer(camera:Navigator,reader:Reader,initial?:Destination,guide?:Guide){
   const {list,state}=reader
   const root=document.createElement('div')
   root.id='reader'
@@ -22,6 +23,8 @@ export function viewer(camera:Navigator,reader:Reader,initial?:Destination){
   const action=(id:string)=>get<HTMLButtonElement>('[data-action="'+id+'"]')
   const reduced=window.matchMedia('(prefers-reduced-motion: reduce)')
   let open:Panel|undefined
+  const stories=available(list)
+  const summary=get('.j-summary')
   let mark=initial,labels=false,notice=0
   let locator:ReturnType<typeof createLocator>|undefined
   let lastView:Stop|undefined
@@ -37,7 +40,7 @@ export function viewer(camera:Navigator,reader:Reader,initial?:Destination){
   }
   function address(withPose=true){
     document.title=caption(state.selected)
-    history.replaceState(null,'',linkTo(camera,reader,mark,withPose))
+    history.replaceState(null,'',linkTo(camera,reader,mark,withPose,guide))
   }
   function fly(dest:Stop){
     if(reduced.matches)camera.jump(dest)
@@ -55,6 +58,7 @@ export function viewer(camera:Navigator,reader:Reader,initial?:Destination){
       locator=createLocator(plan,(x,z)=>{
         fly({x,z,range:clamp(camera.goal.range,120,960),yaw:camera.goal.yaw,pitch:.93})
         mark=undefined
+        forget()
         if(innerWidth<680)close()
       })
       body.append(locator.element)
@@ -104,21 +108,37 @@ export function viewer(camera:Navigator,reader:Reader,initial?:Destination){
       }
     }
   }
+  function summarize(){
+    summary.hidden=!guide||!!open
+    if(guide){
+      const {journey,index}=guide
+      action('chapter').textContent=journey.place+' · '+(index+1)+'/'+journey.chapters.length
+    }
+  }
+  function forget(){
+    guide=undefined
+    if(open==='chapter')close()
+    summarize()
+  }
   function close(){
     open=undefined
     panel.hidden=true
     locator?.dispose();locator=undefined
     body.replaceChildren()
-    for(const el of root.querySelectorAll('[data-action=places],[data-action=notes],[data-action=help],[data-action=settings]'))el.removeAttribute('aria-pressed')
+    for(const el of root.querySelectorAll('[data-action=places],[data-action=notes],[data-action=help],[data-action=settings],[data-action=stories]'))el.removeAttribute('aria-pressed')
+    summarize()
   }
   function display(mode:Panel){
     close()
     panel.hidden=false
     open=mode
-    get('.j-heading b').textContent=heading[mode]
+    summarize()
+    get('.j-heading b').textContent=mode==='chapter'&&guide?guide.journey.place:heading[mode]
     for(const el of root.querySelectorAll('[data-action="'+mode+'"]'))el.setAttribute('aria-pressed','true')
     if(mode==='places')places()
     else if(mode==='settings')settings()
+    else if(mode==='stories')body.innerHTML=storyList(list)
+    else if(mode==='chapter'&&guide)body.innerHTML=chapterNotes(guide)
     else if(mode==='notes')body.innerHTML=notes(reader.active(),active().map)
     else if(mode==='place'&&mark)body.innerHTML=placeNotes(mark,reader.active())
     else body.innerHTML=usage
@@ -139,6 +159,7 @@ export function viewer(camera:Navigator,reader:Reader,initial?:Destination){
     action('labels').setAttribute('aria-pressed',String(labels))
   }
   function locate(point:Destination,info=true){
+    forget()
     mark=point
     const target=fit(point)
     if(active().map){
@@ -182,7 +203,7 @@ export function viewer(camera:Navigator,reader:Reader,initial?:Destination){
   camera.onManual=()=>{mark=undefined;if(open==='place')close()}
   camera.onTourEnd=()=>address()
   let openToken=0
-  async function change(r:Reading){
+  async function change(r:Reading,next?:Guide){
     const token=++openToken
     const before=active()
     const id=setTimeout(()=>{if(state.pending&&token===openToken)show('Preparing '+date(primary(r).year)+'…',15000)},220)
@@ -190,13 +211,28 @@ export function viewer(camera:Navigator,reader:Reader,initial?:Destination){
     clearTimeout(id)
     if(token!==openToken)return
     show('')
+    if(!done){scrub.refresh();show(state.error||'Could not open this view',5500);scrub.play(false);return}
+    if(next){
+      const same=guide?.journey===next.journey
+      guide=next;lastView=undefined;mark=undefined
+      state.split=next.chapter.split
+      if(!same)fly(fit(next.journey.anchor))
+      if(innerWidth>960&&innerHeight>630||open==='chapter')display('chapter')
+      else close()
+    }else if(guide&&!shows(guide,r))forget()
     scrub.refresh()
-    if(!done){show(state.error||'Could not open this view',5500);scrub.play(false);return}
     if(before.year!==active().year&&mark&&!reader.active().stops.includes(mark))mark=undefined
     if(open==='place'&&!mark)close()
     else if(open==='places'||open==='notes'||open==='place')display(open)
     labelsFor()
-    address()
+    address(!next||!camera.flight)
+  }
+  function jumpChapter(id:string,index:number){
+    const story=stories.find(j=>j.id===id)
+    if(!story)return
+    scrub.play(false)
+    const next=chapterOf(story,(index+story.chapters.length)%story.chapters.length)
+    void change(next.chapter.reading,next)
   }
   function visit(index:number){
     const entry=list[index],r=pending()
@@ -206,9 +242,11 @@ export function viewer(camera:Navigator,reader:Reader,initial?:Destination){
   }
   const scrub=bindScrubber(root,reader,visit,()=>address())
   scrub.refresh();labelsFor()
+  if(guide&&innerWidth>960&&innerHeight>630)display('chapter')
+  else summarize()
   document.title=caption(state.selected)
   async function copy(){
-    const url=linkTo(camera,reader,mark)
+    const url=linkTo(camera,reader,mark,true,guide)
     try{await navigator.clipboard.writeText(url.href);show('View link copied')}
     catch{history.replaceState(null,'',url);show('This view is in the address bar. Copy the URL to share it.',4800)}
   }
@@ -216,14 +254,17 @@ export function viewer(camera:Navigator,reader:Reader,initial?:Destination){
     const r=pending()
     if(!['prev','next','play','fold','labels'].includes(key))scrub.play(false)
     switch(key){
-      case 'home':close();mark=undefined;fly(fit(overview));address(false);break
+      case 'home':forget();close();mark=undefined;fly(fit(overview));address(false);break
       case 'north':camera.abort();camera.goal.yaw-=Math.atan2(Math.sin(camera.goal.yaw),Math.cos(camera.goal.yaw));break
-      case 'guide':close();camera.tour(fit(mark??reader.active().stops[0]??mapView));break
-      case 'orbit':close();camera.orbit();break
+      case 'guide':close();camera.tour(fit(guide?.journey.anchor??mark??reader.active().stops[0]??mapView));break
+      case 'orbit':forget();close();camera.orbit();break
       case 'plan':planView();if(innerWidth<680)close();break
       case 'in':camera.zoom(.62);break
       case 'out':camera.zoom(1/.62);break
-      case 'places':case 'notes':case 'settings':case 'help':toggle(key);break
+      case 'places':case 'stories':case 'notes':case 'settings':case 'help':toggle(key);break
+      case 'chapter':if(guide)toggle('chapter');break
+      case 'chapter-back':case 'chapter-next':if(guide)jumpChapter(guide.journey.id,guide.index+(key==='chapter-next'?1:-1));break
+      case 'reset-view':if(guide){fly(fit(guide.journey.anchor));if(innerWidth<=960)close()}break
       case 'close':close();break
       case 'copy':void copy();break
       case 'fold':{
@@ -254,6 +295,8 @@ export function viewer(camera:Navigator,reader:Reader,initial?:Destination){
     const el=(e.target as HTMLElement).closest('button')
     if(!el)return
     const id=el.dataset.place,key=el.dataset.action
+    if(el.dataset.story){jumpChapter(el.dataset.story,0);return}
+    if(el.dataset.mapPair){jumpChapter('maps',Number(el.dataset.mapPair)===1945?1:0);return}
     if(id){
       const item=reader.active().stops.find(s=>s.id===id)
       if(item){scrub.play(false);locate(item)}
@@ -273,7 +316,7 @@ export function viewer(camera:Navigator,reader:Reader,initial?:Destination){
     if(e.target instanceof HTMLInputElement||e.target instanceof HTMLSelectElement)return
     if(key==='h'){root.hidden=!root.hidden;return}
     if(key==='['||key===']'){scrub.next(key==='['?-1:1);return}
-    const keys:Record<string,string>={c:'compare',l:'labels',g:'orbit',r:'home','+':'in','=':'in','-':'out','?':'help','/':'places'}
+    const keys:Record<string,string>={t:'stories',c:'compare',l:'labels',g:'orbit',r:'home','+':'in','=':'in','-':'out','?':'help','/':'places'}
     if(keys[key]){e.preventDefault();handle(keys[key])}
   })
   const scale=get('.j-scale'),scaleBar=get('.j-scale i'),scaleText=get('.j-scale span'),loc=get('.j-location')

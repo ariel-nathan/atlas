@@ -1,12 +1,13 @@
 import {escape as e,glyph,link} from './controls'
+import {available,chapterOf,guideDates,type Guide} from './journeys'
 import {date,type Entry} from './story'
 import type {Destination} from './modern'
 import {unproject} from './projection'
 import type {Navigator} from './navigator'
 
-export type Panel='notes'|'settings'|'places'|'help'|'place'
+export type Panel='stories'|'chapter'|'notes'|'settings'|'places'|'help'|'place'
 export const heading:Record<Panel,string>={
-  notes:'Historical notes',settings:'Light and camera',places:'Explore Jerusalem',help:'Using Atlas',place:'Place notes'
+  stories:'Jerusalem through time',chapter:'Place story',notes:'Historical notes',settings:'Light and camera',places:'Explore Jerusalem',help:'Using Atlas',place:'Place notes'
 }
 const brief=(owner:string,label='Read the research brief')=>link('/survey/jerusalem/library/'+owner+'.html',label)
 
@@ -17,6 +18,7 @@ function plateNotes(page:Entry){
   const plate=page.plate
   if(!plate)return ''
   return `<h3>Original survey</h3>
+    ${page.paperOnly?'':`<button class="j-link" data-map-pair="${page.year}">${glyph('compare')}Compare map and model</button>`}
     <p>${e(plate.name)}<br>${e(plate.credit)}</p><p>${e(plate.accuracy)}</p>
     <p>${link(plate.source,'View source')}　${link('/survey/jerusalem/archive/'+page.year+'.json','Registration')}</p>`
 }
@@ -67,6 +69,7 @@ export const usage=`<div class="j-keys">
     <kbd>W A S D</kbd><span>Move the camera</span>
     <kbd>Q / E</kbd><span>Turn left or right</span>
     <kbd>[　]</kbd><span>Move between dates</span>
+    <kbd>T</kbd><span>Explore place stories</span>
     <kbd>C</kbd><span>Compare two dates</span>
     <kbd>H</kbd><span>Show or hide controls</span>
     <kbd>Esc</kbd><span>Close panel or exit comparison</span>
@@ -88,3 +91,28 @@ export const usage=`<div class="j-keys">
   <p>Height estimates © European Union, JRC (GHS-OBAT R2024A) / Overture Maps<br>
     ${link('https://data.jrc.ec.europa.eu/dataset/f41a22f1-5741-4c41-86eb-6384654f6927','Height model')}</p>
   <p>The 1865 and 1945 sheets are public domain. Open History at either date for registration errors, authors and source scans.</p>`
+
+export function storyList(list:Entry[]){
+  return `<p>Choose a place, then slide the divider to see what changed. The two sides share a camera.</p>
+    <div class="j-location-list j-stories">${available(list).map((j,i)=>{
+      const dates=guideDates(chapterOf(j,0))
+      return `<button data-story="${e(j.id)}"><em>${String(i+1).padStart(2,'0')}</em>
+        <span><b>${e(j.place)}</b><small>${dates} · ${j.chapters.length} views</small></span>${glyph('right',16)}</button>`
+    }).join('')}</div>`
+}
+export function chapterNotes(guide:Guide){
+  const {chapter:c,journey:j,index}=guide
+  return `<div class="j-chapter">
+      <h3>${guideDates(guide)}</h3><h2>${e(c.title)}</h2>
+      <p>${e(c.text)}</p>
+      <details><summary>Sources and uncertainty</summary>
+      ${c.sources.map(([id,title])=>`<p>${brief(id,title)}</p>`).join('')}</details>
+      <div class="j-pages">
+        <button data-action="chapter-back" aria-label="Previous chapter">${glyph('back')}</button>
+        <span>${index+1} of ${j.chapters.length}</span>
+        <button data-action="chapter-next" aria-label="Next chapter">${glyph('right')}</button>
+      </div>
+      <div class="j-all"><button class="j-link" data-action="stories">${glyph('stories',16)} All stories</button>
+        <button class="j-link" data-action="reset-view">${glyph('location',16)} Recenter</button></div>
+    </div>`
+}

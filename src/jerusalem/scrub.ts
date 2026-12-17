@@ -89,6 +89,7 @@ export function bindScrubber(root:HTMLElement,reader:Reader,visit:(index:number)
   }
   track.onpointerdown=e=>{
     if(!e.isPrimary||e.button!==0)return
+    track.focus({preventScroll:true})
     track.setPointerCapture(e.pointerId)
     play(false)
     railInput(e)
@@ -109,11 +110,13 @@ export function bindScrubber(root:HTMLElement,reader:Reader,visit:(index:number)
     cut.style.left=state.split*100+'%'
     knob.setAttribute('aria-valuenow',String(Math.round(state.split*100)))
   }
-  knob.onpointerdown=e=>{
+  function grab(e:PointerEvent){
     if(!e.isPrimary||e.button!==0)return
+    knob.focus({preventScroll:true})
     knob.setPointerCapture(e.pointerId)
     play(false)
   }
+  knob.onpointerdown=get('.j-rule').onpointerdown=grab
   knob.onpointermove=e=>{
     if(knob.hasPointerCapture(e.pointerId))position(e.clientX/innerWidth)
   }

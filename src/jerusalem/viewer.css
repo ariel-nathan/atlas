@@ -86,8 +86,9 @@
 .j-rights{position:absolute;right:0;bottom:0;padding:3px 9px;background:#06181dd9;border-radius:6px 0 0 0;pointer-events:auto;z-index:3;font-size:10px;color:#ecf1ed;text-align:center}
 #reader .j-rights a,#reader .j-rights button{display:inline;color:#ecf1ed;padding:0;font-size:inherit;border-radius:0}
 .j-cut{position:absolute;inset:0 auto 0 50%;width:0;z-index:2}
-.j-rule{position:absolute;top:0;bottom:0;width:2px;left:-1px;background:#fff5d9;box-shadow:0 0 5px #0007}
-#reader .j-handle{position:absolute;top:46%;left:0;transform:translate(-50%,-50%);width:45px;height:45px;
+.j-rule{position:absolute;top:0;bottom:0;width:2px;pointer-events:auto;cursor:ew-resize;touch-action:none;left:-1px;background:#fff5d9;box-shadow:0 0 5px #0007}
+ .j-rule:after{content:'';position:absolute;inset:0 -8px}
+#reader .j-handle{position:absolute;top:clamp(100px,65%,100% - 193px);left:0;transform:translate(-50%,-50%);width:45px;height:45px;
   pointer-events:auto;touch-action:none;background:#fff4d8;border:1px solid #f4f1d9;box-shadow:0 2px 15px #0004;
   color:#142529;border-radius:50%;cursor:ew-resize}
 #reader .j-handle:hover{background:var(--gold);color:#142529}
@@ -158,7 +159,7 @@
   .j-context{gap:6px;padding-bottom:5px}
   #reader .j-context>button{height:38px;gap:8px;padding:0 5px}
   .j-context>button span{font-size:13px}
-  .j-context>button svg{display:none}
+  #reader .j-context>button svg{display:none}
   .j-context strong{font-size:21px}
   .j-options{gap:3px}
   #reader .j-transport button{width:23px}
@@ -181,7 +182,7 @@
   #reader{--inset:10px;--bottom:max(24px,env(safe-area-inset-bottom) + 20px)}
   .j-brand button[data-action=places]{gap:3px!important}
   #reader .j-actions [data-action=copy]{display:none}
-  .j-context>button{display:flex;flex-wrap:wrap;flex-direction:column;align-items:flex-start!important;justify-content:center!important;gap:0!important;flex:1;height:51px!important;overflow:hidden}
+  .j-context>button{display:flex;flex-wrap:nowrap;flex-direction:column;align-items:flex-start!important;justify-content:center!important;gap:0!important;flex:1;height:51px!important;overflow:hidden}
   .j-context>button span{font-size:11px;display:block;max-width:100%}
   .j-options{gap:1px}
   .j-scrub{gap:4px}
@@ -200,7 +201,10 @@
 }
 @media(max-width:370px){
   #reader .j-actions [data-action=labels]{display:none}
-  .j-tick:nth-child(odd):not(:last-of-type):not(.selected):not(.paired) span{display:none}
+  #reader .j-track{height:52px}
+  .j-ruler{top:25px}
+  .j-tick:nth-child(odd) span{position:absolute;bottom:13px;margin-top:0}
+  .j-preview{bottom:30px}
 }
 @media(max-height:620px){
   #reader{--inset:9px;--bottom:23px}
@@ -211,6 +215,7 @@
   .j-scrub{padding-top:3px}
   .j-dates{padding:4px 9px}
   .j-pair{top:calc(var(--top) + 53px)}
+  #reader .j-handle{top:56%}
   .j-panel:not([hidden])~.j-stage{visibility:hidden}
 }
 @media(max-height:440px){
@@ -224,3 +229,53 @@
   .j-panel{top:calc(var(--top) + 46px)}
 }
 @media(prefers-reduced-motion:reduce){#reader button{transition:none}}
+
+/* The camera stays common to both sides throughout a story. */
+.j-stories em{font:13px var(--mono);color:var(--gold)}
+.j-stories button span{flex:1}
+.j-stories button+button{border-top:1px solid var(--stroke)!important;border-radius:0!important}
+.j-chapter details{margin-top:15px}
+.j-chapter summary{cursor:pointer;color:var(--gold);font-size:12px}
+.j-chapter details p{margin:0}
+.j-pages,.j-all{display:flex;align-items:center;justify-content:space-between}
+.j-pages{border-block:1px solid var(--stroke);padding:8px 0;margin:16px 0 0}
+.j-pages span{font:12px var(--mono);color:var(--dim)}
+#reader .j-pages button{width:41px;height:32px;background:#ffffff0a;color:var(--gold)}
+#reader .j-pages button:hover{background:#ffffff21}
+#reader .j-summary{display:flex;position:absolute;left:var(--inset);top:calc(var(--top) + 64px);align-items:center;z-index:3;padding:4px}
+#reader .j-summary button{height:32px;color:var(--gold);min-width:34px;font-size:13px}
+#reader .j-summary [data-action=chapter]{padding:0 8px;color:var(--ivory)}
+@media(max-width:880px){
+  #reader .j-options button[data-action=paper] span,#reader .j-options button[data-action=notes] span{display:none}
+}
+@media(max-width:740px){
+  #reader .j-summary{top:calc(var(--top) + 54px)}
+}
+@media(max-width:560px){
+  #reader .j-summary{top:calc(var(--top) + 108px);padding:2px}
+  #reader .j-summary button{font-size:12px}
+}
+@media(max-height:440px){
+  #reader .j-summary{top:calc(var(--top) + 46px)}
+  #reader .j-handle{top:51%;width:35px;height:35px}
+}
+
+@media(min-width:561px) and (max-width:740px) and (min-height:441px){
+  #reader .j-summary{top:calc(var(--top) + 107px)}
+}
+@media(min-width:741px) and (max-width:950px) and (min-height:441px){
+  #reader .j-summary button{font-size:12px;min-width:29px}
+  #reader .j-summary [data-action=chapter]{max-width:158px;overflow:hidden;text-overflow:ellipsis;display:block}
+}
+@media(min-width:951px) and (max-width:1150px){
+  .j-panel{width:310px}
+  .j-body{padding:15px 17px}
+}
+@media(max-width:370px){
+  #reader .j-context>button{gap:0}
+  #reader .j-options button,#reader .j-options button[data-action=compare]{width:31px}
+}
+@media(max-width:650px) and (max-height:440px){
+  .j-pair{top:calc(var(--top) + 46px)}
+  #reader .j-summary{top:calc(var(--top) + 90px)}
+}

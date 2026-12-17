@@ -35,3 +35,27 @@ The 1865, 1945 and 1965 models share a narrow lane. The [Survey of Western Pales
 The [2019 Wilson’s Arch report, opening description](https://hadashot.iaa.org.il/report_detail_eng.aspx?id=25662&mag_id=127) places its 735 m apex about seven metres above the modern prayer area. The [2009 excavation report, discussion of Figure 22](https://hadashot.iaa.org.il/Report_Detail_Eng.aspx?id=1219) describes a western edge around 731.1 m and the demolition of the Mughrabi Quarter to create the modern plaza in 1967. The current stepped surface is a simplified interpretation.
 
 The terrain grid steps by 2.5 to 5 m around the lane. A slope interpolated across the vertical retaining wall would obscure some of the historic paving. The lower ground therefore extends below the model of the upper terrace to hide that interpolation within the architecture. At historic pools the building plan fixes a shoreline. A flat water surface, its height and the stone lip are illustrative. Seasons, silting and maintenance would have changed how much water was present. The drawn routes of the aqueduct show connections at the arches. The model does not reconstruct its hydraulic gradient.
+
+## Comparing one place across dates
+
+Seven guided comparisons use an identical geographic target throughout each story. A visitor may drag the dividing line all the way across a landmark, turn the camera or change either date. The camera anchors themselves describe useful viewpoints. They do not imply that every sanctuary occupied the same footprint or that a historical survey has centimetre accuracy.
+
+### Jaffa Gate
+
+The stone doorway and the opening beside it have different histories. [Abigail Jacobson, “Contested Public Space in Downtown Jerusalem,” pp. 203–04, notes 52–53](https://publikationen.uni-tuebingen.de/xmlui/bitstream/handle/10900/130889/Jacobson_contested-public-space_oa.pdf?isAllowed=y&sequence=2#page=10) distinguishes the removal of the public fountain in 1921 and the clock in 1922. The [1912 study](jerusalem-clocktower.md) addresses inconsistent dating of the tower and the adjacent road. The stories show the two structures together before their removal.
+
+### Western Wall plaza and Hurva Synagogue
+
+The [1967 account in *June 1967 in Personal Stories of Palestinians and Israelis*, p. 54 in the PDF](https://univerlag.uni-goettingen.de/bitstream/handle/3/isbn-978-3-86395-529-8/KAEE15_Bendix.pdf?isAllowed=y&sequence=1#page=54) describes how the residents had to leave before bulldozers razed the quarter. See also [the account and photographs of the neighborhood collected by the National Library of Israel](https://www.nli.org.il/ar/discover/culture/ottoman-palestine/moroccan-neighborhood). The comparison shows a pre-demolition neighborhood in 1965 and the present plaza with later finishes. It cannot identify a particular household from a generated roof.
+
+In the Jewish Quarter, the [Jerusalem Foundation project record](https://jerusalemfoundation.org/old-project/hurva-synagogue/) gives the sequence of the 1864 building, destruction in 1948 and memorial arch in 1978. The [reconstructed synagogue’s visitor record, Hebrew history section](https://travelrova.co.il/בית-כנסת-החורבה/) dates the reopening to 2010. The arch therefore belongs in neither the 1965 nor 2026 model. The models use estimates for the ruined masonry.
+
+### Eastern precinct and Holy Sepulchre
+
+The [Israel Museum, Early Roman period](https://www.imj.org.il/en/node/130) places Herod’s works and the destruction of the Temple in context. The [Metropolitan Museum of Art, first caption and paragraph on form](https://www.metmuseum.org/exhibitions/listings/2012/byzantium-and-islam/blog/where-in-the-world/posts/dome-of-the-rock) dates the Dome of the Rock to 691–92. For the disputed earlier sanctuary footprint, the sparse evidence for 570 and the chronology of Ottoman cladding, see the [Herodian](jerusalem-temple.md), [Byzantine](jerusalem-byzantine.md) and [Ottoman](jerusalem-ottoman.md) studies.
+
+The [Custody of the Holy Land excavation update, quarry and triporticus sections](https://www.custodia.org/en/news/the-holy-sepulchre-news-on-the-area-of-the-rotunda-and-the-hadrian-structure/) discusses the worked limestone and the space between the rotunda and basilica. The [plan comparison by Eugenio Alliata, figure 9](https://sbf.custodia.org/sites/default/files/2024-10/Alliata%20-%20Topografia%20Cristiana%20Gerusalemme.pdf#page=60) is useful for distinguishing early and Crusader phases. The reconstruction dates express broad architectural changes. They cannot settle the state of every aisle or the exact extent of an early quarry.
+
+### Montefiore Windmill and Old City surveys
+
+The [Mills Archive Trust, opening, erection account and paragraph before the 1933 photograph](https://millsarchive.org/2022/06/06/montefiore-windmill-jerusalem/) documents the 1857 project, decline after the 1870s and 2012 restoration. The treatment of the cap and sweeps in 1912 is conjectural. A small positional discrepancy from 1865 reflects the controls. The final story allows direct comparison of the two historic surveys with their models and with one another. The reported residuals concern different sets of check points.

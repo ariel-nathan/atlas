@@ -1,8 +1,9 @@
 import type {Navigator,Stop} from './navigator'
-import {clamp} from '../math'
+import {clamp} from '../math.ts'
+import {findGuide,shows,type Guide} from './journeys.ts'
 import type {Reader} from './reader'
-import {project,unproject} from './projection'
-import {match,primary,readQuery,title,writeQuery,type Entry} from './story'
+import {project,unproject} from './projection.ts'
+import {match,primary,readQuery,title,writeQuery,type Entry} from './story.ts'
 import type {Destination} from './modern'
 
 export const overview:Stop={x:93,z:-24,range:1560,yaw:-.43,pitch:.82,lift:12}
@@ -30,14 +31,15 @@ function savedView(value:string|null){
   return {x,z,range:clamp(range,2.4,28e6),yaw:yaw%(Math.PI*2),pitch:clamp(pitch,.045,1.565),lift:clamp(lift,0,80)}
 }
 export function configure(params:URLSearchParams,camera:Navigator,reader:Reader){
-  const r=readQuery(params,reader.list)
+  const guide=findGuide(params,reader.list)
+  const r=guide?{...guide.chapter.reading,active:params.get('side')==='right'?1 as const:0 as const}:readQuery(params,reader.list)
   const focus=match(reader.list,primary(r))
-  const stop=findStop(params.get('place'),focus,reader.list)
+  const stop=guide?undefined:findStop(params.get('place'),focus,reader.list)
   const saved=savedView(params.get('view'))
   const paper=r.left.map||r.right?.map
-  let selected=fit(stop??(paper?mapView:overview))
+  let selected=fit(guide?.journey.anchor??stop??(paper?mapView:overview))
   if(paper&&stop)selected={...selected,range:Math.max(310,selected.range*2),yaw:0,pitch:1.565,lift:0}
-  if(params.has('tour'))camera.tour(fit(stop??focus.stops[0]??mapView))
+  if(params.has('tour'))camera.tour(fit(guide?.journey.anchor??stop??focus.stops[0]??mapView))
   else if(saved)camera.jump(saved)
   else if(!params.has('orbit'))camera.jump(selected)
   if(camera.current.range>12500&&params.has('at')){
@@ -47,15 +49,20 @@ export function configure(params:URLSearchParams,camera:Navigator,reader:Reader)
     }
   }
   const position=Number(params.get('split'))
+  if(guide)reader.state.split=guide.chapter.split
   if(position>0)reader.state.split=clamp(position,.05,.95)
   const sun=Number(params.get('sun'))
   if(sun>=300&&sun<=1140)reader.state.seconds=15*86400+sun*60
-  return {r,stop}
+  return {r,stop,guide}
 }
 
-export function linkTo(camera:Navigator,reader:Reader,place?:Destination,pose=true){
+export function linkTo(camera:Navigator,reader:Reader,place?:Destination,pose=true,guide?:Guide){
   const {state}=reader
   const q=writeQuery(state.selected)
+  if(guide&&shows(guide,state.selected)){
+    q.set('story',guide.journey.id)
+    if(guide.index)q.set('chapter',String(guide.index+1))
+  }
   if(place)q.set('place',place.id)
   if(pose){
     const {x,z,yaw,pitch,range,lift}=camera.current
@@ -63,7 +70,7 @@ export function linkTo(camera:Navigator,reader:Reader,place?:Destination,pose=tr
     q.set('view',[lon.toFixed(7),lat.toFixed(7),range.toFixed(2),yaw.toFixed(5),pitch.toFixed(5),lift.toFixed(2)].join(','))
     if(range>12500)q.set('at',camera.lon.toFixed(6)+','+camera.lat.toFixed(6))
   }
-  if(state.selected.right&&state.split!==.5)q.set('split',state.split.toFixed(3))
+  if(state.selected.right&&state.split!==(guide?.chapter.split??.5))q.set('split',state.split.toFixed(3))
   if(state.seconds%86400!==38160)q.set('sun',String(Math.round(state.seconds%86400/60)))
   const href=new URL(location.href)
   href.search=q.toString()

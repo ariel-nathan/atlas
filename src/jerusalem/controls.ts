@@ -2,6 +2,7 @@ import {icon} from '../icons'
 import type {Entry} from './story'
 
 const paths:Record<string,string>={
+  stories:'<circle cx="5" cy="6" r="2.5"/><circle cx="19" cy="18" r="2.5"/><path d="M7.5 6H16a3 3 0 1 1 0 6H8a3 3 0 1 0 0 6h8.5"/>',
   compare:'<rect x="2.5" y="5" width="19" height="14" rx="2.3"/><path d="M12 2v20m-6-10h3m6 0h3m-9-2L7 12l2 2m6-4 2 2-2 2"/>',
   split:'<path d="m8 7-5 5 5 5m8-10 5 5-5 5"/>',
   search:'<circle cx="10.5" cy="10.5" r="6.6"/><path d="m15.2 15.2 5 5"/>',
@@ -61,6 +62,11 @@ export function interfaceHTML(list:Entry[]){
     <i></i>
     <button data-action="right" title="Change the right date"></button>
   </div>
+  <div class="j-summary j-glass" hidden>
+    ${button('chapter-back','back','Previous chapter')}
+    <button data-action="chapter" title="Open story notes"></button>
+    ${button('chapter-next','right','Next chapter')}
+  </div>
   <div class="j-announce" role="status" hidden></div>
   <div class="j-stage">
     <div class="j-position">
@@ -71,6 +77,7 @@ export function interfaceHTML(list:Entry[]){
       <div class="j-context">
         <button data-action="notes" title="Open historical notes"><strong></strong><span></span>${glyph('right',15)}</button>
         <div class="j-options">
+          ${button('stories','stories','Explore a place through time','Stories')}
           ${button('paper','sheet','Show historical map','Survey map')}
           ${button('notes','book','Read the historical brief','History')}
           ${button('compare','compare','Compare two dates','Compare')}
