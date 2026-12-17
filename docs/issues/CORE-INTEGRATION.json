@@ -1,0 +1,8 @@
+{
+  "id": "CORE-INTEGRATION",
+  "owner": "integration",
+  "branch": "core/integration",
+  "brief": "docs/research/core-integration.md",
+  "title": "Jerusalem · From orbit to neighborhood life",
+  "focus": "Integrate the December 2026 survey and resident simulation across nine managed cells on a WGS 84 Earth, maintaining the Amboise reconstruction."
+}
