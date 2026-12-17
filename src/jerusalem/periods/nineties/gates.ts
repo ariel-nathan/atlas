@@ -1,14 +1,14 @@
-import type {MeshBuilder as Mesh,V3} from '../../../mesh.ts'
+import type {MeshBuilder as Mesh} from '../../../mesh.ts'
 import {arch,arcade,block,cap,cross,crown,finial,flags,glass,green,honey,iron,lead,light,
   lightwell,masonry,ochre,panel,pi,round,shade,shadow,shell,stone,terracotta,windows} from './stonework.ts'
 
-function medallion(m:Mesh,x:number,y:number,z:number,r:number){
+export function medallion(m:Mesh,x:number,y:number,z:number,r:number){
   m.cylinder(x,y,z,r,r,.16,10,honey,0,pi/2)
   m.cylinder(x,y,z+.087,r*.76,r*.76,.11,8,light,0,pi/2)
   m.cylinder(x,y,z+.13,r*.43,r*.43,.12,6,ochre,0,pi/2)
 }
 
-function corbels(m:Mesh,x:number,y:number,z:number){
+export function corbels(m:Mesh,x:number,y:number,z:number){
   for(let j=-1;j<=1;j++){
     for(let i=0;i<3;i++)block(m,x+j*.71,y+i*.36,z+.16+i*.15,.43,.38,.49+i*.21,honey)
   }
@@ -173,69 +173,6 @@ export const citadel=masonry(m=>{
     m.pop()
   }
 })
-
-export const damascus=masonry(m=>{
-  // The stepped public space of 1981. A fan of broad stone treads leads
-  // down to the lower forecourt, with narrower risers at the approach.
-  const edge=(i:number,r:number,y:number):V3=>{
-    const a=i*.085
-    return [r*Math.sin(a),y,8+r*Math.cos(a)]
-  }
-  for(let i=-15;i<15;i++){
-    const base=11.23
-    const a=edge(i,base,.094),b=edge(i+1,base,.094)
-    m.tri([0,.094,8],a,b,flags)
-    for(let j=0;j<12;j++){
-      const r=base+.98*j,h=.11+.257*(j+1)
-      const x=edge(i,r,h),y=edge(i+1,r,h),w=edge(i+1,r+.98,h),z=edge(i,r+.98,h)
-      m.quad(x,z,w,y,j%3===1?light:flags)
-      m.quad(x,y,edge(i+1,r,h-.289),edge(i,r,h-.289),stone)
-      if(i===-1||i===0||i===-10||i===9){
-        const R=r-.49,h2=h-.122
-        m.quad(edge(i,R,h2),edge(i,r,h2),edge(i+1,r,h2),edge(i+1,R,h2),shell)
-        m.quad(edge(i,R,h2),edge(i+1,R,h2),edge(i+1,R,h2-.144),edge(i,R,h2-.144),stone)
-      }
-      if(j===11)m.quad(z,edge(i,r+.98,-1),edge(i+1,r+.98,-1),w,honey)
-      if(i===-15)m.quad(z,x,edge(i,r,-1),edge(i,r+.98,-1),honey)
-      if(i===14)m.quad(y,w,edge(i+1,r+.98,-1),edge(i+1,r,-1),honey)
-    }
-  }
-  block(m,0,-.91,11.7,16.52,.99,23.07,flags)
-  for(const e of [-1,1]){
-    block(m,e*12.57,-1.41,1.42,9.44,15.46,13.66,honey)
-    crown(m,e*12.57,14.04,1.42,9.44,13.66)
-    block(m,e*5.17,-1.32,-1.7,5.7,13.91,5.2,stone)
-    block(m,e*2.26,-.53,-1.73,.68,4.91,5.23,honey)
-    block(m,e*4.2,.09,2.56,.94,5.85,3.11,honey)
-    for(let j=0;j<4;j++){
-      block(m,e*12.57,7.77+j*.84,8.33,9.67,.26,.42,light)
-    }
-    block(m,e*12.57,5.4,8.26,2.16,2.34,.39,light)
-    panel(m,e*12.57,5.74,8.48,.68,1.51,shadow)
-    corbels(m,e*12.57,10.76,8.33)
-    for(let j=0;j<4;j++){
-      const x=e*(8.85+j*2.45)
-      block(m,x,15.44,8.04,1.41,.55,.57,stone)
-      block(m,x,15.91,8.04,.94,.5,.53,flags)
-    }
-  }
-  block(m,0,4.19,-1.72,5.07,8.39,5.17,stone)
-  block(m,0,12.5,-1.72,16.53,.56,5.56,light)
-  arch(m,0,4.27,1.12,1.91,.23,.48,.73,honey)
-  arch(m,0,5.78,2.86,3.71,3.92,.94,2.48,light,18,10.85,.27)
-  for(let i=0;i<3;i++)corbels(m,(i-1)*5.52,10.63,i===1?3.4:1.46)
-  block(m,0,10.68,2.51,9.36,2.16,2.3,honey)
-  block(m,0,5.54,1.04,4.46,1.21,.36,flags)
-  for(const x of [-2.61,2.61])medallion(m,x,6.79,1.34,.64)
-  for(const x of [-6.2,6.2]){
-    lightwell(m,x,1.08,.95,1.85,4.7,shade)
-    arch(m,x,4.72,1.21,.97,1.21,.38,.65)
-  }
-  // Broken walls in the archaeological garden beside the eastern tower.
-  block(m,-21.44,-.8,4.7,7.41,.91,15.8,0xae926b)
-  for(let i=0;i<10;i++)block(m,-22.3+i%2*.78,-.32,-1.21+i*1.17,1.3,.92+i%3*.23,1.31,honey)
-  for(let j=0;j<4;j++)block(m,-22.3+j*1.21,.12,6.69,1.22,1.24+.16*(j%2),1.21,stone)
-},.7243-pi)
 
 export const james=masonry(m=>{
   block(m,0,-.67,0,29.6,12.46,25.5,honey)

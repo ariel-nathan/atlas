@@ -1,10 +1,11 @@
-import type {Landmark,Point} from '../types.ts'
+import type {Ground,Landmark,Point} from '../types.ts'
 import {ll,type Period} from '../period.ts'
 import {hurva,cardo} from './nineties/quarter.ts'
 import {western,porat,excavations,robinson} from './nineties/plaza.ts'
 import {dome,scales,aqsa,westWalk,qaytbay,fakhriyya,terrace,central} from './nineties/sanctuary.ts'
 import {sepulchre,omar,redeemer,dormition,magdalene,nations,ascension} from './nineties/churches.ts'
-import {jaffa,citadel,damascus,james} from './nineties/gates.ts'
+import {damascus} from './nineties/damascus.ts'
+import {jaffa,citadel,james} from './nineties/gates.ts'
 import {railway,freight,bus,ymca,kingDavid,notreDame,rockefeller,mill,mamilla} from './nineties/civic.ts'
 import {theatre} from './nineties/talbiya.ts'
 import {clal,plazaHotel,gilo,shrine,museum} from './nineties/modern.ts'
@@ -12,14 +13,15 @@ import {cityHall,bridge,village,justice} from './nineties/courts.ts'
 import {hakawati,orient,cinema,khan,amphitheatre,scopus} from './nineties/culture.ts'
 import {andrew} from './nineties/andrew.ts'
 import {stadium,malha} from './nineties/rephaim.ts'
+import {angle,approach,gateFooting,grade} from './nineties/valley.ts'
 import {core,lanes,pads} from './nineties/plan.ts'
 import {districts} from './nineties/districts.ts'
 import {arteries} from './nineties/streets.ts'
 import {buildings} from './nineties/blocks.ts'
 
 function site(key:string,name:string,[x,z]:Point,clear:number,range:number,yaw:number,
-              build:Landmark['build'],note:string):Landmark{
-  return {id:'nineties-'+key,name,lon:35.231+x/94735,lat:31.777-z/110896,clear,range,yaw,build,note}
+              build:Landmark['build'],note:string,footing?:Ground):Landmark & {footing?:Ground}{
+  return {id:'nineties-'+key,name,lon:35.231+x/94735,lat:31.777-z/110896,clear,range,yaw,build,note,footing}
 }
 
 const landmarks:Landmark[]=[
@@ -67,8 +69,8 @@ const landmarks:Landmark[]=[
     'Terraced homes cross narrow lanes on the southern slope. The first phase was complete by 1992, the second by 1996. Their exact boundary is unknown.'),
   site('citadel','Tower of David Museum',ll(35.228,31.776),29,144,-1.06,citadel,
     'Museum galleries opened inside the old stone towers in 1989. Paths above the inner court reveal earlier masonry below the Ottoman skyline.'),
-  site('damascus','Damascus Gate · Bab al-Amud',ll(35.230408,31.781619),20,87,-2.58,damascus,
-    'Stone steps now fan out in a semicircle before the gate. The 1981 redesign was followed by work inside the gate and an archaeological garden in 1985.'),
+  site('damascus','Damascus Gate · Bab al-Amud',approach,18,80,angle-Math.PI,damascus,
+    'Steps surround the forecourt above the excavated Roman arch. Inside the Ottoman gate, turn left and then right to descend towards the fork between Khan al-Zayt and al-Wad.',gateFooting),
   site('james','Armenian Cathedral of Saint James',ll(35.22908,31.77455),16,68,-1.15,james,
     'Inside the old convent precinct the cathedral opens toward a west-facing arcade. A small bell tower stands beside the high stone drum.'),
   site('dormition','Dormition Abbey',ll(35.228991,31.772155),20,108,-.93,dormition,
@@ -127,7 +129,7 @@ const landmarks:Landmark[]=[
     'An external stair climbs six stepped levels. This example of an early housing type stands within a larger built area than in 1980. Its location is illustrative.')
 ]
 
-const period:Period={
+const period:Period & {grade:(base:Ground)=>Ground}={
   id:'nineties',issue:'ATLAS-0033',year:1995,style:'contemporary',
   name:'Jerusalem in 1995',
   summary:'Palms line the new civic square and an old cinema in Sheikh Jarrah has become El-Hakawati Theatre. Outside Jaffa Gate, work begins on a crossing above the remains of a bathhouse.',
@@ -137,6 +139,6 @@ const period:Period={
     'Stepped seating fills the approach to Damascus Gate. Restored columns line the Cardo.',
     'Two stands flank the pitch at Malha while trains still run to the older terminus.'
   ],
-  landmarks,zones:[...core,...districts],routes:[...lanes,...arteries],buildings,pads
+  landmarks,zones:[...core,...districts],routes:[...lanes,...arteries],buildings,pads,grade
 }
 export default period

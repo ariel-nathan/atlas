@@ -255,13 +255,11 @@ test('Teddy Stadium has only the two facing stands and a full-size pitch',()=>{
   assert.equal(groups(lanterns,'x'),3)
 })
 
-test('restored Cardo, gilded dome and stepped Damascus forecourt',()=>{
+test('restored Cardo and gilded dome',()=>{
   const pillars=local('cardo',-.069)
   const capitals=pillars.filter(p=>Math.abs(p.y-5.72)<.01&&Math.abs(p.x+6.54)<.8&&p.z>0)
   assert.equal(groups(capitals,'z'),12)
   assert.ok(local('dome',0).filter(p=>p.rgb===0xf0b32f).length>1500)
-  const steps=local('damascus',.7243-Math.PI).filter(p=>p.z>19.2&&p.y>0&&p.y<3.3)
-  assert.ok(groups(steps,'y')>=21)
 })
 
 test('paired cultural venues, enlarged theatre and separate freight yard',()=>{
@@ -431,4 +429,85 @@ test('the two civic approaches leave the nearby streets unobstructed',()=>{
       }
     }
   }
+})
+
+function gateFrame(){
+  const [x,z]=point(find('damascus')),a=40.7*Math.PI/180,c=Math.cos(a),s=Math.sin(a)
+  return local('damascus',a).map(p=>({...p,x:p.x+(x+63.1)*c-(z+517.2)*s,z:p.z+(x+63.1)*s+(z+517.2)*c}))
+}
+
+test('Bab al-Amud has a clear double turn and a closed back to its recess',()=>{
+  const points=gateFrame(),indices=drawn(find('damascus')).indices
+  const front=points.filter(p=>p.z< -5.6&&p.z> -6&&p.y< -3.6)
+  const width=Math.max(...front.map(p=>p.x))-Math.min(...front.map(p=>p.x))
+  assert.ok(Math.abs(width-41.85)<.015)
+  // Intersect the actual triangles with a sightline at head height.
+  function hits(direction,lateral,height){
+    const other=direction==='z'?'x':'z',d=[]
+    for(let j=0;j<indices.length;j+=3){
+      const a=points[indices[j]],b=points[indices[j+1]],c=points[indices[j+2]]
+      const u=b[other]-a[other],v=c[other]-a[other],r=b.y-a.y,s=c.y-a.y
+      const det=u*s-v*r
+      if(Math.abs(det)<1e-7)continue
+      const x=lateral-a[other],y=height-a.y,k=(s*x-v*y)/det,m=(u*y-r*x)/det
+      if(k<0||m<0||k+m>1)continue
+      d.push(a[direction]+k*(b[direction]-a[direction])+m*(c[direction]-a[direction]))
+    }
+    return d
+  }
+  for(const edge of [-.88,0,.88]){
+    const entrance=hits('z',edge,2.13)
+    assert.ok(entrance.every(v=>v< -6||v>6.7))
+    assert.ok(entrance.some(v=>Math.abs(v-9.56)<.02))
+    assert.ok(hits('x',6+edge,1.6).every(u=>u< -.98||u>9.53))
+    assert.ok(hits('z',8.56+edge,1.27).every(v=>v<5.06||v>18))
+  }
+  assert.ok(hits('z',.1,5.55).some(v=>v>0&&v<1))
+  assert.ok(hits('z',.1,11.08).some(v=>v<.4&&v>-.4))
+})
+
+test('the gate and both branches of the lane keep the surveyed fall',()=>{
+  const [x,z]=point(find('damascus'))
+  assert.ok(Math.hypot(x+56.083,z+512.229)<.002)
+  const surface=period.grade(()=>12.4)
+  const h=(x,z)=>750+surface(x,z)
+  const a=find('damascus')
+  assert.ok(Math.abs(a.footing(0,0))<1e-8)
+  assert.ok(Math.abs(h(x,z)-753)<.001)
+  assert.ok(Math.abs(h(-63.1,-517.2)-754)<.15)
+  const route=name=>period.routes.find(r=>r.name===name).points
+  const west=route('Khan al-Zayt'),east=route('Al-Wad')
+  assert.deepEqual(west[4],east[0])
+  assert.deepEqual(east[0],[-17,-457])
+  assert.ok(Math.hypot(west[0][0]+45.48,west[0][1]+509.9)<.17)
+  assert.ok(Math.abs(h(...west[0])-750.42)<.22)
+  for(const [x,z,height] of [[-21,-477,746.46],[-17,-457,744.35],[-24,-421,743.71],
+    [39,-396,740.57],[93,-332,737.44],[134,-286,735.77],[180,-227,734.38],
+    [197,-156,733.25],[207.5,-89,732.60]])assert.ok(Math.abs(h(x,z)-height)<.04,x+','+z)
+  for(const name of ['Via Dolorosa','Toward Bab al-Nazir','Iron Gate street','Cotton arcade']){
+    assert.ok(route(name).some(([x,z])=>east.some(([u,v])=>x===u&&z===v)),name)
+  }
+  const fall=[...west.slice(0,4),...east]
+  for(let i=1;i<fall.length;i++){
+    const [x,z]=fall[i-1],[u,v]=fall[i]
+    assert.ok(h(u,v)<h(x,z),x+','+z)
+    assert.ok((h(x,z)-h(u,v))/Math.hypot(x-u,z-v)<.17)
+  }
+  assert.equal(surface(410,-194),12.4)
+  assert.equal(surface(-251,-522),12.4)
+})
+
+test('the reopened lower court and all three stairways frame the 1995 square',()=>{
+  const v=gateFrame()
+  for(const a of [-7,0,7]){
+    const treads=v.filter(p=>p.y>1&&p.y<3.43&&p.z< -24&&
+      Math.abs(Math.atan2(p.x,-24.5-p.z)-a*Math.PI/24)<.15)
+    assert.ok(groups(treads,'y')>=18)
+  }
+  assert.ok(!v.some(p=>p.rgb===0x9d7956||p.rgb===0xaf905c))
+  const roman=v.filter(p=>p.x>7&&p.x<11&&p.z< -2&&p.z> -3&&p.y<.32&&p.rgb===0x423932)
+  assert.ok(roman.length>10)
+  const flight=v.filter(p=>Math.abs(p.x-7.49)<.01&&p.z> -20.5&&p.z< -12&&p.y> -2.6)
+  assert.ok(groups(flight,'y')>=24)
+  assert.ok(v.some(p=>Math.hypot(p.x,p.z+24.5)<.68&&p.y>1.92))
 })

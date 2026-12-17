@@ -1,6 +1,7 @@
 import type {Period,Trace,Zone} from '../../period.ts'
 import type {Point} from '../../types.ts'
 import {onPlaza as p} from './plaza.ts'
+import {cotton,fork,fountain,gate,ironGate,oliveRoad,via,wad} from './valley.ts'
 
 export function land(name:string,use:Zone['use'],points:Point[],density?:number,floors?:number,yaw?:number):Zone{
   return {name,use,points,density,floors,yaw}
@@ -15,16 +16,6 @@ const gateway:Point[]=[[-352,27],[-310,2],[-250,6],[-236,38],[-285,52],[-331,68]
 const court:Point[]=[[-312,62],[-239,47],[-226,113],[-253,167],[-323,165]]
 const arch:Point[]=[[10,162],[65,155],[76,202],[14,211]]
 const cardo:Point[]=[[-30,185],[4,184],[9,254],[-27,257]]
-// The fan in front of Damascus Gate descends from the surrounding street.
-// A matching arc keeps the uppermost tread close to the outer ground.
-const outerFan:Point[]=[]
-for(const radius of [26.5,35.5]){
-  const a=.7243-Math.PI,c=Math.cos(a),s=Math.sin(a)
-  for(let k=-5;k<=5;k++){
-    const t=(radius<30?k:-k)*.249,x=radius*Math.sin(t),z=8+radius*Math.cos(t)
-    outerFan.push([-56.08+x*c+z*s,-512.22+z*c-x*s])
-  }
-}
 export const pads:NonNullable<Period['pads']>=[
   {outline:plateau,altitude:739},
   {outline:[p(-21.6,-49),p(21,-49),p(21,54),p(-21.6,54)],altitude:729},
@@ -35,7 +26,6 @@ export const pads:NonNullable<Period['pads']>=[
   {outline:[[-1027,-146],[-933,-139],[-938,-72],[-1032,-79]],altitude:771},
   {outline:[[-3869,5158],[-3774,5198],[-3815,5283],[-3903,5244]],altitude:829},
   {outline:arch,altitude:767.5},
-  {outline:outerFan,altitude:759.4},
   {outline:cardo,altitude:763.5},
   {outline:parvis,altitude:768},
   {outline:gateway,altitude:771},
@@ -95,7 +85,8 @@ export const core:Zone[]=[
   land('South wall terraces','grove',[[-21,400],[108,345],[120,389],[-43,428]]),
   land('West exterior gardens','garden',[[-529,-165],[-481,-212],[-501,-154],[-365,9],[-415,1]]),
   land('Foot of the Citadel','garden',[[-383,90],[-332,75],[-326,306],[-370,288],[-407,154]]),
-  land('Damascus Gate forecourt','square',[[-114,-560],[-45,-593],[-29,-535],[-86,-501]]),
+  land('Damascus Gate forecourt','square',[gate(-26,-53),gate(27,-53),gate(27,0),gate(-26,0)]),
+  land('Inside Bab al-Amud','square',[gate(1,17),gate(12,17),gate(11,32),gate(5,56),gate(-3,55),gate(-4,30)]),
   land('Northern wall belt','grove',[[-425,-332],[-205,-500],[-148,-537],[-240,-432],[-399,-316]]),
   land('Across from the archaeology museum','garden',[[89,-652],[480,-793],[511,-758],[87,-611]]),
   land('Bab al-Rahma cemetery','cemetery',[[573,-387],[594,-384],[656,74],[624,86]]),
@@ -104,8 +95,8 @@ export const core:Zone[]=[
 
 export const lanes:Trace[]=[
   trace('Jaffa Gate to New Gate','wall',2.68,[[-328,36],[-495,-158],[-453,-213],[-477,-247],[-454,-256]],10.3),
-  trace('Northwest curtain','wall',2.56,[[-441,-267],[-338,-332],[-311,-303],[-155,-429],[-73,-496]],10.2),
-  trace('Damascus to Herod’s Gate','wall',2.73,[[-41,-528],[17,-600],[101,-606],[237,-654]],10.42),
+  trace('Northwest curtain','wall',2.56,[[-441,-267],[-338,-332],[-311,-303],[-155,-429],[-106,-478],gate(-20.6,2.25)],10.2),
+  trace('Damascus to Herod’s Gate','wall',2.73,[gate(20.6,1.3),[-24,-551],[17,-600],[101,-606],[237,-654]],10.42),
   trace('Burj al-Laqlaq','wall',2.67,[[249,-657],[365,-692],[535,-744],[557,-440]],10.1),
   trace('Lions’ Gate to the eastern court','wall',2.81,[[560,-421],[567,-365],[585,-196],[614,95]],8.5),
   trace('Southeastern corner','wall',2.88,[[614,95],[447,123]],7.8),
@@ -114,9 +105,10 @@ export const lanes:Trace[]=[
   trace('Southwest curtain','wall',2.61,[[-132,456],[-303,449],[-309,290],[-294,166],[-302,154]],10.5),
   trace('David Street','lane',4.37,[[-314,49],[-281,42],[-237,39],[-170,38],[-93,34],[-9,26]]),
   trace('Street of the Chain','lane',3.89,[[-9,26],[23,23],[95,9],[188,-9],[241,-25],[305,-40]]),
-  trace('Khan al-Zayt','lane',4.1,[[-56,-514],[-26,-426],[-21,-269],[-17,-140],[-16,-81],[-9,26]]),
-  trace('Al-Wad','lane',4.8,[[-26,-426],[9,-380],[74,-334],[127,-287],[194,-219],[217,-78],[241,-25]]),
-  trace('Via Dolorosa','lane',3.63,[[-166,-181],[-172,-220],[-115,-251],[-21,-269],[127,-287],
+  trace('Approach from Nablus Road','path',5.2,[[-109,-582],[-102,-563],gate(0,-45.7)]),
+  trace('Khan al-Zayt','lane',4.1,oliveRoad),
+  trace('Al-Wad','lane',4.8,wad),
+  trace('Via Dolorosa','lane',3.63,[[-166,-181],[-172,-220],[-115,-251],[-21,-269],via,
     [141,-339],[236,-357],[335,-390],[432,-407],[564,-430]]),
   trace('Christian Quarter Road','lane',3.53,[[-151,37],[-158,-33],[-164,-122],[-166,-181],[-190,-186]]),
   trace('Latin Patriarchate Road','lane',3.31,[[-309,14],[-366,-56],[-386,-123],[-386,-191],[-343,-221]]),
@@ -133,25 +125,25 @@ export const lanes:Trace[]=[
   trace('Across the Muristan','lane',3.3,[[-155,-27],[-105,-39],[-57,-47],[-12,-55]]),
   trace('Covered parallel streets','lane',2.73,[[-28,28],[-37,-64],[-20,-84],[-19,-118],[-33,-152]]),
   trace('Eastern parallel street','lane',2.74,[[11,24],[4,-49],[2,-115],[-17,-140]]),
-  trace('Damascus Gate inner fork','lane',3.16,[[-53,-484],[-72,-458],[-109,-422],[-169,-369]]),
+  trace('Damascus Gate inner fork','lane',3.16,[fork,[-41,-458],[-72,-458],[-109,-422],[-169,-369]]),
   trace('Approach to Herod’s Gate','lane',3.6,[[243,-658],[262,-597],[263,-532],[298,-479],[327,-387]]),
   trace('Bab Hutta','lane',3.48,[[367,-689],[379,-622],[392,-536],[398,-464],[420,-405],[429,-357]]),
   trace('Northeastern gardens lane','lane',3.25,[[379,-622],[457,-622],[517,-552],[535,-453],[557,-429]]),
   trace('Saadiya quarter','lane',3.4,[[14,-586],[76,-516],[107,-450],[120,-384],[141,-339]]),
   trace('North wall lane','lane',3.15,[[14,-586],[83,-548],[128,-570],[187,-584],[262,-597],[379,-622]]),
-  trace('Along the former moat','lane',3.16,[[-40,-475],[76,-516],[165,-526],[263,-532],[392,-536],[517,-552]]),
+  trace('Along the former moat','lane',3.16,[[-21,-477],[76,-516],[165,-526],[263,-532],[392,-536],[517,-552]]),
   trace('El-Mawlawi','lane',3.21,[[130,-568],[173,-474],[181,-411],[198,-352]]),
   trace('Sisters of Zion passage','lane',3.02,[[110,-430],[181,-411],[247,-429],[304,-414],[335,-390]]),
   trace('Antonia ascent','lane',3.05,[[167,-255],[198,-278],[209,-333],[240,-357]]),
-  trace('Old hospice approach','lane',3.15,[[-24,-307],[16,-283],[67,-291],[74,-334]]),
-  trace('Khan al-Sultan','lane',3.13,[[24,20],[35,-58],[57,-132],[95,-164],[195,-209]]),
-  trace('Toward Bab al-Nazir','lane',3.72,[[-19,-202],[56,-211],[91,-178],[140,-190],[195,-209],[285,-222]]),
+  trace('Old hospice approach','lane',3.15,[[-21,-307],[16,-283],[67,-291],[93,-332]]),
+  trace('Khan al-Sultan','lane',3.13,[[24,20],[35,-58],[57,-132],[95,-164],fountain]),
+  trace('Toward Bab al-Nazir','lane',3.72,[[-19,-202],[56,-211],[91,-178],[140,-190],fountain,[285,-222]]),
   trace('Aqabat al-Takiyya','lane',3.05,[[-19,-235],[58,-235],[129,-254],[162,-249]]),
-  trace('Cotton arcade','lane',4.1,[[215,-99],[302,-116]]),
-  trace('Hammam Road','lane',3.1,[[193,-219],[235,-173],[252,-107],[264,-72],[236,-34]]),
-  trace('Iron Gate street','lane',3.31,[[135,-129],[206,-146],[293,-164]]),
+  trace('Cotton arcade','lane',4.1,[cotton,[253,-103],[302,-116]]),
+  trace('Hammam Road','lane',3.1,[fountain,[235,-173],[253,-103],[264,-72],[236,-34]]),
+  trace('Iron Gate street','lane',3.31,[[135,-129],ironGate,[293,-164]]),
   trace('Eastern quarter cross lane','lane',3.24,[[5,-103],[57,-132],[111,-124],[135,-129],[158,-33],[188,-9]]),
-  trace('Below the court','lane',3.29,[[2,-66],[35,-58],[82,-76],[153,-66],[216,-84]]),
+  trace('Below the court','lane',3.29,[[2,-66],[35,-58],[82,-76],[153,-66],cotton]),
   trace('Armenian Patriarchate Road','street',5.54,[[-237,39],[-224,121],[-229,182],[-227,274],[-210,328],[-160,373],[-127,416],[-125,459]]),
   trace('Patriarchate lane','lane',3.14,[[-190,42],[-192,121],[-180,178],[-180,234],[-227,249]]),
   trace('Saint Mark’s Road','lane',3.23,[[-224,121],[-192,121],[-136,124],[-103,113],[-68,106],[-13,92],[22,92]]),
