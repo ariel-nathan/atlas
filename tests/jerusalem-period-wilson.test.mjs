@@ -28,6 +28,15 @@ function crosses([a,b],[c,d]){
 function edges(points){
   return points.map((p,i)=>[p,points[(i+1)%points.length]])
 }
+function distanceToSegment([x,z],[[a,b],[c,d]]){
+  const dx=c-a,dz=d-b
+  const t=Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz)))
+  return Math.hypot(x-a-t*dx,z-b-t*dz)
+}
+function separation(first,second){
+  if(crosses(first,second))return 0
+  return Math.min(...first.map(p=>distanceToSegment(p,second)),...second.map(p=>distanceToSegment(p,first)))
+}
 function inside(p,points){
   let yes=false
   for(const [a,b] of edges(points)){
@@ -100,6 +109,56 @@ test('all polygons are simple, all routes are bounded and no competing infill ov
       assert.ok(!buildings.some(b=>edges(b.points).some(e=>crosses(e,edge))||inside(edge[1],b.points)),r.name)
     }
   }
+})
+
+test('the 1865 shorelines follow Wilson’s survey and separate wet and dry basins',()=>{
+  const ponds=period.zones.filter(z=>z.use==='water')
+  const at=(x,z)=>ponds.find(p=>inside([x,z],p.points))
+  const area=points=>Math.abs(edges(points).reduce((sum,[[x,z],[u,v]])=>sum+x*v-u*z,0))/2
+  const mamilla=at(-983,-108)
+  assert.equal(mamilla?.name,'Mamilla pool')
+  assert.ok(Math.abs(area(mamilla.points)-89*59)<100)
+  const half=east=>mamilla.points.filter(([x])=>(x>-983)===east)
+  const meanZ=ps=>ps.reduce((sum,p)=>sum+p[1],0)/ps.length
+  const xMid=mamilla.points.reduce((sum,p)=>sum+p[0],0)/mamilla.points.length
+  assert.ok(Math.hypot(xMid+983.5,meanZ(mamilla.points)+108.3)<3)
+  const southwardShift=meanZ(half(true))-meanZ(half(false))
+  assert.ok(southwardShift>5&&southwardShift<10)
+  const upper=at(343,686)
+  assert.equal(upper?.name,'Pool of Siloam')
+  assert.ok(area(upper.points)>30&&area(upper.points)<50)
+  assert.equal(at(595,-479)?.name,'Birket Sitti Maryam')
+  assert.equal(at(-699,-542)?.name,'Russian property reservoir')
+  assert.equal(at(-190,-32)?.name,'Hezekiah’s Pool')
+  for(const [x,z,use] of [[367,737,'garden'],[-444,530,'open'],[488,-379,'open']]){
+    assert.equal(at(x,z),undefined)
+    assert.ok(period.zones.some(q=>q.use===use&&inside([x,z],q.points)))
+  }
+  const conflicts=[...buildings,...period.zones.filter(q=>['garden','grove','cemetery'].includes(q.use))]
+  for(const p of ponds)assert.ok(!conflicts.some(q=>overlap(p.points,q.points)),p.name)
+})
+
+test('every route clears the shoreline and coping across its full width',t=>{
+  const failures=[]
+  for(const pool of period.zones.filter(p=>p.use==='water')){
+    const rim=edges(pool.points)
+    // The coping reaches .325 m out and extends .2 m beyond each corner.
+    const lip=Math.hypot(.325,.2)
+    let gap=Infinity,nearest
+    for(const route of period.routes){
+      let distance=Infinity
+      for(let i=1;i<route.points.length;i++){
+        const section=[route.points[i-1],route.points[i]]
+        if(section.some(p=>inside(p,pool.points)))distance=0
+        for(const e of rim)distance=Math.min(distance,separation(section,e))
+      }
+      const clearance=distance-route.width/2-lip
+      if(clearance<=0)failures.push(route.name+' encroaches on '+pool.name)
+      if(clearance<gap){gap=clearance;nearest=route.name}
+    }
+    t.diagnostic(pool.name+' has '+gap.toFixed(2)+' m clearance from '+nearest)
+  }
+  assert.deepEqual(failures,[])
 })
 
 test('street openings, districts and grades are specific to the Wilson sheet',()=>{
