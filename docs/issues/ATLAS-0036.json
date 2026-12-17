@@ -1,0 +1,25 @@
+{
+  "id": "ATLAS-0036",
+  "owner": "station",
+  "branch": "history/jerusalem-station",
+  "brief": "docs/research/jerusalem-station.md",
+  "place": "Jerusalem · First Station and Railway Park",
+  "period": "Present-day reconstruction, December 2026",
+  "from": "2026-12-01",
+  "until": "2027-01-01",
+  "bounds": [
+    [
+      35.219,
+      31.76,
+      35.233,
+      31.7675
+    ]
+  ],
+  "focus": "Build the original railway station at its modern site and the visible changes since the conversion. Reconstruct the historic stone building, platforms, rails, shelter and adjacent pedestrian park with the id first-station. Verify the exact location and edges.",
+  "criteria": [
+    "Use an exclusive WGS 84 anchor inside this editing boundary. Check the published position against the mapped footprint and real local elevations.",
+    "Use dated public sources. Provide an original 1:1 exterior model, an account of key historical differences, measured controls, attribution, limits and a test.",
+    "The viewer shows the architecture and the place. No people, market mechanics or sensitive operational details.",
+    "Submit the brief, issue, review, tests and code in a pull request using native project geometry."
+  ]
+}
