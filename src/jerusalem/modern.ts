@@ -74,6 +74,10 @@ export function stops(sites:Anchor[]):Destination[]{
     lift:Math.min(13,a.range*.14),pitch:.53,...framing[a.id],
   }))
   points.push({
+    id:'cotton-gate',owner:'souk',area:'Western arcade',name:'Cotton Merchants’ Gate',he:'שער הכותנה',ar:'باب القطانين',
+    x:307.11,z:-110.54,range:33,yaw:1.75,pitch:.22,lift:5.8,
+    note:'Look for the red, black and pale arch above the three-sided steps. The gate turns slightly from the covered street. The rise follows measurements from 1865. Individual steps and colours are approximate.'
+  },{
     id:'beit-haliba',owner:'integration',area:'Western Wall plaza',name:'Beit HaLiba',he:'בית הליבה',
     x:221.98,z:24.09,range:79,yaw:1.26,pitch:.44,lift:7,
     note:'The heritage building rests on a steel frame above the excavations. Its recessed lower storey faces the plaza. The footprint and window spacing are approximate.'

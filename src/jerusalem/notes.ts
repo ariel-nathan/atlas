@@ -60,6 +60,8 @@ export function placeNotes(trail:Trail,page:Entry,story?:string){
     ${here&&(alternate||site.alias)?'<p class="j-alt">'+(alternate||e(site.alias!))+'</p>':''}
     <p>${info}</p>
     ${here&&site.owner==='gazetteer'?'<p class="j-alt">This pin locates the site. Surrounding buildings use mapped outlines and mostly estimated heights. The landmark itself may be missing or simplified.</p>':''}
+    ${here&&site.id==='cotton-gate'?'<button class="j-link" data-place="suq-al-qattanin">'+glyph('location',15)+' Look down the covered street</button>':''}
+    ${here&&site.id==='suq-al-qattanin'?'<button class="j-link" data-place="cotton-gate">'+glyph('location',15)+' Visit the gate across time</button>':''}
     ${entries.length>1||!here?`<h3>At this location</h3><div class="j-site-years">${dates}</div>`:''}
     ${offset>12?`<p class="j-alt">The camera stays on the same coordinates. This model’s viewpoint lies about ${offset} m away.</p>`:''}
     ${here&&site!==chosen.site?`<button class="j-link" data-place="${e(site.id)}">${glyph('location',15)} Frame this model</button>`:''}

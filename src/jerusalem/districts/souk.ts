@@ -1,9 +1,10 @@
-import type { MeshBuilder, V3 } from '../../mesh.ts'
+import { MeshBuilder, type V3 } from '../../mesh.ts'
+import {cotton, inclineHall, cottonEntrance} from '../cotton.ts'
 import type { District } from '../types.ts'
 
 // Local +Z runs along the passage to the east. Local +X faces the north shops.
 // The public market centreline is credited in docs/research/jerusalem-souk.md.
-const yaw = Math.PI / 2 + 0.100585
+const yaw = cotton.yaw
 const length = 94.5, run = 91.8, bays = 30, pitch = run / bays
 const aisle = 2.75, edge = 7.05, spring = 5.26
 const stone = [0xb9ac94, 0xc6bba3, 0xb9ac99, 0xc6b49a, 0xcabfa9]
@@ -213,7 +214,8 @@ function shutter(m: MeshBuilder, k: number) {
 }
 
 function shop(m: MeshBuilder, i: number, k: number) {
-  const open = k%5!==2 && k%7!==4
+  // The last two bays flank the inner flight. Keep display shelves off the steps.
+  const open = i<28 && k%5!==2 && k%7!==4
   const stall = k%6
   m.material = 14
   m.push(0,0,.018)
@@ -402,15 +404,15 @@ function canopy(m: MeshBuilder, hue: number) {
   }
 }
 
-function endWall(m: MeshBuilder, east: boolean) {
-  const wall = east ? 3.58 : 2.82, height = east ? 11.64 : 8.82
-  const opening = east ? 1.32 : 1.47, head = east ? 3.98 : 3.744
-  const recess = east ? 1.04 : .61, depth = (length-run)/2
-  m.push(0,0,east ? length/2 : -length/2,east ? 0 : Math.PI)
+function westernEnd(m: MeshBuilder) {
+  const wall = 2.82, height = 8.82
+  const opening = 1.47, head = 3.744
+  const recess = .61, depth = (length-run)/2
+  m.push(0,0,-length/2,Math.PI)
   m.material = 14
   for (const s of [-1,1]) {
     m.box(s*(wall+opening)/2,head*.5,-(recess+depth)/2,wall-opening,head,depth-recess,stone[2])
-    if (!east) m.box(s*2.64,2.593,-.305,.36,5.186,.61,stone[1])
+    m.box(s*2.64,2.593,-.305,.36,5.186,.61,stone[1])
     m.box(s*(edge+wall)/2,3.54,-.76,edge-wall,7.64,1.18,stone[0])
       .box(s*(edge+wall)/2,7.407,-.746,edge-wall+.074,.137,1.26,chalk)
       .box(s*(wall+.154),(height+7.35)/2,-.675,.31,height-7.35,1.35,stone[0])
@@ -420,13 +422,12 @@ function endWall(m: MeshBuilder, east: boolean) {
     m.material = 0
     panel(m,0,1.237,.002,2.313,2.423,wood)
     m.push(0,0,.089)
-    shutter(m,east ? 3 : 1)
+    shutter(m,1)
     m.pop()
     if (s===1) {
-      canopy(m,east ? dye[1] : dye[0])
+      canopy(m,dye[0])
       ledge(m,0,.775,.552,1.958,.753,.585,cedar)
-      if (east) sweets(m,2)
-      else gifts(m,1)
+      gifts(m,1)
     }
     for (const x of [-.616,.616]) {
       panel(m,x,5.286,.01,.945,1.563,shadow)
@@ -438,28 +439,26 @@ function endWall(m: MeshBuilder, east: boolean) {
     ledge(m,0,4.593,.193,2.443,.132,.241,chalk)
     m.pop()
   }
-  if (east) easternCanopy(m)
-  else westernDoor(m)
+  westernDoor(m)
   m.box(0,height-.05,-.673,wall*2+.59,.588,1.364,stone[1])
     .box(0,height+.269,-.679,wall*2+.779,.168,1.504,chalk)
   m.pop()
 }
 
-function market(m: MeshBuilder) {
-  const material = m.material
-  m.push(0,0,0,yaw)
+function market(scene: MeshBuilder) {
+  const m = new MeshBuilder()
   m.material = 7
   m.box(0,-.27,0,2*edge,.624,length,0xb4aa99)
   for (const s of [-1,1]) {
     m.material = 0
     m.box(1.811*s,.046,0,.127,.012,run,aged)
     shops(m,s)
-    endWall(m,s===1)
   }
+  westernEnd(m)
   m.material = 14
   vault(m)
-  m.pop()
-  m.material = material
+  scene.push(0,0,0,yaw).append(inclineHall(m)).pop()
+  cottonEntrance(scene,easternCanopy)
 }
 
 // Render chipped edges as small raised bevels. Run the joints at different
@@ -709,7 +708,7 @@ const souk: District = {
     id: 'suq-al-qattanin',
     name: 'Suq al-Qattanin · Cotton Merchants’ Market',
     lon: 35.2336713, lat: 31.7779422, clear: 10, range: 94, yaw: -.54,
-    note: 'At the al-Wad entrance, seven interlocking stones span the door below a round window. The Mamluk market dates to 1336–37. Sources differ on the shop count, and the stalls shown here are illustrative.',
+    note: 'Light falls through thirty openings in the vault. Two flights of steps climb to the eastern court. Wilson’s survey gives the relative heights. The shop displays and individual steps are estimates.',
     build: market,
   },{
     id: 'ecce-homo-arch',

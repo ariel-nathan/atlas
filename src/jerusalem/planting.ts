@@ -46,6 +46,11 @@ export function planting(plan:Plan,sites:Footprint[],ground:Ground,historical=fa
     }
   }
   for(const s of sites)if(s.hull.length>2)paint(s.hull,cleared)
+  // The low court stairs and the path beyond the gate sit outside the
+  // vertical building mask. Only clear generated trees, not surveyed ones.
+  if(!historical&&sites.some(s=>s.id==='suq-al-qattanin')){
+    paint([[301,-126],[334,-132],[339,-102],[306,-94]],cleared)
+  }
   const out:number[]=[]
   function add(x:number,z:number,type:number,seed:number,observed=false,shrink=1){
     if(!observed&&sites.some(q=>(x-q.x)**2+(z-q.z)**2<(q.clear+1)**2))return

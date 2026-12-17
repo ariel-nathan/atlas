@@ -20,7 +20,7 @@ export function createUrban(device:GPUDevice,bytes:ArrayBuffer,rings:ReturnType<
   const worker=new Worker(new URL('./urban.worker.ts',import.meta.url),{type:'module'})
   const gates:Point[]=sites.filter(s=>s.id.includes('gate')).map(s=>[s.x,s.z])
   const heights=rings.map(r=>r.vertices)
-  const input:Start={map:bytes,heights,sites:sites.map(({x,z,clear,hull,reach})=>({x,z,clear,hull,reach})),gates}
+  const input:Start={map:bytes,heights,sites:sites.map(({id,x,z,clear,hull,reach})=>({id,x,z,clear,hull,reach})),gates}
   worker.postMessage(input,[bytes,...heights.map(h=>h.buffer)])
   const blocks:Cell[]=[]
   let growth:ReturnType<typeof canopy>|undefined
@@ -29,7 +29,8 @@ export function createUrban(device:GPUDevice,bytes:ArrayBuffer,rings:ReturnType<
   const showing:RenderItem[]=[]
   const landmarks=sites.map(site=>{
     const m=new MeshBuilder()
-    m.push(site.x,ground(site.x,site.z),site.z).append(site.mesh).pop()
+    const y=site.id==='suq-al-qattanin'?site.y:ground(site.x,site.z)
+    m.push(site.x,y,site.z).append(site.mesh).pop()
     const wall=site.id==='western-wall'
     if(wall)renderApproach(m)
     return {mesh:new Batch(device,m.build(),site.name),site,reach:wall?135:site.reach,show:false,cast:false}

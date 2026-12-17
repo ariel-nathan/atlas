@@ -1,5 +1,6 @@
 import {MeshBuilder,type MeshData} from '../mesh.ts'
 import {poolCut,margin} from './recess.ts'
+import {cotton,passageSupport} from './cotton.ts'
 import {plazaCut} from './approach.ts'
 import {mix,smooth} from '../math.ts'
 import {project} from './projection.ts'
@@ -49,7 +50,7 @@ export function mark(districts:District[],raw:Ground):Anchor[]{
     const v=mesh.vertices
     const points:Point[]=[]
     let reach=l.clear
-    const limit=l.id==='dome-of-the-rock'?6:2
+    const limit=l.id==='dome-of-the-rock'?6:l.id==='suq-al-qattanin'?5:2
     for(let i=0;i<v.length;i+=10)if(v[i+1]>limit){
       points.push([x+v[i],z+v[i+2]])
       reach=Math.max(reach,Math.hypot(v[i],v[i+2]))
@@ -60,6 +61,8 @@ export function mark(districts:District[],raw:Ground):Anchor[]{
   // large platform. The upper stone terrace is a separate modeled surface.
   const wall=anchors.find(a=>a.id==='western-wall')
   if(wall)wall.y=-22
+  const bazaar=anchors.find(a=>a.id==='suq-al-qattanin')
+  if(bazaar)bazaar.y=cotton.centre
   const groups:Record<string,string[]>={
     kidron:['church-of-all-nations','gethsemane'],
     jaffa:['jaffa-gate','mamilla-avenue'],
@@ -106,7 +109,7 @@ export function level(anchors:Anchor[],raw:Ground,plaza?:Point[]):Ground{
   }
   const pool=anchors.find(a=>a.id==='mamilla-pool'),cut=pool&&poolCut(pool)
   // Targets are model support, never corrections to the source DEM.
-  return (x,z)=>{
+  const ground:Ground=(x,z)=>{
     const base=raw(x,z)
     if(Math.max(Math.abs(x),Math.abs(z))>8704)return base
     const local=around.get(grid(x)+grid(z)*512)
@@ -130,7 +133,7 @@ export function level(anchors:Anchor[],raw:Ground,plaza?:Point[]):Ground{
       height=-11
     }
     if(local)for(const {site:a,apron} of local){
-      if(a.id==='western-wall'&&plaza)continue
+      if((a.id==='western-wall'&&plaza)||a.id==='suq-al-qattanin')continue
       const dx=x-a.x,dz=z-a.z
       if(Math.max(Math.abs(dx),Math.abs(dz))>a.reach+38+apron)continue
       let distance=Math.sqrt(dx*dx+dz*dz)-a.clear
@@ -143,9 +146,16 @@ export function level(anchors:Anchor[],raw:Ground,plaza?:Point[]):Ground{
     }
     return mix(base,height,best)
   }
+  const hall=anchors.find(a=>a.id==='suq-al-qattanin')
+  if(!hall)return ground
+  return (x,z)=>{
+    const h=ground(x,z)
+    if(x<120||x>347||z< -190||z> -22)return h
+    return passageSupport(x-hall.x,z-hall.z,h)
+  }
 }
 
-export type Footprint=Pick<Anchor,'x'|'z'|'clear'|'reach'|'hull'>
+export type Footprint=Pick<Anchor,'x'|'z'|'clear'|'reach'|'hull'>&{id?:string}
 // These small extensions share party walls with the northern row. Their
 // floors sit on the raised terrace, above the base topography.
 export const upperCourt=(id:number)=>id===748953242||id===748953247

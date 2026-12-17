@@ -23,7 +23,7 @@ const lines:Record<string,string>={
   'saint-anne':'medieval-anne ayyubid-salahiyya mamluk-salahiyya ottoman-salahiyya eighteenth-salahiyya wilson-anne',
   'mount-zion':'constantine-sion byzantine-sion sion fatimid-sion medieval-sion clocktower-dormition thirties-zion mandate-zion dormition nineties-dormition dormition-abbey',
   citadel:'hasmonean-west ayyubid-western-court mamluk-western-court ottoman-western-court eighteenth-western-court wilson-citadel railway-court clocktower-court thirties-citadel mandate-citadel david citadel nineties-citadel tower-of-david',
-  cotton:'mamluk-cotton ottoman-cotton eighteenth-cotton wilson-cotton suq-al-qattanin',
+  cotton:'mamluk-cotton ottoman-cotton eighteenth-cotton wilson-cotton cotton-gate',
   nazar:'ottoman-nazir eighteenth-nazir sabil-bab-al-nazir',
   souk:'aelia-forum constantine-forum fatimid-john medieval-hospital ayyubid-muristan mamluk-muristan ottoman-muristan eighteenth-muristan railway-muristan clocktower-muristan',
   cardo:'byzantine-cardo cardo nineties-cardo',
@@ -93,7 +93,7 @@ const lines:Record<string,string>={
   basilica:'byzantine-stephen stephen ayyubid-stephen',
   samwil:'medieval-samuel ayyubid-samwil eighteenth-samwil',
   assembly:'railway-assembly clocktower-assembly thirties-assembly colony',
-  'new-hotel':'railway-hotel clocktower-hotel',
+  'new-hotel':'railway-hotel clocktower-hotel thirties-imperial mandate-imperial',
   'new-gate':'railway-new clocktower-new',
   tetrapylon:'aelia-crossing constantine-crossing',
   causeway:'aelia-bridge constantine-bridge',
@@ -104,8 +104,7 @@ const lines:Record<string,string>={
   villa:'aelia-villa constantine-villa',
   shed:'thirties-customs rail-shed nineties-rail-shed',
   yard:'railway-shed clocktower-shed thirties-yard',
-  rephaim:'railway-houses clocktower-houses',
-  imperial:'thirties-imperial mandate-imperial'
+  rephaim:'railway-houses clocktower-houses'
 }
 // A repeated short ID (e.g. 'ascension') can identify a different point
 // at another date. Keep those exceptions explicit.

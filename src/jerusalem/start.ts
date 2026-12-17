@@ -1,3 +1,4 @@
+import {passageWalk} from './cotton'
 import {raisedFloor} from './approach'
 import {modernCover} from './cover'
 import {decodePlan} from './map'
@@ -33,9 +34,11 @@ export async function startJerusalem(params:URLSearchParams){
   const base=terrainGround(rings)
   const rock=sites.find(s=>s.id==='dome-of-the-rock')!
   const pool=sites.find(s=>s.id==='mamilla-pool'),cut=pool&&poolCut(pool)
+  const hall=sites.find(s=>s.id==='suq-al-qattanin')!
   const walk:Ground=(x,z)=>{
     if(x>230&&x<335&&z>0&&z<127&&inside(x,z,plaza))return plazaAltitude-ORIGIN.height+plazaRise(x,z)
-    return raisedFloor(x,z,base(x,z))+courtHeight(x-rock.x,z-rock.z)
+    const h=raisedFloor(x,z,base(x,z))+courtHeight(x-rock.x,z-rock.z)
+    return passageWalk(x-hall.x,z-hall.z,h)
   }
   const ground=cut?lower(cut,walk):walk
   camera.flat=ground
