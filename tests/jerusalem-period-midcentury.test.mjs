@@ -383,3 +383,64 @@ test('the entire lane fits through the khan arch at walking height',()=>{
     assert.ok(min>lane.width*.5+.18&&min<2.1)
   }
 })
+
+// Compare the mesh in the survey axes of the lid. XYZ offsets are the
+// difference of the two projected sites and their individual support grades.
+function campusVertices(id){
+  const [dx,dy,dz]=id==='museum'?[117.3045,5.9,143.4291]:[0,0,0]
+  const {vertices:v}=meshes.get(id), pts=[]
+  for(let i=0;i<v.length;i+=stride)pts.push([dx+v[i],dy+v[i+1],dz+v[i+2]])
+  return pts
+}
+
+test('the lid, flared opening, opposing wall and recessed stair use the 1965 dimensions',()=>{
+  const lid=byId('shrine'), pts=campusVertices('shrine')
+  assert.ok(Math.abs(lid.lon-35.2029114)<1e-7&&Math.abs(lid.lat-31.7734431)<1e-7)
+  const ring=(r,h)=>pts.filter(([x,y,z])=>Math.abs(Math.hypot(x,z)-r)<.001&&Math.abs(y-h)<.001)
+  assert.ok(ring(10.78,1.86).length>=44)
+  assert.ok(ring(.9525,9.12).length>=44)
+  for(const x of [21.945,23.775])for(const y of [-4.14,8.05])for(const z of [-9.1,9.1]){
+    assert.ok(pts.some(([a,b,c])=>Math.hypot(a-x,b-y,c-z)<.001))
+  }
+  const stair=pts.filter(([x,,z])=>Math.abs(x-25.055)<.001&&z>=6&&z<=16)
+  const levels=new Set(stair.map(([,y])=>y.toFixed(3)))
+  assert.equal(levels.size,26)
+  assert.ok(levels.has('-4.140')&&levels.has('0.300'))
+})
+
+test('the five flights reach the upper plaza and the original roof grid retains its surveyed offsets',()=>{
+  const pts=campusVertices('museum'), [x,z]=xy(byId('museum'))
+  assert.ok(Math.hypot(x+2543.69,z-537.53)<.5)
+  const edge=pts.filter(([x,y,z])=>Math.abs(x-85.9)<.001&&y>0&&z>=32&&z<144)
+  const levels=new Set(edge.map(([,y])=>y.toFixed(3)))
+  assert.ok(levels.has('0.300')&&levels.has('6.400')&&levels.size===36)
+  // Eight facets drain to a common support. Check both ranges and the
+  // three retained roofs on the archaeology wing at 11.2 m spacing.
+  for(const [a,b] of [[99.8,60.8],[111,72],[138.1,94.4],[143.7,105.6],
+                      [132.5,111.2],[121.3,184],[132.5,195.2],[132.5,262.4]]){
+    const drain=pts.filter(([x,y,z])=>y>8.9&&Math.hypot(a-x,b-z)<.01)
+    assert.equal(drain.length,8,'support '+a+','+b)
+  }
+  assert.ok(pts.every(([,y,z])=>y<8.9||z<269))
+})
+
+test('the lower plaza and patio retain distinct levels and the roads stay clear of both roof groups',()=>{
+  const grade=(x,z)=>period.pads.find(q=>inside([x,z],q.outline))?.altitude
+  for(const x of [-2640,-2620]){
+    for(const z of [380,400])assert.equal(grade(x,z),774.51)
+    assert.equal(grade(x,420),779)
+  }
+  assert.equal(grade(...xy(byId('shrine'))),779)
+  assert.equal(grade(...xy(byId('museum'))),784.9)
+  assert.ok(linked(route('Givat Ram and the museum approach'),route('Museum boulevard').points[0]))
+  assert.ok(linked(route('Museum boulevard'),route('Approach to the lower museum terrace').points[0]))
+  assert.ok(linked(route('Museum boulevard'),route('Gallery hillside path').points[0]))
+  const paths=period.routes.filter(r=>r.points.some(([x,z])=>x> -2750&&x< -2400&&z>250&&z<710))
+  for(const id of ['museum','shrine'])for(const [x,y,z] of campusVertices(id)){
+    if(y<(id==='museum'?8:1.05))continue
+    for(const {points,width,name} of paths)for(let j=1;j<points.length;j++){
+      const d=segmentDistance([x-2661,z+394.102],points[j-1],points[j])
+      if(d<width*.5+5)assert.fail(name+' near '+id)
+    }
+  }
+})
