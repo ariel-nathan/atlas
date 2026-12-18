@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#08161c">
+  <title>Jerusalem through time · Atlas film</title>
+  <link rel="icon" href="/atlas.svg">
+  <link rel="canonical" href="https://atlas.arielnathan.com/launch/">
+  <meta name="description" content="A 15-second tour of Jerusalem through time, captured in Atlas. Watch the clock tower above Jaffa Gate disappear.">
+  <meta property="og:title" content="Atlas · Jerusalem through time">
+  <meta property="og:description" content="Watch the 15-second film. No WebGPU required.">
+  <meta property="og:url" content="https://atlas.arielnathan.com/launch/">
+  <meta property="og:image" content="https://atlas.arielnathan.com/launch/jerusalem.jpg">
+  <meta property="og:image:alt" content="The Dome of the Rock at sunset in the Atlas reconstruction of Jerusalem.">
+  <meta name="twitter:card" content="summary_large_image">
+  <style>
+    @font-face{font-family:Inter;src:url(/fonts/inter.woff2);font-weight:100 900;font-display:swap}
+    @font-face{font-family:Plex;src:url(/fonts/plex.woff2);font-display:swap}
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;min-height:100svh;background:#08161c;color:#fcf8ee;font:15px/1.5 Inter,system-ui,sans-serif;display:grid;grid-template-rows:auto 1fr auto;gap:26px;padding:clamp(24px,4.5vh,60px) 6vw}
+    body:before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(ellipse at 78% 33%,#284448aa,transparent 68%)}
+    a{color:inherit;text-underline-offset:4px}
+    a:hover{color:#ffda91}
+    header,footer{display:flex;align-items:center;justify-content:space-between;gap:14px}
+    .logo{display:flex;align-items:center;gap:11px;color:#fff;letter-spacing:.26em;font-weight:700;text-decoration:none}
+    .meta,.years{font:12px Plex,monospace;letter-spacing:.09em;text-transform:uppercase;color:#ffda91}
+    main{display:flex;align-items:center;justify-content:center;gap:clamp(36px,7.5vw,165px)}
+    .years{display:flex;align-items:center;gap:14px}
+    .years i{display:block;height:1px;width:clamp(35px,4vw,80px);background:currentColor;opacity:.75}
+    h1{font:normal clamp(56px,6.8vw,136px)/.99 Georgia,serif;letter-spacing:-.05em;margin:.26em 0 .42em}
+    em{display:block;font-size:.88em;color:#ffda91}
+    p{text-wrap:balance;max-width:34ch;color:#cedcdd;margin:0 0 24px;line-height:1.65}
+    section a{font-weight:600}
+    figure{position:relative;margin:0;width:min(43vw,55vh,720px);aspect-ratio:4/5;background:#041015;border-radius:16px;box-shadow:0 20px 65px #0005;overflow:hidden}
+    video{display:block;width:100%;height:100%;position:absolute;inset:0}
+    #status{position:absolute;inset:36% 10% auto;text-align:center;color:#e7eeec;pointer-events:none}
+    footer{font-size:12px;color:#c6d3d6;flex-wrap:wrap}
+    footer nav{display:flex;gap:22px}
+    @media(max-width:760px) and (min-height:521px),(max-aspect-ratio:1/1){
+      body{padding:24px 5vw max(20px,env(safe-area-inset-bottom));gap:18px}
+      main{flex-direction:column;gap:21px;text-align:center}
+      h1{font-size:clamp(30px,8.2vw,54px);margin:0}
+      em{display:inline}
+      figure{width:min(90vw,51vh,530px)}
+      .years,p{display:none}
+      section a{display:inline-block;margin-top:12px;font-size:13px}
+      .meta{font-size:11px}
+      footer{justify-content:center}
+    }
+    @media(max-height:650px){
+      body{gap:12px;padding-block:14px max(14px,env(safe-area-inset-bottom))}
+    }
+    @media(max-height:520px) and (orientation:landscape){
+      body{gap:10px;padding-block:10px}
+      main{gap:5vw}
+      h1{font-size:clamp(32px,6.2vw,55px)}
+      p{display:none}
+      .years{font-size:10px;gap:8px}
+      section a{font-size:12px}
+      figure{width:min(43vw,calc(80vh - 88px))}
+    }
+  </style>
+</head>
+<body>
+  <header><a class="logo" href="/"><img src="/atlas.svg" width="33" height="33" alt="">ATLAS</a><span class="meta">Short film · 00:15</span></header>
+  <main>
+    <section>
+      <div class="years">1700 BCE <i></i> 2026 CE</div>
+      <h1>Jerusalem <em>through time</em></h1>
+      <p>Watch the clock tower above Jaffa Gate disappear as the view shifts from 1912 to 1935.</p>
+      <a href="/survey/jerusalem/library/clocktower.html">Read the clock tower research ↗</a>
+    </section>
+    <figure>
+      <video controls playsinline muted aria-label="A flight from orbit to Jerusalem, followed by a comparison of Jaffa Gate in 1912 and 1935. Instrumental soundtrack."></video>
+      <span id="status" role="status">Loading film…</span>
+      <noscript><style>#status{display:none}</style><a style="position:absolute;top:45%;left:20%" href="atlas.mp4">Open the MP4</a></noscript>
+    </figure>
+  </main>
+  <footer>
+    <a href="/">Explore Atlas ↗</a>
+    <nav><a href="atlas.mp4" download="Atlas-Jerusalem.mp4">Download MP4 ↓</a><a href="credits.txt">Credits</a></nav>
+  </footer>
+  <script>
+    // The static host returns a complete MP4 even for a range request.
+    // A local URL gives the native player a seekable source on this short clip.
+    const video=document.querySelector('video'),message=document.getElementById('status')
+    function failed(){message.hidden=false;message.textContent='Couldn’t play the film. Try the MP4 download below.'}
+    video.addEventListener('error',failed)
+    video.addEventListener('loadeddata',()=>{message.hidden=true},{once:true})
+    fetch('atlas.mp4').then(response=>{
+      if(!response.ok)throw Error('Film unavailable')
+      return response.blob()
+    }).then(file=>{
+      video.src=URL.createObjectURL(file)
+      if(!matchMedia('(prefers-reduced-motion: reduce)').matches)video.play().catch(()=>{})
+    }).catch(failed)
+  </script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 # Atlas · Jerusalem through time
 
-[Explore Atlas](https://atlas.arielnathan.com/) · [Fly to Jaffa Gate](https://atlas.arielnathan.com/?intro=1) · [Watch the 15-second tour](https://atlas.arielnathan.com/launch/atlas.mp4) · [Find an open project](https://github.com/ariel-nathan/atlas/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22help%20wanted%22)
+[Explore Atlas](https://atlas.arielnathan.com/) · [Fly to Jaffa Gate](https://atlas.arielnathan.com/?intro=1) · [Watch the 15-second tour](https://atlas.arielnathan.com/launch/) · [Find an open project](https://github.com/ariel-nathan/atlas/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22help%20wanted%22)
 
 ![Jerusalem through time, 1700 BCE to 2026 CE](public/launch/jerusalem.jpg)
 
@@ -64,7 +64,7 @@ With the development server running, use `npm run test:jerusalem` for the same b
 
 ## Publish a static build
 
-Run `npm run build` and serve `dist/` at the root of an HTTPS origin. No server-side simulation or API keys are required. Launch checks use fresh browser contexts, a 15 MB transfer budget, saved links, the flight, a compact viewport and the WebGPU fallback. Run both browser checks against a deployed copy by supplying its public URL. The first checks the initial transfer and decodes the fallback video. The second visits all 24 dates and exercises the historical maps and shared views.
+Run `npm run build` and serve `dist/` at the root of an HTTPS origin. No server-side simulation or API keys are required. Launch checks use fresh browser contexts, a 15 MB transfer budget, saved links, the flight, a compact viewport and the WebGPU fallback. Run both browser checks against a deployed copy by supplying its public URL. The first checks the initial transfer and tests playback and seeking in the fallback video. The second visits all 24 dates and exercises the historical maps and shared views.
 
 ```sh
 npm run test:launch -- https://atlas.arielnathan.com/
