@@ -1,12 +1,18 @@
+import {survey} from './transfer'
 import {periods} from './registry'
+import {datePlans} from './date-plans'
+import {treeBuffers} from './grove-layout.ts'
 import {passage} from './story'
 import {decodeEdition} from './edition'
 import {loadElevation,decodeElevation} from './elevation'
 import {createSpatial} from './spatial'
 import {reconstruct,buildGroup,type Group,type Block,type Snapshot} from './reconstruction'
 
-export type Work={year:number,ids?:number[],drop?:boolean}
-export type Finished={year:number,scene?:Snapshot,error?:string,detail?:Block[]}
+const plans=datePlans(import.meta.env.PROD?
+  import.meta.glob<string>('../../.atlas-cache/mobile/*.pack',{eager:true,query:'?url',import:'default'}):{})
+
+export type Work={year:number,ids?:number[],drop?:boolean,mobile?:boolean,hint?:boolean,suspend?:boolean,modern?:boolean}
+export type Finished={year:number,scene?:Snapshot,error?:string,detail?:Block[],accelerated?:number,failedIds?:number[],map?:ArrayBuffer|null}
 // The first message is the entire lightweight, cloneable index.
 self.postMessage(periods.map(passage))
 let terrain:ArrayBuffer|undefined
@@ -36,8 +42,20 @@ self.onmessage=async({data}:{data:Work|ArrayBuffer})=>{
     terrain=data
     return
   }
-  const {year,ids,drop}=data
+  const {year,ids,drop,mobile}=data
+  if(data.modern){
+    try{
+      const map=await survey('map')
+      reply({year,map},[map])
+    }catch(e){reply({year,map:null,error:e instanceof Error?e.message:String(e)})}
+    return
+  }
   if(drop){stored.delete(year);return}
+  if(data.suspend){plans.suspend();return}
+  if(data.hint){
+    if(shared)plans.hint(year,(await shared)[0])
+    return
+  }
   try{
     const p=periods.find(p=>p.year===year)
     if(!p)throw Error('Unknown reconstruction '+year)
@@ -48,13 +66,21 @@ self.onmessage=async({data}:{data:Work|ArrayBuffer})=>{
       reply({year,detail},detail.flatMap(b=>[b.vertices.buffer,b.indices.buffer]))
       return
     }
-    if(import.meta.env.DEV&&await cached(year))return
+    if(!mobile&&import.meta.env.DEV&&await cached(year))return
     const [ground,spatial]=await (shared??=resources())
-    const {snapshot,groups}=reconstruct(p,ground,spatial)
+    const prepared=await plans.read(p,ground)
+    let built
+    try{built=reconstruct(p,ground,spatial,mobile,prepared)}
+    catch(error){
+      if(!prepared)throw error
+      built=reconstruct(p,ground,spatial,mobile)
+    }
+    const {snapshot,groups}=built
     stored.set(year,read(groups))
-    reply({year,scene:snapshot},[snapshot.grove.items.buffer,snapshot.mask.data.buffer,snapshot.plan.footprints.buffer,
-      ...snapshot.land.map(r=>r.values.buffer),...snapshot.blocks.flatMap(b=>[b.vertices.buffer,b.indices.buffer])])
+    reply({year,scene:snapshot,accelerated:plans.hits},[...treeBuffers(snapshot.grove,!!mobile),snapshot.mask.data.buffer,snapshot.plan.footprints.buffer,
+      ...snapshot.districts?[snapshot.districts.regions.buffer,snapshot.districts.instances.data.buffer,snapshot.districts.instances.offsets.buffer]:[],
+      ...snapshot.land.flatMap(r=>r.samples?[r.values.buffer,r.samples.heights.buffer]:[r.values.buffer]),...snapshot.blocks.flatMap(b=>[b.vertices.buffer,b.indices.buffer])])
   }catch(e){
-    reply({year,error:e instanceof Error?e.message:String(e)})
+    reply({year,error:e instanceof Error?e.message:String(e),failedIds:ids})
   }
 }

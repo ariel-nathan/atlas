@@ -49,6 +49,37 @@ fn obscurance(p:vec2i, dist:f32)->f32{
   }
   return min(.24,.039*occlusion);
 }
+fn grade(rgb:vec3f)->vec3f {
+  let luma=dot(rgb,vec3f(.26,.65,.09));
+  let saturated=mix(vec3f(luma),rgb,1.085);
+  return (saturated-.435)*1.065+.454+vec3f(.026,.01,-.009)*e.daylight*smoothstep(.2,.9,luma);
+}
+fn frameColor(rgb:vec3f,v:Vout)->vec4f {
+  let vig=dot(v.uv-.5,v.uv-.5);
+  let col=rgb*(1.-.32*vig-.42*vig*vig);
+  return vec4f(col+(noise(v.position.xy)-.5)*.0042,1.);
+}
+
+// Phones discard depth on the tile GPU. The resolve reads only the single
+// color attachment. Smooth diagonal stair steps, leaving crisp horizontal
+// and vertical edges (lettering, rooflines, comparison dividers) alone.
+@fragment fn finishMobile(v:Vout)->@location(0) vec4f {
+  let p=vec2i(v.position.xy);
+  var c=textureLoad(landscape,p,0).rgb;
+  if(e.scale<15600.){
+    let limit=vec2i(textureDimensions(landscape))-1;
+    let dx=vec2i(1,0);
+    let dy=vec2i(0,1);
+    let a=textureLoad(landscape,max(p-dx,vec2i(0)),0).rgb;
+    let b=textureLoad(landscape,min(p+dx,limit),0).rgb;
+    let d=textureLoad(landscape,max(p-dy,vec2i(0)),0).rgb;
+    let f=textureLoad(landscape,min(p+dy,limit),0).rgb;
+    let luma=vec3f(.26,.65,.09);
+    let slope=min(abs(dot(a-b,luma)),abs(dot(d-f,luma)));
+    c=mix(c,(a+b+d+f)*.25,.54*smoothstep(.045,.18,slope));
+  }
+  return frameColor(grade(c),v);
+}
 @fragment fn finish(v:Vout)->@location(0) vec4f {
   let px=vec2i(v.position.xy);
   var land=vec3f(0.);
@@ -57,11 +88,7 @@ fn obscurance(p:vec2i, dist:f32)->f32{
     land=textureLoad(landscape,px,0).rgb;
     let z=linearDepth(px);
     let occlusion=obscurance(px,z);
-    land*=1.-occlusion;
-    let luma=dot(land,vec3f(.26,.65,.09));
-    land=mix(vec3f(luma),land,1.085);
-    land=(land-.435)*1.065+.454;
-    land+=vec3f(.026,.01,-.009)*e.daylight*smoothstep(.2,.9,luma);
+    land=grade(land*(1.-occlusion));
   }
   if(e.blend>0.){globe=textureLoad(orbital,px,0).rgb;}
   var col=mix(land,globe,e.blend);
@@ -73,7 +100,5 @@ fn obscurance(p:vec2i, dist:f32)->f32{
     let mist=smoothstep(.27,1.17,detail+.18*haze)*haze;
     col=mix(col,vec3f(.86,.906,.96)*(.84+.12*detail),mist*.88);
   }
-  let vig=dot(uv,uv);
-  col*=1.-.32*vig-.42*vig*vig;
-  return vec4f(col+(noise(v.position.xy)-.5)*.0042,1.);
+  return frameColor(col,v);
 }

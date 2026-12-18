@@ -360,6 +360,27 @@ fn shade(n: vec3f, view: vec3f, uv: vec2f, dx: vec2f, dy: vec2f, sun: vec3f, yea
 }
 `
 
+// Decode to the intended GPU size up front. Some decoders accept resize
+// options but return a native-size bitmap. Scale that one raster explicitly
+// rather than silently allocating a full set of large mobile texture mips.
+export async function mapBitmap(blob:Blob,width?:number,height?:number){
+  const options:ImageBitmapOptions={colorSpaceConversion:'none'}
+  if(width&&height){
+    options.resizeWidth=width
+    options.resizeHeight=height
+    options.resizeQuality='medium'
+  }
+  const image=await createImageBitmap(blob,options)
+  if(!width||!height||image.width===width&&image.height===height)return image
+  try{
+    const surface=new OffscreenCanvas(width,height)
+    const context=surface.getContext('2d',{alpha:false})
+    if(!context)throw Error('Unable to scale geographic image')
+    context.drawImage(image,0,0,width,height)
+    return surface.transferToImageBitmap()
+  }finally{image.close()}
+}
+
 async function fetchMap(name: string, preview=false) {
   const result = await fetch(preview?`/preview/${name}.webp`:`./globe/${name}.jpg`)
   if (!result.ok) throw new Error(`Orbital map ${name} returned ${result.status}`)
@@ -435,22 +456,26 @@ function packMap(device: GPUDevice, sampler: GPUSampler,
 }
 
 type RegionalSheet={texture:GPUTextureView,transform:GPUBuffer}
-export async function createGlobe(device: GPUDevice, format: GPUTextureFormat, samples=1, sheet?:Promise<RegionalSheet>) {
+export async function createGlobe(device: GPUDevice, format: GPUTextureFormat, samples=1, sheet?:Promise<RegionalSheet>, mobile=false) {
+  // Jerusalem shares a reversed-Z render pass with the surveyed terrain,
+  // even when rasterization uses a single sample. Keep the WGS84 polar
+  // radius and the matching depth format independent of antialiasing.
+  const withTerrain = Boolean(sheet) || samples > 1
   const drawShader = device.createShaderModule({label: 'Earth', code: planetShader})
   const uploadShader = device.createShaderModule({label: 'Orbital maps', code: mipmapShader})
   function pipeline(label: string, entryPoint: string, target: GPUTextureFormat) {
     const module = entryPoint === 'orbit' ? drawShader : uploadShader
-    const constants = entryPoint === 'orbit' ? {linearTarget: Number(format.endsWith('-srgb')),polarScale:samples>1?1/(1-1/298.257223563):1} : undefined
+    const constants = entryPoint === 'orbit' ? {linearTarget: Number(format.endsWith('-srgb')),polarScale:withTerrain?1/(1-1/298.257223563):1} : undefined
     return device.createRenderPipelineAsync({
       label, layout: 'auto',
       multisample:{count:entryPoint==='orbit'?samples:1},
-      depthStencil:entryPoint==='orbit'&&samples>1?{format:'depth32float',depthWriteEnabled:false,depthCompare:'always'}:undefined,
+      depthStencil:entryPoint==='orbit'&&withTerrain?{format:'depth32float',depthWriteEnabled:false,depthCompare:'always'}:undefined,
       vertex: {module, entryPoint: 'fullscreen'},
       fragment: {module, entryPoint, targets: [{format: target}], constants},
     })
   }
   const sampler = device.createSampler({
-    minFilter: 'linear', magFilter: 'linear', mipmapFilter: 'linear', addressModeU: 'repeat', maxAnisotropy: 4,
+    minFilter: 'linear', magFilter: 'linear', mipmapFilter: 'linear', addressModeU: 'repeat', maxAnisotropy: mobile ? 1 : 4,
   })
   const sources=(preview:boolean)=>Promise.all(['earth','relief','clouds','night'].map(name=>fetchMap(name,preview)))
   const [orbit, terrain, masks, reduceRGBA, reduceRG, maps, patch] = await Promise.all([
@@ -467,7 +492,7 @@ export async function createGlobe(device: GPUDevice, format: GPUTextureFormat, s
   async function upload(primary: Blob, secondary: Blob, pack: GPURenderPipeline,
     reduce: GPURenderPipeline, textureFormat: GPUTextureFormat) {
     const pair = await Promise.allSettled([primary, secondary].map(
-      blob => createImageBitmap(blob, {colorSpaceConversion: 'none'})))
+      blob => mobile ? mapBitmap(blob,2048,1024) : mapBitmap(blob)))
     const [first, second] = pair
     let resized: ImageBitmap | undefined
     try {
@@ -500,7 +525,7 @@ export async function createGlobe(device: GPUDevice, format: GPUTextureFormat, s
   }
   let current=await packed(maps)
   let previous:typeof current|undefined
-  let requested=!sheet,disposed=false,started=0
+  let requested=mobile||!sheet,disposed=false,started=0
   const data = new Float32Array(24)
   data[20]=1
   data[19] = patch?1:0
@@ -559,6 +584,11 @@ export async function createGlobe(device: GPUDevice, format: GPUTextureFormat, s
   return {
     refine,fade,
     get cloudSeconds() { return clouds.seconds },
+    get bytes() {
+      const total = (pair: typeof current) => (pair.surface.width*pair.surface.height*4+
+        pair.atmosphere.width*pair.atmosphere.height*2)*4/3
+      return Math.ceil(total(current)+(previous?total(previous):0))
+    },
     // Keep the old positional API. Simulation dates and rates can change
     // discontinuously, including while the camera is in flight.
     draw(pass: GPURenderPassEncoder, _simulationSeconds: number, eye: V3, target: V3, up: V3,

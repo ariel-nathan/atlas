@@ -68,6 +68,7 @@ fn fill(@builtin(global_invocation_id) id: vec3u) {
 `
 
 const skyWGSL = skyHorizonWGSL + /* wgsl */ `
+override compactSky:bool=false;
 struct Sky {
   eye: vec3f, halfFov: f32,
   focus: vec3f, aspect: f32,
@@ -90,7 +91,7 @@ struct Pixel {
   let right = normalize(select(side,vec3f(1,0,0),dot(side,side)<1e-12));
   let up = cross(right,front);
   let ray = front + (uv.x * sky.aspect * right + uv.y * up) * sky.halfFov;
-  return Pixel(vec4f(uv,1,1), ray);
+  return Pixel(vec4f(uv,select(1.,0.,compactSky),1.), ray);
 }
 
 fn sampleCloud(p: vec3f) -> vec4f {
@@ -177,8 +178,9 @@ fn clouds(ray: vec3f, skyColor: vec3f, mu: f32, day: f32, dusk: f32,
   // the horizontal density and make horizontal bands. Compress that axis and
   // filter the small eddies as the visible path through the deck gets longer.
   let step = path * vec3f(min(1.0,0.11+1.72*y),1.0,min(1.0,0.11+1.72*y));
-  for (var i = 0; i < 16; i++) {
-    let height = (f32(i)+0.5)/16.0;
+  let steps:i32 = select(16,8,compactSky);
+  for (var i = 0; i < steps; i++) {
+    let height = (f32(i)+0.5)/f32(steps);
     let p = start + step*height;
     let profile = 0.095*(1.0-smoothstep(0.0,0.16,height)) + 0.27*height*height*height;
     let shape = sampleCloud(p);
@@ -198,7 +200,10 @@ fn clouds(ray: vec3f, skyColor: vec3f, mu: f32, day: f32, dusk: f32,
     let rim = silver*(1.0-density)*0.24 + 0.036*fine.a;
     let stormTint = 1.0 + storm*(shape.r*0.34 + shape.g*0.19 + fine.r*0.14 - 0.34);
     let light = mix(cool,lit,lighting)*stormTint + sunTint*rim;
-    let alpha = density*(1.0-opacity)*(0.56 - 0.18*y);
+    // One phone sample spans two desktop steps. Keep the same optical
+    // depth by squaring transmittance, so alpha becomes 1 - (1-a)^2.
+    let tap = density*(0.56 - 0.18*y);
+    let alpha = select(density*(1.0-opacity)*(0.56 - 0.18*y),tap*(2.0-tap)*(1.0-opacity),compactSky);
     radiance += light*alpha;
     opacity += alpha;
     if (opacity > 0.985) { break; }
@@ -267,16 +272,18 @@ function weatherVolume(device: GPUDevice) {
   return texture
 }
 
-/** Draw first in the settlement render pass. The sky leaves the depth buffer untouched. */
-export function createSky(device: GPUDevice, format: GPUTextureFormat, sampleCount: number) {
+/** The sky leaves depth untouched. Phones can draw it after opaque terrain
+ * using the cleared depth of the reversed-Z Jerusalem pass. */
+export function createSky(device: GPUDevice, format: GPUTextureFormat, sampleCount: number, mobile=false) {
   const volume = weatherVolume(device)
   const module = device.createShaderModule({label:'Sky and clouds',code:skyWGSL})
+  const constants={compactSky:Number(mobile)}
   const pipeline = device.createRenderPipeline({
     label: 'Settlement sky', layout: 'auto',
-    vertex: {module,entryPoint:'screen'},
-    fragment: {module,entryPoint:'atmosphere',targets:[{format}]},
+    vertex: {module,entryPoint:'screen',constants},
+    fragment: {module,entryPoint:'atmosphere',targets:[{format}],constants},
     multisample: {count:sampleCount},
-    depthStencil: {format:'depth32float', depthWriteEnabled:false, depthCompare:'always'},
+    depthStencil: {format:'depth32float',depthWriteEnabled:false,depthCompare:mobile?'equal':'always'},
   })
   const data = new Float32Array(16)
   const params = device.createBuffer({

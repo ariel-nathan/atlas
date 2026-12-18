@@ -6,6 +6,21 @@ export interface Relief {
   outer:number
   /** F32 heights and 4 signed normal bytes interleaved, eight bytes per vertex. */
   values:Float32Array
+  samples?:{heights:Float32Array,low:number,high:number}
+}
+
+/** Mobile passes the picking heights it already needs for placement to
+ * the renderer. Compute the culling bounds in that same linear pass. */
+export function prepareSamples(rings:Relief[]){
+  for(const ring of rings){
+    const v=ring.values,heights=new Float32Array(v.length/2)
+    let low=v[0],high=v[0]
+    for(let i=0;i<heights.length;i++){
+      const h=heights[i]=v[i*2]
+      low=Math.min(low,h);high=Math.max(high,h)
+    }
+    ring.samples={heights,low,high}
+  }
 }
 
 /** All years share the same horizontal grid and stitches. The camera uses

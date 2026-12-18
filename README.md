@@ -21,6 +21,17 @@ npm run dev -- --strictPort
 
 Open [the viewer](http://127.0.0.1:5175/) or [fly in from orbit](http://127.0.0.1:5175/?tour=1). The first run builds the local research library and about 1.1 GiB of reusable scene data in `.atlas-cache/`. A stale entry falls back to local generation. Production builds create their scenes in the browser.
 
+### Desktop and mobile graphics
+
+The sun button opens **Graphics**. **Auto** selects Mobile for phones and touch tablets and Desktop for a mouse-driven computer. Choose a profile, then **Apply and reload this view** to remember it on this browser. The dates, split, camera and sun time carry over. A shared view leaves the recipient’s graphics choice alone.
+
+| Profile | Rendering and memory |
+| --- | --- |
+| Desktop | Four-sample antialiasing, full house meshes, sharper shadows on larger adapters, full archive scans and a larger scene cache |
+| Mobile | Adaptive resolution up to one megapixel, single-sample rendering, instanced houses with close detail, smaller map textures and bounded caches |
+
+To compare on one machine, open [Mobile](http://127.0.0.1:5175/?quality=mobile&year=1912) and [Desktop](http://127.0.0.1:5175/?quality=desktop&year=1912). For timing comparisons, use a production build. The development server has a separate, much larger desktop cache.
+
 ### Three ways to explore
 
 | Question | Open on the local server | What to do |
@@ -62,16 +73,18 @@ npm run test:launch
 
 With the development server running, use `npm run test:jerusalem` for the same browser checks plus a motion test that tracks the enamel beneath the hands of the 1912 Jaffa Gate clock across 25 camera angles. The checks use Edge on Windows and Playwright Chromium elsewhere. Set `ATLAS_CHANNEL` to select an installed Chromium channel. Reports and screenshots go to `test-results/jerusalem/`. Serve the built `dist/` at the root of its origin.
 
+The touch checks use a phone viewport and the host GPU. After building, run `npm run test:mobile` and `npm run test:mobile -- --desktop` to compare the same gestures. `npm run test:mobile:stress` visits all 24 dates, opens the historical surveys and checks browser suspend and restore. See [mobile testing and limits](docs/mobile.md) before interpreting timings or testing a phone.
+
 ## Publish a static build
 
-Run `npm run build` and serve `dist/` at the root of an HTTPS origin. No server-side simulation or API keys are required. Launch checks use fresh browser contexts, a 15 MB transfer budget, saved links, the flight, a compact viewport and the WebGPU fallback. Run both browser checks against a deployed copy by supplying its public URL. The first checks the initial transfer and tests playback and seeking in the fallback video. The second visits all 24 dates and exercises the historical maps and shared views.
+Run `npm run build` and serve `dist/` at the root of an HTTPS origin. No server-side simulation or API keys are required. Launch checks use fresh browser contexts, transfer budgets of 12.5 MB on mobile and 15 MB on desktop, saved links, the flight, a compact viewport and the WebGPU fallback. Run both browser checks against a deployed copy by supplying its public URL. The first checks the initial transfer and tests playback and seeking in the fallback video. The second visits all 24 dates and exercises the historical maps and shared views.
 
 ```sh
 npm run test:launch -- https://atlas.arielnathan.com/
 npm run test:jerusalem:production -- https://atlas.arielnathan.com/
 ```
 
-The build compresses the map and terrain and verifies lossless recovery. It preserves the original downloads. The viewer starts with smaller orbital and regional textures and requests detailed imagery when the camera settles at the corresponding scale. Use `npm run bake:previews` with FFmpeg after replacing the credited source rasters. Run `npm run share:card` after a build to refresh the social preview with local artwork.
+The build compresses the map and terrain and verifies lossless recovery. It preserves the original downloads. The viewer starts with smaller orbital and regional textures and requests detailed imagery on desktop when the camera settles at the corresponding scale. Use `npm run bake:previews` with FFmpeg after replacing the credited source rasters. Run `npm run share:card` after a build to refresh the social preview with local artwork.
 
 The project maintainer deploys the built directory with `cf deploy ./dist` using the checked-in Cloudflare configuration. Forks should change the Worker name, hostname and public metadata in `index.html` before deploying. The contributor preview stays local.
 

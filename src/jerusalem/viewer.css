@@ -91,7 +91,7 @@
 #reader.folded .j-dates{padding:5px 10px}
 #reader.folded .j-context{padding:0;border:0}
 #reader.folded [data-action=fold] svg{transform:rotate(180deg)}
-.j-rights{position:absolute;right:0;bottom:0;padding:3px 9px;background:#06181dd9;border-radius:6px 0 0 0;pointer-events:auto;z-index:3;font-size:10px;color:#ecf1ed;text-align:center}
+.j-rights{position:absolute;right:env(safe-area-inset-right);bottom:env(safe-area-inset-bottom);padding:3px 9px;background:#06181dd9;border-radius:6px 0 0 0;pointer-events:auto;z-index:3;font-size:10px;color:#ecf1ed;text-align:center}
 #reader .j-rights a,#reader .j-rights button{display:inline;color:#ecf1ed;padding:0;font-size:inherit;border-radius:0}
 .j-cut{position:absolute;inset:0 auto 0 50%;width:0;z-index:2}
 .j-rule{position:absolute;top:0;bottom:0;width:2px;pointer-events:auto;cursor:ew-resize;touch-action:none;left:-1px;background:#fff5d9;box-shadow:0 0 5px #0007}
@@ -229,7 +229,7 @@
 .j-date-item svg{color:var(--muted)}
 #reader button.j-date-item[aria-current]{background:#ffd2821f;box-shadow:inset 0 0 0 1px #ffd38755}
 @media(max-height:620px){
-  #reader{--inset:9px;--bottom:23px}
+  #reader{--inset:9px;--bottom:calc(23px + env(safe-area-inset-bottom))}
   .j-cameras{top:42%}
   .j-cameras button[data-action=north],.j-position{display:none!important}
   .j-panel{max-height:calc(100% - 102px)}
@@ -249,6 +249,33 @@
   #reader .j-pair button{font-size:12px;padding:0 6px;height:28px}
   .j-pair{gap:3px}
   .j-panel{top:calc(var(--top) + 46px)}
+}
+/* Keep the timeline, attribution and touch targets inside the usable
+   display. A landscape cutout needs side clearance without increasing
+   the top offset or shifting the full-width comparison divider. */
+@media(orientation:landscape) and (max-height:620px){
+  #reader{
+    --inset:max(9px,env(safe-area-inset-left) + 6px,env(safe-area-inset-right) + 6px);
+    --top:max(9px,env(safe-area-inset-top) + 6px)
+  }
+  .j-stage{width:min(1080px,100% - var(--inset)*2)}
+  .j-cameras{right:var(--inset)}
+  .j-rights{max-width:calc(100% - var(--inset)*2);right:var(--inset)}
+  #reader .j-handle{top:min(51%,100% - var(--bottom) - 145px)}
+}
+@media(orientation:landscape) and (max-height:440px) and (max-width:1024px){
+  #reader:has(.j-pair:not([hidden])) .j-contribute,.j-rights .j-extra,.j-scan-credit{display:none}
+  #reader .j-options button[data-action=notes] span,#reader .j-options button[data-action=paper] span{display:none}
+}
+@media(orientation:landscape) and (max-height:440px) and (max-width:900px){
+  .j-brand b,.j-brand hr,.j-actions hr,#reader .j-actions button span{display:none}
+  #reader .j-actions button,#reader .j-actions button[data-action=guide]{width:35px;height:35px;padding:0}
+  .j-brand,.j-actions{padding:4px;gap:0}
+  #reader .j-brand button{padding:0 5px;height:36px}
+}
+@media(orientation:landscape) and (max-height:360px){
+  .j-cameras{top:calc(var(--top) + 68px)}
+  .j-cameras div{flex-direction:row}
 }
 @media(prefers-reduced-motion:reduce){#reader button{transition:none}}
 
@@ -279,7 +306,7 @@
 }
 @media(max-height:440px){
   #reader .j-summary{top:calc(var(--top) + 46px)}
-  #reader .j-handle{top:51%;width:35px;height:35px}
+  #reader .j-handle{width:35px;height:35px}
 }
 
 @media(min-width:561px) and (max-width:740px) and (min-height:441px){
@@ -336,3 +363,20 @@
 .j-pages label{position:relative;display:flex;align-items:center;gap:5px;color:var(--gold);padding:7px 12px;border-radius:6px}
 .j-pages label:focus-within,.j-pages label:hover{background:#ffffff18}
 #reader .j-pages select{cursor:pointer;position:absolute;inset:0;width:100%;height:100%;opacity:0}
+
+/* The active date follows the hand without recomputing the label grid. */
+#reader .j-track.seeking{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#reader .j-track.seeking .j-tick.selected:not(.previewed) i{opacity:.6}
+#reader .j-track.seeking .j-tick.previewed i{background:var(--gold);box-shadow:0 0 0 2px var(--gold);transform:scale(1.18)}
+#reader .j-track.seeking .j-preview{pointer-events:none}
+body:has(.j-panel:not([hidden]),.intro-flight,.launch-error) #atlas-stats{visibility:hidden}
+body:has(.j-summary:not([hidden]),.gate-action) #atlas-stats{top:calc(env(safe-area-inset-top) + 170px)!important}
+@media(max-height:440px){
+  body:has(.j-summary:not([hidden]),.gate-action) #atlas-stats{top:calc(env(safe-area-inset-top) + 108px)!important}
+}
+.j-profile{display:flex;gap:3px;background:#0003;padding:4px;border-radius:12px;border:1px solid var(--stroke);margin:6px 0 9px}
+#reader .j-profile button{padding:0 7px;flex:1;height:37px;border-radius:9px;font-size:13px}
+#reader .j-profile button[aria-pressed=true]{background:#ffdb9321;color:var(--gold);font-weight:620}
+#reader .j-profile-note{font-size:12px;color:var(--muted);line-height:1.45;padding-bottom:14px;margin-bottom:14px;border-bottom:1px solid var(--stroke)}
+#reader .j-profile-apply{margin:0 0 12px;color:var(--gold);font-weight:600}
+#reader[data-quality=mobile] .j-glass{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(12,27,34,.95)}

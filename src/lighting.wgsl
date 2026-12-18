@@ -68,7 +68,9 @@ fn noise2(p:vec2f)->f32{
   let t=f*f*(3.-2.*f);
   return mix(mix(hash21(c),hash21(c+vec2f(1,0)),t.x),mix(hash21(c+vec2f(0,1)),hash21(c+1.),t.x),t.y);
 }
+override compactLight:bool=false;
 fn sunVisibility(p:vec3f,n:vec3f)->f32{
+  if(compactLight&&(g.other.z>=1900.||g.day<=.01)){return 1.;}
   if(g.other.w>0.&&g.other.z>=4900.){return 1.;}
   let texel=g.other.x/f32(textureDimensions(shadowTex).x);
   let bias=max(0.002,texel)*mix(1.45,0.32,saturate(dot(n,g.sun)));
@@ -77,6 +79,11 @@ fn sunVisibility(p:vec3f,n:vec3f)->f32{
   let inside=max(abs(q.x),abs(q.y));
   if(inside>=1.0 || q.z<0. || q.z>1.){return 1.;}
   let depth=q.z-.000016;
+  if(compactLight){
+    // The comparison sampler already filters four neighbouring texels.
+    let v=textureSampleCompareLevel(shadowTex,shadowSampler,uv,depth);
+    return mix(v,1.,max(smoothstep(.80,.995,inside),smoothstep(850.,1900.,g.other.z)));
+  }
   let step=vec2f(.76)/vec2f(textureDimensions(shadowTex));
   var v=textureSampleCompareLevel(shadowTex,shadowSampler,uv,depth)*2.;
   v+=textureSampleCompareLevel(shadowTex,shadowSampler,uv+step,depth);

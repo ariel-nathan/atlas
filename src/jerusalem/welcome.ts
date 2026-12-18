@@ -1,6 +1,7 @@
 import type {Navigator,Stop} from './navigator'
 import type {viewer} from './viewer'
 import type {Reader} from './reader'
+import {localView} from './quality.ts'
 import {linkTo} from './viewlink.ts'
 
 const key='atlas:arrival:1'
@@ -39,7 +40,7 @@ export function arrival(camera:Navigator,reader:Reader,hud:ReturnType<typeof vie
     camera.onTourEnd=complete
     if(land)camera.jump(gate)
     else camera.abort()
-    history.replaceState(null,'',linkTo(camera,reader))
+    history.replaceState(null,'',localView(linkTo(camera,reader)))
     if(!land)return
     const prompt=document.createElement('button')
     prompt.className='gate-action'

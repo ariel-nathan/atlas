@@ -47,7 +47,7 @@ fn decodeCover(i:u32)->vec3f{
 }
 fn coverageAt(uv:vec2f,slice:i32)->vec3f{
   let p=vec4u(round(textureGather(0,zoning,imaging,uv,slice)*255.));
-  let f=fract(uv*2048.-.5);
+  let f=fract(uv*vec2f(textureDimensions(zoning))-.5);
   let lower=mix(decodeCover(p.w),decodeCover(p.z),f.x);
   let upper=mix(decodeCover(p.x),decodeCover(p.y),f.x);
   return mix(lower,upper,f.y);
