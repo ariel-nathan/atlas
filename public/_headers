@@ -12,6 +12,10 @@
   Cache-Control: public, max-age=86400
 /survey/jerusalem/*
   Cache-Control: public, max-age=86400
+/survey/jerusalem/dem.pack
+  Content-Type: application/octet-stream
+/survey/jerusalem/map.pack
+  Content-Type: application/octet-stream
 /engine/geography.wasm
   Content-Type: application/wasm
   Cache-Control: public, max-age=86400

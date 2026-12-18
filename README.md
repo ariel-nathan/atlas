@@ -64,7 +64,12 @@ With the development server running, use `npm run test:jerusalem` for the same b
 
 ## Publish a static build
 
-Run `npm run build` and serve `dist/` at the root of an HTTPS origin. No server-side simulation or API keys are required. Launch checks use fresh browser contexts, a 15 MB transfer budget, saved links, the flight, a compact viewport and the WebGPU fallback. Pass a public URL to `npm run test:launch -- https://your-host.example/` to check a deployed copy.
+Run `npm run build` and serve `dist/` at the root of an HTTPS origin. No server-side simulation or API keys are required. Launch checks use fresh browser contexts, a 15 MB transfer budget, saved links, the flight, a compact viewport and the WebGPU fallback. Run both browser checks against a deployed copy by supplying its public URL. The first checks the initial transfer and decodes the fallback video. The second visits all 24 dates and exercises the historical maps and shared views.
+
+```sh
+npm run test:launch -- https://atlas.arielnathan.com/
+npm run test:jerusalem:production -- https://atlas.arielnathan.com/
+```
 
 The build compresses the map and terrain and verifies lossless recovery. It preserves the original downloads. The viewer starts with smaller orbital and regional textures and requests detailed imagery when the camera settles at the corresponding scale. Use `npm run bake:previews` with FFmpeg after replacing the credited source rasters. Run `npm run share:card` after a build to refresh the social preview with local artwork.
 
