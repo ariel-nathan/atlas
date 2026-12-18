@@ -212,6 +212,42 @@ try{
   await page.locator('.j-earth-pin').waitFor({state:'hidden'})
   await waitFrames(12)
   check('Earth orbit, date selection and return to Jerusalem')
+  if(!built){
+    // Follow the same patch of enamel as the camera turns. At this range
+    // the iron backing used to break through the dial in dark triangles.
+    await open('?year=1912')
+    await waitYear(1912)
+    report.dial=await page.evaluate(async()=>{
+      const {project}=await import('/src/math.ts')
+      const {reader,camera,engine,clock}=window.jerusalem
+      const src=engine.canvas
+      src.width=1080;src.height=1350
+      reader.state.seconds=15*86400+14.65*3600
+      const ctx=document.createElement('canvas').getContext('2d',{willReadFrequently:true})
+      ctx.canvas.width=ctx.canvas.height=3
+      // The north-west dial is 1.9275 m from the shaft axis, on a gate
+      // turned 45 degrees. Sample 25 cm below the hub, clear of both hands.
+      const x=-327.392,z=41.195
+      const spot=[x+4.15+(-.43-1.9275)*Math.SQRT1_2,camera.flat(x,z)+10.41+8.91-.25,
+        z+4.15+(6.05-1.9275)*Math.SQRT1_2]
+      const samples=[]
+      for(let i=0;i<25;i++){
+        camera.jump({x:-323,z:46.8,lift:13.6,range:42.5+i*.05,yaw:-2.05-i*.011,pitch:.1})
+        const v=camera.tick(0)
+        reader.render(v,clock.elapsed)
+        const p=project(v.vp,...spot,src.width,src.height)
+        ctx.drawImage(src,Math.floor(p.x)-1,Math.floor(p.y)-1,3,3,0,0,3,3)
+        const rgb=ctx.getImageData(0,0,3,3).data
+        let luma=0
+        for(let j=0;j<rgb.length;j+=4)luma+=.299*rgb[j]+.587*rgb[j+1]+.114*rgb[j+2]
+        samples.push(+(luma/9).toFixed(2))
+      }
+      return {min:Math.min(...samples),max:Math.max(...samples),samples}
+    })
+    const {min,max}=report.dial
+    assert.ok(min>70&&max<250&&max-min<20,'Clock enamel brightness varied from '+min+' to '+max)
+    check('1912 Jaffa Gate clock enamel stays visible through 25 camera angles')
+  }
   await page.setViewportSize({width:390,height:844})
   await open('?year=30&compare=2026')
   await page.locator('.j-handle').waitFor()

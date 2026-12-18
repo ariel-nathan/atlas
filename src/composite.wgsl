@@ -1,6 +1,6 @@
 struct Exposure {
   blend:f32, time:f32, daylight:f32, aspect:f32,
-  near:f32, far:f32, scale:f32, size:f32
+  depthAtZero:f32, depthAtOne:f32, scale:f32, size:f32
 }
 @group(0) @binding(0) var<uniform> e:Exposure;
 @group(0) @binding(1) var landscape:texture_2d<f32>;
@@ -27,7 +27,9 @@ fn fog(p:vec2f)->f32{
 }
 fn linearDepth(p:vec2i)->f32{
   let v=textureLoad(depth,p,0);
-  return (e.near*e.far)/max(e.near,e.far-v*(e.far-e.near));
+  // Distances at the depth endpoints handle both Jerusalem (reversed)
+  // and the legacy camera (forward) without subtracting nearly equal values.
+  return (e.depthAtZero*e.depthAtOne)/(e.depthAtOne*(1.-v)+e.depthAtZero*v);
 }
 fn obscurance(p:vec2i, dist:f32)->f32{
   if(dist>260.){return 0.;}

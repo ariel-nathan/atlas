@@ -19,6 +19,9 @@ const years=process.argv.slice(2).map(Number)
 for(const y of years)assert.ok(all.some(p=>p.year===y),'No reconstruction for '+y)
 const chosen=all.filter(p=>!years.length||years.includes(p.year)).sort((a,b)=>a.year-b.year)
 assert.ok(chosen.length)
+// Paths, lanes, streets, ballast, sleepers and rail heads, in metres.
+// Each triangle must stay at one of these heights across its full extent.
+const levels=[.055,.065,.075,.085,.145,.215]
 let total=0,samples=0,worst=0
 for(const p of chosen){
   const start=performance.now()
@@ -66,7 +69,8 @@ for(const p of chosen){
     for(let i=b.paving;i<b.indices.length;i+=3){
       const a=b.indices[i]*6,b1=b.indices[i+1]*6,c=b.indices[i+2]*6
       const left=v[a+1]-g(v[a],v[a+2])
-      const expected=left<.105?.065:left<.18?.145:.215
+      const expected=levels.find(h=>Math.abs(left-h)<.002)
+      if(expected===undefined)throw Error(p.year+' unexpected road height '+left+' m at '+v[a]+','+v[a+2])
       for(let k=0;k<4;k++){
         const s=k===0?1/3:k===1?0:.5,t=k===0?1/3:k===2?0:.5,u=1-s-t
         const x=v[a]*s+v[b1]*t+v[c]*u

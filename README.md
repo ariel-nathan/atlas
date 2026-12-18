@@ -51,6 +51,6 @@ npm run build
 npm run test:jerusalem:production
 ```
 
-With the development server running, use `npm run test:jerusalem` for the same browser checks. The checks use Edge on Windows and Playwright Chromium elsewhere. Set `ATLAS_CHANNEL` to select an installed Chromium channel. Reports and screenshots go to `test-results/jerusalem/`. Serve the built `dist/` at the root of its origin.
+With the development server running, use `npm run test:jerusalem` for the same browser checks plus a motion test that tracks the enamel beneath the hands of the 1912 Jaffa Gate clock across 25 camera angles. The checks use Edge on Windows and Playwright Chromium elsewhere. Set `ATLAS_CHANNEL` to select an installed Chromium channel. Reports and screenshots go to `test-results/jerusalem/`. Serve the built `dist/` at the root of its origin.
 
 Consult [terrain](public/survey/jerusalem/dem.md), [map data](public/survey/jerusalem/map.md) and the [research briefs](docs/research/) for sources, dates and attributions. Reuse conditions vary by dataset.

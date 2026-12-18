@@ -28,7 +28,9 @@ function jaffa(m:M){
   // The control is the outer arch. The tower centre and the turn into the
   // city are about six metres further along the diagonal street.
   m.push(4.15,0,4.15,pi/4)
-  stone(m,-4.6,0,-2.9,10.39,3.2,11.8,ashlar)
+  // Recess the side wall 25 mm behind the arcade jamb at z = -5.90.
+  // Keep the back face at +5.90 and the full width of the turning passage.
+  stone(m,-4.6,.0125,-2.9,10.39,3.2,11.775,ashlar)
   // The sunlit jambs frame a shadowed return. Keep the L-shaped arch open in both directions.
   stone(m,.49,3.24,-1.4,7.29,6.88,.08,0x8b765d)
   stone(m,-3,-.29,-1.4,7.29,.08,7.12,0x786654)

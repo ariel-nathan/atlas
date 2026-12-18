@@ -21,7 +21,7 @@ function clock(m:M){
   // Pale cut stone over the older rough ashlar, as in American Colony print 321.
   stone(m,0,0,-.36,1.08,4.32,4.32,bone)
   m.cylinder(0,1.46,0,2.34,3.06,.9,4,lime,pi/4)
-  stone(m,0,0,1.88,10.93,3.27,3.27,bone)
+  stone(m,0,0,1.88,10.88,3.27,3.27,bone)
   for(const [y,size,h,c] of [[1.85,3.65,.22,lime],[6.38,3.48,.19,buff],
     [10.28,3.66,.22,lime],[10.53,3.88,.23,bone],[10.78,3.76,.3,honey]]){
     m.box(0,y,0,size,h,size,c)
@@ -56,7 +56,8 @@ function clock(m:M){
     m.cylinder(0,11,.41,.31,.31,.09,12,lime,0,pi/2)
     m.cylinder(0,11,.46,.215,.215,.06,10,brass,0,pi/2)
     m.box(0,11.55,.22,.68,.18,.32,lime)
-    if(i%2===1)m.cylinder(1.05,12.14,1.02,.026,.047,3.17,6,iron)
+    // Seat both staffs inside the coping instead of floating outside it.
+    if(i%2===1)m.cylinder(1,12.14,.148,.026,.047,3.17,6,iron)
   })
   m.cylinder(0,11.48,0,1,1,1.18,12,honey)
   m.cylinder(0,11.94,0,1.07,1.07,.16,12,iron)
@@ -66,9 +67,9 @@ function clock(m:M){
 
 function timberHouse(m:M){
   m.box(0,1.17,0,8.1,3.75,3.52,0xbeaa8e)
-  m.box(0,4,0,6.7,2.79,3.36,0xd8c49e)
+  m.box(0,4,0,6.7,2.74,3.36,0xd8c49e)
   m.box(0,2.91,0,8.32,.22,4.82,cedar)
-  for(let k=0;k<10;k++)m.box(0,.23+k*.268,1.76,8.1,.048,.066,0x98806a)
+  for(let k=0;k<10;k++)m.box(0,.23+k*.268,1.76,8.06,.048,.066,0x98806a)
   for(const i of [-1,0,1]){
     const x=i*2.42
     m.box(x,1.12,1.79,1.16,2.25,.12,cedar)
@@ -124,7 +125,9 @@ function jaffa(m:M){
   // The control is the outer arch. The tower centre and the turn into the
   // city are about six metres further along the diagonal street.
   m.push(4.15,0,4.15,pi/4)
-  stone(m,-4.6,0,-2.9,10.39,3.2,11.8,ashlar)
+  // Recess the side wall 25 mm behind the arcade jamb at z = -5.90.
+  // Keep the back face at +5.90 and the full width of the turning passage.
+  stone(m,-4.6,.0125,-2.9,10.39,3.2,11.775,ashlar)
   // The sunlit jambs frame a shadowed return. Keep the L-shaped arch open in both directions.
   stone(m,.49,3.24,-1.4,7.29,6.88,.08,0x8b765d)
   stone(m,-3,-.29,-1.4,7.29,.08,7.12,0x786654)

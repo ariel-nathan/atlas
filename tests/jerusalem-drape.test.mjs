@@ -44,13 +44,14 @@ test('Long roads, narrow paths, exact grid lines and mitre extensions conserve p
     const m=new MeshBuilder()
     trace(m,{name:'Test',kind:'street',points:[s,t],width:w},ground,740)
     const total=(Math.hypot(s[0]-t[0],s[1]-t[1])+2*Math.min(.4,.09*w))*w
-    assert.ok(Math.abs(check(m,.065)-total)<.15)
+    // A street sits 1 cm above lanes and 2 cm above footpaths at crossings.
+    assert.ok(Math.abs(check(m,.075)-total)<.15)
   }
 })
 
 test('Single level crossings stay small even across a long stretch of countryside',()=>{
   const m=new MeshBuilder()
   trace(m,{name:'Test',kind:'path',points:[[5200,400],[6200,0]],width:2},ground,1541)
-  check(m,.065)
+  check(m,.055)
   assert.ok(m.vertexCount<620,m.vertexCount)
 })

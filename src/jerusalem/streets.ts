@@ -33,8 +33,10 @@ function wall(m:MeshBuilder,g:Ground,s:Point,t:Point,q:Trace,year:number){
   }
   m.material=14
   for(let i=0;i<segments;i++){
-    // Offset the joints a few cm. This closes tiny cracks where spans meet.
-    const a=row(i/segments-.038/len),b=row((i+1)/segments+.038/len)
+    // Extend only at bends. Interior courses must meet on one shared edge,
+    // otherwise adjacent stone colours compete over a 76 mm strip.
+    const a=row(i===0?-.038/len:i/segments)
+    const b=row(i===segments-1?1+.038/len:(i+1)/segments)
     const color=colors[(i+Math.floor(len))%colors.length]
     const h=height-Math.min(height*.13,.59)
     course(m,a,b,-r,r,-Math.max(q.kind==='aqueduct'?8:1.8,r+.9),h,color,0xd4c4ab)
@@ -72,7 +74,10 @@ function way(m:MeshBuilder,g:Ground,s:Point,t:Point,q:Trace,year:number){
     const point=(k:number,w:number):Point=>[s[0]+dx*k+nx*w,s[1]+dz*k+nz*w]
     drape(m,[point(start,lo),point(end,lo),point(end,hi),point(start,hi)],g,lift,tint)
   }
-  paint(-r,r,.065,color)
+  // Leave 1 cm between finishes where draped ribbons intersect.
+  // The rails and sleepers have their own elevations above the ballast.
+  const lift=rail ? .085 : q.kind==='street' ? .075 : isPath ? .055 : .065
+  paint(-r,r,lift,color)
   if(!rail)return
   m.material=0
   // Gauge is measured between the inside faces. At the Jerusalem

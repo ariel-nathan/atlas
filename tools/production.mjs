@@ -10,7 +10,7 @@ mkdirSync(folder,{recursive:true})
 const app=await preview({preview:{host:'127.0.0.1',port:0,open:false}})
 let browser
 try{
-  const url='http://127.0.0.1:'+app.httpServer.address().port+'/'
+  const tour='http://127.0.0.1:'+app.httpServer.address().port+'/?site=amboise&tour=1'
   browser=await chromium.launch({headless:true,channel:process.env.ATLAS_CHANNEL||(process.platform==='win32'?'msedge':undefined)})
   const page=await browser.newPage({viewport:{width:1440,height:900}})
   page.setDefaultTimeout(45000)
@@ -20,7 +20,7 @@ try{
   page.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url())})
   const snap=name=>page.screenshot({path:folder+name+'.png'})
   const button=id=>page.locator('[data-do="'+id+'"]').first().click()
-  await page.goto(url+'?site=amboise&tour=1')
+  await page.goto(tour)
   await page.locator('#orbitalMarkers .pin').first().waitFor()
   const report=await page.evaluate(async()=>{
     const info=(await navigator.gpu.requestAdapter()).info
@@ -82,7 +82,7 @@ try{
   await page.waitForFunction(()=>document.querySelector('#date').textContent.startsWith('16 Dec')&&!document.querySelector('#ruler.jump'))
   await button('calendar')
   await page.getByText(/Death of the dauphin/).first().waitFor()
-  await page.goto(url+'?tour=1')
+  await page.goto(tour)
   await page.locator('#orbitalMarkers .pin').first().waitFor()
   await page.keyboard.press('r')
   await page.waitForFunction(()=>document.querySelector('#scale span')?.textContent==='20 m')

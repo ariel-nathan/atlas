@@ -40,8 +40,8 @@ function entrance(m:M,width:number,h:number,d:number) {
   for(let i=0;i<12;i++){
     const b=pi*i/12,a=pi*(i+1)/12
     m.material=14
-    m.quad([2.26*Math.cos(a),base+2.48*Math.sin(a),.08],[2.26*Math.cos(b),base+2.48*Math.sin(b),.08],
-           [2.63*Math.cos(b),base+2.87*Math.sin(b),.08],[2.63*Math.cos(a),base+2.87*Math.sin(a),.08],i%2?pale:ash)
+    m.quad([2.26*Math.cos(a),base+2.48*Math.sin(a),.10],[2.26*Math.cos(b),base+2.48*Math.sin(b),.10],
+           [2.63*Math.cos(b),base+2.87*Math.sin(b),.10],[2.63*Math.cos(a),base+2.87*Math.sin(a),.10],i%2?pale:ash)
   }
   block(m,0,6.86,.064,4.07,1.21,.23,pale)
   block(m,0,7.06,.198,3.62,.76,.07,ash)
@@ -239,7 +239,7 @@ export function damascus(m:M) {
 export const citadelCentre:Point=[331,984]
 
 function tower(m:M,w:number,d:number,h:number) {
-  block(m,0,-3.21,0,w,h+3.21,d,ash)
+  block(m,0,-3.21,0,w,4.17+3.21,d,ash)
   block(m,0,4.17,0,w+.17,.42,d+.17,pale)
   block(m,0,4.59,0,w+.04,h-4.59,d+.04,stone)
   crown(m,w,d,h)
@@ -260,7 +260,8 @@ export function citadel(m:M) {
   }
   function segment(u:number,v:number,e:number,s:number,h:number,width=3.45){
     edge(m,city(u,v),city(e,s),len=>{
-      block(m,0,-3.7,0,len+1,h+3.7,width,ash)
+      // Stack the two courses so the end faces don't cover each other.
+      block(m,0,-3.7,0,len+1,2.28+3.7,width,ash)
       block(m,0,2.28,0,len+1,h-2.28,width+.03,stone)
       block(m,0,h,0,len+1.32,.32,width+.36,pale)
       row(Math.floor(len/2.76),2.76,x=>block(m,x,h+.32,0,1.34,1.1,width,stone))
