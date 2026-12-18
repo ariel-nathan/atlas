@@ -1,3 +1,4 @@
+import {survey} from './transfer.ts'
 import {WGS84, ecc} from '../earth/geodesy.ts'
 import {mix, rad, smooth} from '../math.ts'
 import {ORIGIN, type Ground} from './types.ts'
@@ -77,7 +78,5 @@ export function decodeElevation(bytes:ArrayBuffer):Ground {
 }
 
 export async function loadElevation():Promise<Ground> {
-  const response = await fetch('/survey/jerusalem/dem.bin')
-  if (!response.ok) throw new Error(`Jerusalem elevation unavailable (HTTP ${response.status})`)
-  return decodeElevation(await response.arrayBuffer())
+  return decodeElevation(await survey('dem'))
 }

@@ -53,6 +53,7 @@ struct Camera {
   up: vec3f, aspect: f32,
   sun: vec3f, year: f32,
   otherYear: f32, divider: f32, screenShift: f32, hasPatch: f32,
+  sharpness: vec4f,
 }
 override polarScale:f32=1.;
 override linearTarget: bool = false;
@@ -62,6 +63,8 @@ override linearTarget: bool = false;
 @group(0) @binding(4) var regionMap: texture_2d<f32>;
 @group(0) @binding(5) var<uniform> region: vec4f;
 @group(0) @binding(3) var atmosphere: texture_2d<f32>;
+@group(0) @binding(6) var initialEarth: texture_2d<f32>;
+@group(0) @binding(7) var initialAtmosphere: texture_2d<f32>;
 
 fn hash(seed: vec2f) -> vec3f {
   var p = fract(seed.xyx * vec3f(0.1031, 0.1030, 0.0973));
@@ -192,7 +195,10 @@ struct Weather {
 // turn that patch about the polar axis with the rest of its weather layer.
 fn cloudMask(p: vec3f, turn: f32, dx: vec2f, dy: vec2f) -> f32 {
   let uv = lonLat(p) - vec2f(turn, 0);
-  let mapped = textureSampleGrad(atmosphere, filtering, uv, dx, dy).r;
+  var mapped = textureSampleGrad(atmosphere, filtering, uv, dx, dy).r;
+  if (camera.sharpness.x < 1.) {
+    mapped = mix(textureSampleGrad(initialAtmosphere, filtering, uv, dx, dy).r, mapped, camera.sharpness.x);
+  }
   if (abs(p.y) <= 0.977) { return mapped; }
   let angle = turn * 6.2831853;
   let c = cos(angle);
@@ -262,6 +268,9 @@ fn shade(n: vec3f, view: vec3f, uv: vec2f, dx: vec2f, dy: vec2f, sun: vec3f, yea
   micro *= 1.0 - weight;
   let terrainUV = uv + micro.xy * texel * 0.55;
   var atlas = textureSampleGrad(earth, filtering, terrainUV, dx, dy);
+  if (camera.sharpness.x < 1.) {
+    atlas = mix(textureSampleGrad(initialEarth, filtering, terrainUV, dx, dy), atlas, camera.sharpness.x);
+  }
   if (weight > 0.) {
     let scale = vec2f(360., -180.) * region.zw;
     let local = textureSampleGrad(regionMap, filtering, patchUV, dx*scale, dy*scale);
@@ -351,8 +360,8 @@ fn shade(n: vec3f, view: vec3f, uv: vec2f, dx: vec2f, dy: vec2f, sun: vec3f, yea
 }
 `
 
-async function fetchMap(name: string) {
-  const result = await fetch(`./globe/${name}.jpg`)
+async function fetchMap(name: string, preview=false) {
+  const result = await fetch(preview?`/preview/${name}.webp`:`./globe/${name}.jpg`)
   if (!result.ok) throw new Error(`Orbital map ${name} returned ${result.status}`)
   return result.blob()
 }
@@ -443,13 +452,14 @@ export async function createGlobe(device: GPUDevice, format: GPUTextureFormat, s
   const sampler = device.createSampler({
     minFilter: 'linear', magFilter: 'linear', mipmapFilter: 'linear', addressModeU: 'repeat', maxAnisotropy: 4,
   })
+  const sources=(preview:boolean)=>Promise.all(['earth','relief','clouds','night'].map(name=>fetchMap(name,preview)))
   const [orbit, terrain, masks, reduceRGBA, reduceRG, maps, patch] = await Promise.all([
     pipeline('Earth', 'orbit', format),
     pipeline('Terrain', 'terrain', 'rgba8unorm'),
     pipeline('Clouds and lights', 'masks', 'rg8unorm'),
     pipeline('Terrain mips', 'reduce', 'rgba8unorm'),
     pipeline('Mask mips', 'reduce', 'rg8unorm'),
-    Promise.all(['earth', 'relief', 'clouds', 'night'].map(fetchMap)),sheet,
+    sources(!!sheet),sheet,
   ])
 
   // Fetch concurrently, but never hold all four decoded 8k maps (512 MiB
@@ -478,22 +488,28 @@ export async function createGlobe(device: GPUDevice, format: GPUTextureFormat, s
       for (const result of pair) if (result.status === 'fulfilled') result.value.close()
     }
   }
-  const surface = await upload(maps[0], maps[1], terrain, reduceRGBA, 'rgba8unorm')
-  let atmosphere: GPUTexture
-  try {
-    atmosphere = await upload(maps[2], maps[3], masks, reduceRG, 'rg8unorm')
-  } catch (error) {
-    surface.destroy()
-    throw error
+  async function packed(maps:Blob[]){
+    const surface = await upload(maps[0], maps[1], terrain, reduceRGBA, 'rgba8unorm')
+    try {
+      const atmosphere = await upload(maps[2], maps[3], masks, reduceRG, 'rg8unorm')
+      return {surface,atmosphere}
+    } catch (error) {
+      surface.destroy()
+      throw error
+    }
   }
-  const data = new Float32Array(20)
+  let current=await packed(maps)
+  let previous:typeof current|undefined
+  let requested=!sheet,disposed=false,started=0
+  const data = new Float32Array(24)
+  data[20]=1
   data[19] = patch?1:0
   const clouds = new CloudClock()
   const camera = device.createBuffer({
     label: 'Orbital camera', size: data.byteLength,
     usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
   })
-  const globals = device.createBindGroup({
+  const bind = ({surface,atmosphere}:typeof current,old=current)=>device.createBindGroup({
     label: 'Orbital maps', layout: orbit.getBindGroupLayout(0), entries: [
       {binding: 0, resource: {buffer: camera}},
       {binding: 1, resource: sampler},
@@ -501,9 +517,47 @@ export async function createGlobe(device: GPUDevice, format: GPUTextureFormat, s
       {binding: 3, resource: atmosphere.createView()},
       {binding: 4, resource: patch?.texture??surface.createView()},
       {binding: 5, resource: {buffer:patch?.transform??camera,size:16}},
+      {binding: 6, resource: old.surface.createView()},
+      {binding: 7, resource: old.atmosphere.createView()},
     ],
   })
+  let patchView=patch?.texture
+  let globals=bind(current)
+  function release(pair:typeof current){
+    pair.surface.destroy();pair.atmosphere.destroy()
+  }
+  // An automatic descent needs only the compact orbital textures. Fetch
+  // the full set when the visitor stays in orbit, keeping the cloud phase.
+  async function refine(){
+    if(requested||disposed)return
+    requested=true
+    try{
+      const maps=await sources(false)
+      if(disposed)return
+      const next=await packed(maps)
+      await device.queue.onSubmittedWorkDone()
+      if(disposed){release(next);return}
+      previous=current;current=next
+      globals=bind(current,previous)
+      started=performance.now()
+    }catch(error){
+      console.warn('Keeping compact orbital maps',error)
+    }
+  }
+  function fade(){
+    if(patch?.texture!==patchView){
+      patchView=patch?.texture
+      globals=bind(current,previous)
+    }
+    if(!previous)return
+    data[20]=Math.min(1,(performance.now()-started)/650)
+    if(data[20]>=1){
+      globals=bind(current)
+      release(previous);previous=undefined
+    }
+  }
   return {
+    refine,fade,
     get cloudSeconds() { return clouds.seconds },
     // Keep the old positional API. Simulation dates and rates can change
     // discontinuously, including while the camera is in flight.
@@ -526,9 +580,10 @@ export async function createGlobe(device: GPUDevice, format: GPUTextureFormat, s
       pass.draw(3)
     },
     dispose() {
+      disposed=true
       camera.destroy()
-      surface.destroy()
-      atmosphere.destroy()
+      release(current)
+      if(previous)release(previous)
     },
   }
 }

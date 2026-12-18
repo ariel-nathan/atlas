@@ -20,35 +20,78 @@ export async function imagery(device:GPUDevice){
   const manifest:Sheet[]=await (await fetch(path+'manifest.json')).json()
   if(manifest.length!==4)throw Error('The complete four-scale geographic survey is required')
   const sampler=device.createSampler({minFilter:'linear',magFilter:'linear',mipmapFilter:'linear',maxAnisotropy:4})
-  const images=manifest.map(async item=>{
-    const r=await fetch(path+item.file)
+  async function fetchImage(item:Sheet,full=false){
+    const r=await fetch(full?path+item.file:'/preview/'+item.file.replace('.jpg','.webp'))
     if(!r.ok)throw Error('Could not load '+item.file)
     return r.blob()
-  })
-  const atlas=device.createBuffer({size:64,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST})
+  }
+  const images=await Promise.all(manifest.map(s=>fetchImage(s)))
+  const atlas=device.createBuffer({size:80,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST})
   device.queue.writeBuffer(atlas,0,new Float32Array(manifest.flatMap(s=>[s.west,s.north,1/(s.east-s.west),1/(s.south-s.north)])))
+  const textures:GPUTexture[]=[]
   const views:GPUTextureView[]=[]
   const op=await pipeline
   for(const [i,item] of manifest.entries()){
-    const bitmap=await createImageBitmap(await images[i],{colorSpaceConversion:'none'})
-    const {width,height}=item
-    if(width!==bitmap.width||height!==bitmap.height)throw Error('Geographic extent mismatch for '+item.file)
+    const bitmap=await createImageBitmap(images[i],{colorSpaceConversion:'none'})
+    if(Math.abs(bitmap.width*item.height/item.width-bitmap.height)>1){
+      bitmap.close()
+      throw Error('Geographic extent mismatch for '+item.file)
+    }
     const tex=uploadImage(device,op,sampler,bitmap,item.file)
-    views.push(tex.createView())
+    textures.push(tex);views.push(tex.createView())
   }
   const stage=GPUShaderStage.FRAGMENT
   const layout=device.createBindGroupLayout({entries:[
     {binding:0,visibility:stage,buffer:{type:'uniform'}},
     {binding:1,visibility:stage,sampler:{type:'filtering'}},
-    ...views.map((_,i)=>({binding:2+i,visibility:stage,texture:{}}))
+    ...views.map((_,i)=>({binding:2+i,visibility:stage,texture:{}})),
+    {binding:6,visibility:stage,texture:{}}
   ]})
-  const group=device.createBindGroup({layout,entries:[
-    {binding:0,resource:{buffer:atlas}},{binding:1,resource:sampler},...views.map((resource,i)=>({binding:2+i,resource}))
+  const bind=(previous=views[0])=>device.createBindGroup({layout,entries:[
+    {binding:0,resource:{buffer:atlas}},{binding:1,resource:sampler},...views.map((resource,i)=>({binding:2+i,resource})),
+    {binding:6,resource:previous}
   ]})
-  // The broad sheet is the full-resolution Blue Marble crop. Share its
-  // texture and its manifest transform with the orbital shader.
-  const orbit={texture:views[0],transform:atlas}
-  return {group,layout,orbit,upload:(bitmap:ImageBitmap,name:string)=>uploadImage(device,op,sampler,bitmap,name)}
+  let group=bind(),busy=false
+  const orbit={get texture(){return views[0]},transform:atlas}
+  const upgraded=new Set<number>()
+  let transition:{i:number,old:GPUTexture,start:number}|undefined
+  // Fetch at most one detailed sheet at a time. A close streetscape is
+  // shaded with the land-use mask and does not need a 4K satellite sheet.
+  async function refine(d:number){
+    if(busy||transition||d<3300||d>2200000)return
+    const i=d>390000?0:d>132000?1:d>39500?2:3
+    if(upgraded.has(i))return
+    upgraded.add(i);busy=true
+    const item=manifest[i]
+    try{
+      const image=await createImageBitmap(await fetchImage(item,true),{colorSpaceConversion:'none'})
+      if(item.width!==image.width||item.height!==image.height){
+        image.close()
+        throw Error('Geographic extent mismatch for '+item.file)
+      }
+      const next=uploadImage(device,op,sampler,image,item.file)
+      await device.queue.onSubmittedWorkDone()
+      const previous=views[i]
+      transition={i,old:textures[i],start:performance.now()}
+      textures[i]=next;views[i]=next.createView()
+      group=bind(previous)
+    }catch(error){
+      console.warn('Keeping compact survey image',item.file,error)
+    }finally{busy=false}
+  }
+  const weights=new Float32Array(4)
+  function fade(){
+    if(!transition)return
+    const {old,i,start}=transition
+    weights[i]=Math.max(0,1-(performance.now()-start)/550)
+    device.queue.writeBuffer(atlas,64,weights)
+    if(!weights[i]){
+      group=bind()
+      old.destroy();transition=undefined
+    }
+  }
+  return {get group(){return group},layout,orbit,refine,fade,
+    upload:(bitmap:ImageBitmap,name:string)=>uploadImage(device,op,sampler,bitmap,name)}
 }
 
 function uploadImage(device:GPUDevice,op:GPURenderPipeline,sampler:GPUSampler,bitmap:ImageBitmap,name:string){

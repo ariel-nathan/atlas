@@ -32,6 +32,7 @@ export function interfaceHTML(list:Entry[]){
       <button data-action="home" title="Jerusalem overview" aria-label="Jerusalem overview"><img src="/atlas.svg" width="31" height="31" alt=""><b>ATLAS</b></button>
       <hr>
       <button data-action="places" title="Find a place in Jerusalem"><span>Jerusalem</span>${glyph('down',16)}</button>
+      <a class="j-contribute" href="https://github.com/ariel-nathan/atlas#one-contribution" target="_blank" rel="noopener noreferrer" title="Build a place in Atlas on GitHub">Contribute ${glyph('arrow',15)}</a>
     </div>
     <div class="j-glass j-actions">
       ${button('guide','fly','Fly from orbit to this place','Fly in')}

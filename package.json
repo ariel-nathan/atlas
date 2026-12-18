@@ -1,12 +1,14 @@
 {
   "name": "atlas",
   "version": "1.0.0",
+  "license": "MIT",
   "description": "Atlas — explore Jerusalem through time using WebGPU, WGSL and Rust",
   "directories": {
     "test": "tests"
   },
   "scripts": {
     "test": "node --test tests/*.test.mjs",
+    "test:launch": "node tools/launch-browser.mjs",
     "test:geometry": "node tools/check-reconstruction.mjs",
     "test:browser": "node tools/browser.mjs",
     "test:jerusalem": "node tools/jerusalem-browser.mjs",
@@ -21,6 +23,10 @@
     "bake:dates": "node tools/bake-dates.mjs",
     "bake:quarter": "node tools/quarter.mjs",
     "build": "tsc --noEmit && vite build",
+    "postbuild": "node tools/release.mjs",
+    "bake:previews": "node tools/preview-textures.mjs",
+    "share:card": "node tools/share-card.mjs",
+    "preview:landmark": "node tools/landmark-preview.mjs",
     "preview": "vite preview"
   },
   "type": "module",

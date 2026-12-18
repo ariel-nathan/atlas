@@ -2,14 +2,44 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#111f24" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0a171d" />
     <link rel="icon" href="/atlas.svg" />
+    <link rel="stylesheet" href="/src/launch.css" />
+    <link rel="preload" href="/launch/jerusalem.webp" as="image" />
     <title>Atlas · Jerusalem through time</title>
-    <style>body{margin:0;background:#060e17;color:white;font-family:system-ui}#boot{position:fixed;inset:0;display:grid;place-items:center;font-size:16px;letter-spacing:.4em;color:#eee0b0}</style>
+    <meta name="description" content="Fly from Earth to Jerusalem and explore 24 reconstructions from 1700 BCE to 2026. Compare streets, landmarks and historical maps from one viewpoint." />
+    <link rel="canonical" href="https://atlas.arielnathan.com/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Atlas" />
+    <meta property="og:title" content="Atlas · Jerusalem through time" />
+    <meta property="og:url" content="https://atlas.arielnathan.com/" />
+    <meta property="og:description" content="Explore Jerusalem across 3,700 years. Fly to Jaffa Gate, move the timeline and watch the clock tower disappear." />
+    <meta property="og:image" content="https://atlas.arielnathan.com/launch/jerusalem.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:alt" content="Atlas. Jerusalem through time, 1700 BCE to 2026. A reconstruction of the Dome of the Rock at sunset." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Atlas · Jerusalem through time" />
+    <meta name="twitter:description" content="Travel from orbit to street level and compare 24 dates in Jerusalem’s history." />
+    <meta name="twitter:image" content="https://atlas.arielnathan.com/launch/jerusalem.jpg" />
+    <meta name="twitter:image:alt" content="A WebGPU view of the Dome of the Rock at sunset in Atlas." />
   </head>
   <body>
-    <div id="boot">ATLAS</div>
+    <div id="boot">
+      <div class="launch-brand"><img src="/atlas.svg" width="38" height="38" alt="" /> Atlas</div>
+      <section class="launch-content">
+        <div class="launch-years">1700 BCE <i></i> 2026 CE</div>
+        <h1>Jerusalem<br /><em>through time</em></h1>
+        <div class="launch-progress">
+          <div class="launch-line"><i></i></div>
+          <span role="status" aria-live="polite">Starting Atlas…</span>
+        </div>
+        <noscript>Enable JavaScript to explore the city, or <a href="/launch/atlas.mp4">watch the 15-second tour</a>.</noscript>
+      </section>
+      <footer><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · EU JRC / Overture · <a href="/launch/credits.txt">Credits</a></footer>
+    </div>
     <main id="app"></main>
     <script type="module" src="/src/main.ts"></script>
   </body>

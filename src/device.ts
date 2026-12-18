@@ -1,7 +1,11 @@
+import {CompatibilityError,fail} from './launch'
+export {fail}
+
 export async function connect(){
-  if(!navigator.gpu) throw Error('WebGPU is unavailable. Open the localhost link in a WebGPU-enabled browser with graphics acceleration enabled.')
+  if(!isSecureContext) throw new CompatibilityError('Open Atlas over HTTPS or on localhost to enable graphics access.')
+  if(!navigator.gpu) throw new CompatibilityError('Open this page in a recent version of Chrome or Edge with graphics acceleration enabled. If you’re in another app, try opening the link in your browser.')
   const adapter=await navigator.gpu.requestAdapter({powerPreference:'high-performance'}) ?? await navigator.gpu.requestAdapter()
-  if(!adapter) throw Error('No WebGPU adapter was found. Check your graphics driver and browser hardware acceleration.')
+  if(!adapter) throw new CompatibilityError('Your browser couldn’t connect to a graphics adapter. Enable hardware acceleration, check your graphics driver and restart the browser.')
   const device=await adapter.requestDevice()
   const format=navigator.gpu.getPreferredCanvasFormat()
   const canvas=document.createElement('canvas')
@@ -23,12 +27,3 @@ export async function connect(){
   return {device,format,canvas,context,resize,errors,adapter}
 }
 export type Engine=Awaited<ReturnType<typeof connect>>
-export function fail(error:unknown){
-  console.error(error)
-  document.getElementById('boot')?.remove()
-  const box=document.createElement('div')
-  box.style.cssText='position:fixed;inset:0;z-index:999;background:#08121c;display:grid;place-content:center;text-align:center;padding:4em;line-height:1.65'
-  box.innerHTML='<div style="color:#efd194;letter-spacing:5px">ATLAS</div><h2>Unable to open Atlas</h2><p style="max-width:480px"></p><button style="padding:12px;cursor:pointer" onclick="location.reload()">Try again</button>'
-  box.querySelector('p')!.textContent=String(error)
-  document.body.append(box)
-}

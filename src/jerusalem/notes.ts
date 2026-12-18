@@ -139,7 +139,12 @@ export const usage=`<div class="j-keys">
   <h3>About the map</h3>
   <p>Modern satellite imagery guides the flight into Jerusalem. Only the present-day view uses the global night-light mosaic. Clouds are animated. Earlier local views reconstruct selected sites and illustrate the surrounding landscape.</p>
   <p>Distances are in metres at the centre of the view. Surface relief derives from a modern elevation grid. Local platforms and foundations are modeled.</p>
+  <h3>Build the next place</h3>
+  <p>Pick a place and a date. Research one visible change, then share the evidence with your reconstruction.</p>
+  <p>${link('https://github.com/ariel-nathan/atlas/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22help%20wanted%22','Find an open project')}<br>
+    ${link('https://github.com/ariel-nathan/atlas#one-contribution','How to contribute on GitHub')}</p>
   <h3>Sources and licences</h3>
+  <p>${link('https://github.com/ariel-nathan/atlas/blob/main/LICENSE','MIT license for the code')} · ${link('https://github.com/ariel-nathan/atlas/blob/main/THIRD_PARTY.md','Data and credits')}</p>
   <p>${link('/survey/jerusalem/library/index.html','Browse historical research')}</p>
   <p>${link('/globe/credits.txt','NASA Earth Observatory and global sources')}</p>
   <p>Contains modified Copernicus Sentinel data 2026<br>${link('/survey/jerusalem/imagery/manifest.json','Satellite mosaic')}</p>

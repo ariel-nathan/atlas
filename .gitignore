@@ -12,3 +12,5 @@ __pycache__/
 /public/survey/jerusalem/library/
 
 /.atlas-cache/
+/.cloudflare/
+/.wrangler/

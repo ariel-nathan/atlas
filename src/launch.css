@@ -1,0 +1,60 @@
+@font-face{font-family:AtlasSans;src:url('/fonts/inter.woff2') format('woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:AtlasMono;src:url('/fonts/plex.woff2') format('woff2');font-display:swap}
+body{margin:0;background:#060e17;color:#faf7ef;font-family:AtlasSans,system-ui,sans-serif}
+#boot{
+  --gold:#ffda91;--margin:clamp(30px,7.5vw,170px);
+  position:fixed;inset:0;isolation:isolate;z-index:50;display:grid;align-items:center;
+  background:#0a161e;overflow:auto;line-height:1.5;color:#fffcf1;
+}
+#boot::before,#boot::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none}
+#boot::before{background:url('/launch/jerusalem.webp') left 46% / max(138vw,178vh) auto no-repeat}
+#boot::after{background:linear-gradient(90deg,#071419fa,#071519e0 24%,#0a1a2085 47%,transparent 73%),
+ linear-gradient(0deg,#05141aab,transparent 34%,transparent 86%,#101f240d)}
+#boot .launch-brand,.intro-signature{display:flex;align-items:center;gap:13px;letter-spacing:.28em;text-transform:uppercase;font:650 18px AtlasSans,system-ui,sans-serif}
+#boot .launch-brand{position:absolute;top:max(7vh,28px);left:var(--margin)}
+.launch-content{box-sizing:border-box;margin:110px var(--margin) 90px;width:fit-content}
+.launch-years{display:flex;align-items:center;gap:14px;color:var(--gold);font:500 clamp(12px,1vw,17px) AtlasMono,monospace;letter-spacing:.105em}
+.launch-years i{height:1px;width:clamp(44px,5vw,84px);background:currentColor;position:relative;opacity:.78}
+.launch-years i::before,.launch-years i::after{content:"";position:absolute;border-radius:50%;width:5px;height:5px;background:currentColor;top:-2px}
+.launch-years i::after{right:0}
+#boot h1{font:normal clamp(62px,7.9vw,170px)/.99 Georgia,serif;letter-spacing:-.05em;margin:.27em 0 .55em}
+#boot h1 em{font-size:.88em;color:var(--gold)}
+.launch-progress{max-width:360px;width:100%;font-size:14px;color:#e2e9e4}
+.launch-line{height:2px;background:#ffffff30;overflow:hidden;margin-bottom:15px}
+.launch-line i{display:block;width:var(--loaded,4%);height:100%;background:var(--gold);transition:width .45s ease}
+#boot footer{position:absolute;bottom:max(22px,env(safe-area-inset-bottom));left:var(--margin);font-size:11px;color:#dde2e0}
+#boot a{color:inherit;text-underline-offset:3px}
+#boot footer a{text-decoration:none}
+#boot footer a:hover{text-decoration:underline}
+#boot.failed h1{font-size:clamp(48px,5.2vw,98px);margin-bottom:.4em}
+#boot .launch-error{max-width:min(460px,45vw);font:400 15px/1.6 AtlasSans,system-ui,sans-serif;color:#e4e8e6}
+.launch-error h2{outline:none;margin:0;font-weight:600;color:#fff;font-size:19px}
+.launch-error p{margin:7px 0 19px}
+.launch-error nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.launch-error button,#boot .launch-error nav a,.intro-skip,.gate-action{
+  background:#0d1a20e8;border:1px solid #fff4;border-radius:100px;color:#fffcf1;font:600 14px AtlasSans,system-ui,sans-serif;
+  padding:12px 19px;cursor:pointer;min-height:44px;text-decoration:none;box-sizing:border-box
+}
+#boot .launch-error nav a,.gate-action{background:#ffda91;color:#182122;border-color:transparent}
+.launch-error button:hover,#boot .launch-error nav a:hover,.intro-skip:hover,.gate-action:hover{filter:brightness(1.12)}
+.launch-error small{display:block;margin-top:16px}
+.launch-error small a{margin-right:14px}
+@media(max-aspect-ratio: 6/5){
+  #boot{align-items:end}
+  #boot::before{background-position:51% top;background-size:auto 77vh}
+  #boot::after{background:linear-gradient(0deg,#06141a 28%,#07151ac9 48%,transparent 74%,#06151a59 100%)}
+  #boot .launch-brand{top:max(30px,env(safe-area-inset-top));text-shadow:0 1px 12px #0009}
+  #boot h1{font-size:clamp(48px,13vw,102px)}
+  #boot .launch-content{width:calc(100% - 2 * var(--margin));margin-bottom:clamp(84px,12vh,150px)}
+  #boot .launch-error{max-width:490px}
+  #boot.failed::after{background:linear-gradient(0deg,#06141a 50%,#07151abd,transparent)}
+  #boot.failed h1{font-size:clamp(38px,10vw,68px)}
+  #boot footer{font-size:10px;right:var(--margin)}
+}
+@media(max-height:560px){
+  #boot .launch-brand{position:static;margin:18px var(--margin);font-size:15px}
+  #boot .launch-content{margin:16px var(--margin) 30px}
+  #boot footer{position:static;margin:0 var(--margin) 14px}
+  #boot h1,#boot.failed h1{font-size:43px}
+}
+@media(prefers-reduced-motion:reduce){.launch-line i{transition:none}}

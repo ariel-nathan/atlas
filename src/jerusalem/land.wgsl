@@ -5,13 +5,14 @@ struct MapInfo{ settings:vec4f, bounds:vec4f, outer:vec4f, focus:vec4f, cuts:arr
 @group(3) @binding(1) var zoning:texture_2d_array<f32>;
 @group(3) @binding(2) var plate:texture_2d<f32>;
 @group(3) @binding(3) var surroundings:texture_2d<f32>;
-struct Coverage { uv: array<vec4f,4> }
+struct Coverage { uv: array<vec4f,4>, previous:vec4f }
 @group(2) @binding(0) var<uniform> cover: Coverage;
 @group(2) @binding(1) var imaging: sampler;
 @group(2) @binding(2) var broad: texture_2d<f32>;
 @group(2) @binding(3) var regional: texture_2d<f32>;
 @group(2) @binding(4) var hills: texture_2d<f32>;
 @group(2) @binding(5) var blocks: texture_2d<f32>;
+@group(2) @binding(6) var previousSheet: texture_2d<f32>;
 struct SurveyVertex {
   @location(0) coords:vec4f, @location(1) height:f32, @location(2) n:vec4f
 }
@@ -59,10 +60,15 @@ fn coverageAt(uv:vec2f,slice:i32)->vec3f{
   let a=convert(v.ll+era.settings.zw,1u);
   let b=convert(v.ll+era.settings.zw,2u);
   let c=convert(v.ll+era.settings.zw,3u);
-  let rgb0=satellite(broad,r);
-  let rgb1=satellite(regional,a);
-  let rgb2=satellite(hills,b);
-  let rgb3=satellite(blocks,c);
+  var rgb0=satellite(broad,r);
+  var rgb1=satellite(regional,a);
+  var rgb2=satellite(hills,b);
+  var rgb3=satellite(blocks,c);
+  let f=cover.previous;
+  if(f.x>0.){rgb0=mix(rgb0,satellite(previousSheet,r),f.x);}
+  if(f.y>0.){rgb1=mix(rgb1,satellite(previousSheet,a),f.y);}
+  if(f.z>0.){rgb2=mix(rgb2,satellite(previousSheet,b),f.z);}
+  if(f.w>0.){rgb3=mix(rgb3,satellite(previousSheet,c),f.w);}
   var photo=mix(rgb0,rgb1,mask(a)*(1.-smoothstep(220000.,560000.,d)));
   photo=mix(photo,rgb2,mask(b)*(1.-smoothstep(64000.,192000.,d)));
   photo=mix(photo,rgb3,mask(c)*(1.-smoothstep(17000.,72000.,d)));

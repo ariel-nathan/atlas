@@ -5,6 +5,8 @@ import {current,fileOf} from './tools/edition-index.mjs'
 // reconstructs each date locally and never downloads an entire mesh.
 // Edits to a date or its dependencies immediately bypass a stale package.
 export default {
+  // The contributor preview has its own server and local module alias.
+  optimizeDeps:{entries:['index.html']},
   server:{watch:{ignored:['**/.atlas-cache/**']}},
   plugins:[{
     name:'local-atlas-dates',

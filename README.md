@@ -1,8 +1,14 @@
 # Atlas · Jerusalem through time
 
+[Explore Atlas](https://atlas.arielnathan.com/) · [Fly to Jaffa Gate](https://atlas.arielnathan.com/?intro=1) · [Watch the 15-second tour](https://atlas.arielnathan.com/launch/atlas.mp4) · [Find an open project](https://github.com/ariel-nathan/atlas/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22help%20wanted%22)
+
+![Jerusalem through time, 1700 BCE to 2026 CE](public/launch/jerusalem.jpg)
+
 Atlas lets you keep a camera over one place and see what changed. Fly from Earth to Jerusalem, find a landmark, then drag the timeline or compare two dates. You can slide a historical map over the reconstruction and open the research behind it.
 
 **Jerusalem is the reference project.** There are 24 selected dates from 1700 BCE to 2026 CE, with 72 comparisons across 21 place stories. Each date represents a documented period. The timeline gives each stop the same space, regardless of how many years separate it from the next one.
+
+On your first visit, follow the flight to Jaffa Gate in 1912 or select **Skip intro**. Choose **Compare with 1935** and drag the divider across the clock. The flight respects reduced motion. Shared views open at their chosen date. A recent WebGPU browser with graphics acceleration is required for the interactive city.
 
 ## Start the viewer
 
@@ -27,6 +33,8 @@ Drag to pan, scroll or pinch to zoom, and Shift-drag to turn and tilt. **Y** ope
 
 ## One contribution
 
+[Choose a proposed assignment](https://github.com/ariel-nathan/atlas/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22help%20wanted%22) or suggest one. You can try the [standalone WebGPU preview](docs/landmark-preview.md) with `npm run preview:landmark`. It includes a fictional example, a grid in metres and a shareable camera pose. This lets contributors and reviewers inspect one model before the wider location is integrated.
+
 Start with one visible change in a named place at a documented point in time. The complete Jerusalem timeline is a collection of submissions. An individual contribution can be much smaller. If you use an AI assistant, run it under your own account and keep credentials local.
 
 1. **Agree on the scope.** Use the [issue template](.github/ISSUE_TEMPLATE/history.md). Identify a footprint, a historical window, an owner, a branch and an evidence question. Wait for the lead to confirm the assignment in the shared [claim ledger](docs/review/hosted-claims.md). Comments and independent local reservations do not prevent collisions.
@@ -49,8 +57,19 @@ npm test
 npm run test:geometry
 npm run build
 npm run test:jerusalem:production
+npm run test:launch
 ```
 
 With the development server running, use `npm run test:jerusalem` for the same browser checks plus a motion test that tracks the enamel beneath the hands of the 1912 Jaffa Gate clock across 25 camera angles. The checks use Edge on Windows and Playwright Chromium elsewhere. Set `ATLAS_CHANNEL` to select an installed Chromium channel. Reports and screenshots go to `test-results/jerusalem/`. Serve the built `dist/` at the root of its origin.
 
-Consult [terrain](public/survey/jerusalem/dem.md), [map data](public/survey/jerusalem/map.md) and the [research briefs](docs/research/) for sources, dates and attributions. Reuse conditions vary by dataset.
+## Publish a static build
+
+Run `npm run build` and serve `dist/` at the root of an HTTPS origin. No server-side simulation or API keys are required. Launch checks use fresh browser contexts, a 15 MB transfer budget, saved links, the flight, a compact viewport and the WebGPU fallback. Pass a public URL to `npm run test:launch -- https://your-host.example/` to check a deployed copy.
+
+The build compresses the map and terrain and verifies lossless recovery. It preserves the original downloads. The viewer starts with smaller orbital and regional textures and requests detailed imagery when the camera settles at the corresponding scale. Use `npm run bake:previews` with FFmpeg after replacing the credited source rasters. Run `npm run share:card` after a build to refresh the social preview with local artwork.
+
+The project maintainer deploys the built directory with `cf deploy ./dist` using the checked-in Cloudflare configuration. Forks should change the Worker name, hostname and public metadata in `index.html` before deploying. The contributor preview stays local.
+
+## License and credits
+
+Original Atlas software is available under the [MIT license](LICENSE). The [source credits and reuse terms](THIRD_PARTY.md) cover third-party materials, including maps, imagery, survey data, fonts and components of the WebAssembly binary. See the [research briefs](docs/research/) for sources, dates and uncertainty.

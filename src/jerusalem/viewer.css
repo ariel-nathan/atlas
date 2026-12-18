@@ -32,6 +32,9 @@
 .j-top{position:absolute;inset:var(--top) var(--inset) auto;display:flex;justify-content:space-between;z-index:4;gap:10px}
 .j-brand,.j-actions,.j-options,.j-transport,.j-pair{display:flex;align-items:center;flex:none}
 .j-brand,.j-actions{padding:6px;height:53px;gap:3px}
+#reader .j-contribute{display:inline-flex;align-items:center;gap:6px;font-size:13px;text-decoration:none;padding:10px 11px}
+#reader .j-contribute::before{content:'';width:1px;height:19px;margin-right:8px;background:var(--stroke)}
+@media(max-width:900px){#reader .j-contribute{display:none}}
 #reader .j-brand button{padding:0 11px;height:39px;gap:10px}
 .j-brand b{font-size:14.5px;letter-spacing:.19em;font-weight:680}
 .j-brand span{font-weight:550;font-size:15px;letter-spacing:-.03em}
