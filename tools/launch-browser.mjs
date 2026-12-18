@@ -28,19 +28,23 @@ try{
     if(name==='fallback')await page.locator('.launch-error').waitFor()
     else await page.locator('#boot').waitFor({state:'detached'})
     await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))))
-    // Chromium can return zero from request.sizes for worker entrypoints.
-    // Their encoded bytes are available through the creating page's timing API.
-    const timing=await page.evaluate(()=>Object.fromEntries(performance.getEntriesByType('resource').map(f=>[f.name,f.encodedBodySize])))
+    // On HTTPS Chromium may report only the headers for a worker script.
+    // Read the encoded body from the creating page. Nested requests such
+    // as the worker's WASM module are only visible to the browser listener.
+    const {readyMs,timing}=await page.evaluate(()=>({
+      readyMs:Math.round(performance.now()),
+      timing:Object.fromEntries(performance.getEntriesByType('resource').map(f=>[f.name,f.encodedBodySize]))
+    }))
     const files=await Promise.all(requests.map(async r=>{
       const path=new URL(r.url()).pathname
-      let bytes=(await r.sizes()).responseBodySize
-      if(path.includes('.worker-')&&!bytes)bytes=timing[r.url()]||0
-      if(path.includes('.worker-'))assert.ok(bytes>0,'Missing encoded size for '+path)
+      const encoded=timing[r.url()]
+      if(path.includes('.worker-'))assert.ok(encoded>0,'Missing encoded size for '+path)
+      const bytes=encoded||Math.max(0,(await r.sizes()).responseBodySize)
       return {path,bytes}
     }))
     const bytes=files.reduce((n,f)=>n+f.bytes,0)
     const paths=files.map(f=>f.path)
-    report[name]={bytes,files}
+    report[name]={bytes,readyMs,files}
     if(name!=='fallback'){
       assert.ok(paths.some(p=>p.includes('history.worker-')),'Missing worker transfer measurement')
       assert.ok(paths.includes('/survey/jerusalem/map.pack')&&paths.filter(p=>p.endsWith('/dem.pack')).length===1)
@@ -48,7 +52,7 @@ try{
       assert.ok(bytes<15_000_000,name+' exceeded launch budget ('+bytes+' bytes)')
       assert.equal(await page.evaluate(()=>typeof window.jerusalem),'undefined')
     }
-    console.log(name,bytes,'bytes from',files.length,'requests')
+    console.log(name,bytes,'bytes from',files.length,'requests in',readyMs,'ms')
     assert.deepEqual(report.errors,[])
     return page
   }
@@ -87,6 +91,18 @@ try{
   assert.ok(!report.fallback.files.some(f=>/\.pack$|\.mp4$|worker-|\/survey\//.test(f.path)))
   assert.ok(await fallback.locator('a[href="/launch/atlas.mp4"]').isVisible())
   assert.ok(await fallback.locator('h2').innerText().then(s=>s.includes('WebGPU')))
+  // Only after verifying that unsupported browsers avoid the media download,
+  // check that the same browser can decode a frame from the linked tour.
+  const tour=await fallback.locator('a[href="/launch/atlas.mp4"]').evaluate(async link=>{
+    const video=document.createElement('video')
+    video.muted=true
+    video.src=link.href
+    await video.play()
+    video.pause()
+    return {duration:video.duration,width:video.videoWidth,height:video.videoHeight}
+  })
+  assert.ok(tour.duration>=14&&tour.duration<16&&tour.width>0&&tour.height>0)
+  report.tour=tour
   await finish(fallback,'unsupported')
   console.log('Passed',report.checks.join(', '))
 }finally{

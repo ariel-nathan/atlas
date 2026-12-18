@@ -8,11 +8,11 @@ import {formatYear} from '../src/jerusalem/chronology.ts'
 
 const built=process.argv.includes('--built')
 const uri=process.argv.find(a=>a.startsWith('http'))
-const dir='test-results/jerusalem/'+(built?'built':'dev')+'/'
+const dir='test-results/jerusalem/'+(built?(uri?'public':'built'):'dev')+'/'
 mkdirSync(dir,{recursive:true})
-const app=built?await preview({preview:{host:'127.0.0.1',port:0,open:false}}):undefined
+const app=built&&!uri?await preview({preview:{host:'127.0.0.1',port:0,open:false}}):undefined
 const base=app?'http://127.0.0.1:'+app.httpServer.address().port+'/':uri??'http://127.0.0.1:5175/'
-const report={built,errors:[],timing:[],checks:[]}
+const report={built,base,errors:[],timing:[],checks:[]}
 // Check the public controls against the full set of reviewed time slots.
 const years=[-1700,-701,-580,-100,30,200,350,570,740,1055,1149,1250,
   1490,1541,1800,1865,1898,1912,1935,1945,1965,1980,1995,2026]
