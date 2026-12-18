@@ -2,6 +2,7 @@ import {mix,smooth} from '../math.ts'
 import {lowerValley,poolSupport,poolApproach} from './siloam.ts'
 import {earlyKidron} from './kidron.ts'
 import {inside,edgeDistance,mark,type Anchor} from './registration.ts'
+import {locateAnchors,type Siting} from './anchor-index.ts'
 import type {Period} from './period.ts'
 import {ORIGIN,type Ground,type Point} from './types.ts'
 
@@ -17,13 +18,14 @@ function bounds(poly:Point[],margin:number){
 /** A platform belongs to its date. No present-day terraces are inherited.
  * The source DEM is never edited. Use exact level floors inside a pad and
  * blend the taper with close neighbours to avoid a jump at the bisector. */
-export function gradePeriod(p:Period,source:Ground){
+export function gradePeriod(p:Period,source:Ground,known?:Siting[]){
   const valley=lowerValley(p.year<=30?earlyKidron(source):source,p.year)
   const raw=p.grade?p.grade(valley):valley
   const pads=(p.pads??[]).map(({outline,altitude})=>({
     ...bounds(outline,12),outline,y:poolSupport(p.year,outline,altitude)-ORIGIN.height
   }))
-  const sites=mark([{...p,id:'date-'+p.id,observations:[]}],raw)
+  const districts=[{...p,id:'date-'+p.id,observations:[]}]
+  const sites=known?locateAnchors(districts,known):mark(districts,raw)
   const lookup=new Map<number,{pads:typeof pads,buildings:Anchor[]}>()
   function cell(i:number,j:number){
     const k=i+j*512

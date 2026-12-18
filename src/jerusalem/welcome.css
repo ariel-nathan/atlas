@@ -1,5 +1,5 @@
 #reader.arriving>:not(.j-rights){visibility:hidden}
-.intro-flight{position:fixed;inset:0;pointer-events:none;color:#fffdf6;background:linear-gradient(180deg,#06141955,transparent 18%,transparent 63%,#04141c9c);--pad:max(24px,4vw)}
+.intro-flight{position:fixed;inset:0;pointer-events:none;color:#fffdf6;background:linear-gradient(180deg,#06141955,transparent 18%,transparent 63%,#04141c9c);--pad:max(24px,4vw,env(safe-area-inset-left) + 6px,env(safe-area-inset-right) + 6px)}
 .intro-signature,.intro-skip{position:absolute;top:max(28px,env(safe-area-inset-top));height:44px}
 .intro-signature{left:var(--pad);text-shadow:0 2px 10px #0004}
 .intro-skip{right:var(--pad);pointer-events:auto}

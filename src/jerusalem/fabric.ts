@@ -448,6 +448,10 @@ function form(style:Style, seed:number, use:Use, a:number, b:number, floors:numb
   return {modern,villa,roof}
 }
 
+// The compact worker path shares the exact period-specific roof draw,
+// channel samples and original palettes with the detailed shell.
+export const shellChoices={form,sample,stone,lime,earth,terrace,clay,fired} as const
+
 /** Local X of the front threshold. Keep terrain placement in step with
  * the facade, including off-centre openings. Ruins have no door. */
 export function threshold(h:Omit<House,'y'>,style:Style){

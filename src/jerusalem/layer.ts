@@ -1,17 +1,25 @@
+import {Superseded} from './city-queue'
+import {whenShown} from './foreground'
+import {mapBitmap} from '../globe.ts'
 import type {Cut} from './recess'
 import {archive as plates} from './story'
 import {ORIGIN} from './types'
 import {Batch} from '../surface'
 import {gridCoordinates,type Relief} from './relief'
 import type {Mask} from './cover'
-import type {makeTerrain} from './terrain'
+import {surfaceBands,type makeTerrain} from './terrain'
+import {partitionSurvey} from './survey-culling'
 
 export type Extent={width:number,height:number,file:string,title:string,source:string,attribution:string,errorMetres:number,west:number,east:number,north:number,south:number}
-export type Surface={inner:number,outer:number,grade:GPUBuffer}
-export function coordinates(device:GPUDevice,rings:ReturnType<typeof makeTerrain>){
-  return rings.map(({outer,vertices,indices})=>
-    new Batch(device,{vertices:gridCoordinates(vertices),indices},'Survey grid '+outer))
+export type Surface={inner:number,outer:number,grade:GPUBuffer,centerY:number,halfY:number}
+export function coordinates(device:GPUDevice,rings:ReturnType<typeof makeTerrain>,mobile=false){
+  return rings.map((ring,i)=>{
+    const grouped=mobile?partitionSurvey(ring,surfaceBands[i].step):undefined
+    const batch=new Batch(device,{vertices:gridCoordinates(ring.vertices),indices:grouped?.sorted??ring.indices},'Survey grid '+ring.outer)
+    return Object.assign(batch,{partition:grouped?.partition})
+  })
 }
+
 export function levelLayout(device:GPUDevice){
   const visibility=GPUShaderStage.FRAGMENT
   return device.createBindGroupLayout({entries:[
@@ -19,13 +27,26 @@ export function levelLayout(device:GPUDevice){
     {binding:1,visibility,texture:{viewDimension:'2d-array'}},{binding:2,visibility,texture:{}},{binding:3,visibility,texture:{}}
   ]})
 }
-export function geography(device:GPUDevice,layout:GPUBindGroupLayout,year:number,rings:Relief[],base:Batch[],upload:(bitmap:ImageBitmap,name:string)=>GPUTexture,field?:Mask){
-  const surface:Surface[]=rings.map(({inner,outer,values},i)=>{
+// Simultaneous comparisons may request up to four scans. Limit mobile
+// decoding and mip upload to one bitmap per GPU across all dated layers.
+const scanQueues=new WeakMap<GPUDevice,Promise<void>>()
+function queueScan<T>(device:GPUDevice,task:()=>Promise<T>){
+  const queued=(scanQueues.get(device)??Promise.resolve()).then(task)
+  scanQueues.set(device,queued.then(()=>{},()=>{}))
+  return queued
+}
+
+export function geography(device:GPUDevice,layout:GPUBindGroupLayout,year:number,rings:Relief[],base:Batch[],upload:(bitmap:ImageBitmap,name:string)=>GPUTexture,field?:Mask,mobile=false){
+  const surface:Surface[]=rings.map(({inner,outer,values,samples},i)=>{
     if(base[i].v.size!==values.byteLength*2)throw Error('Unexpected elevation grid')
     const grade=device.createBuffer({label:'Ground elevation '+year+' · '+outer,size:values.byteLength,usage:GPUBufferUsage.VERTEX,mappedAtCreation:true})
     new Uint8Array(grade.getMappedRange()).set(new Uint8Array(values.buffer,values.byteOffset,values.byteLength))
     grade.unmap()
-    return {inner,outer,grade}
+    let low=samples?.low??values[0],high=samples?.high??values[0]
+    if(mobile&&!samples)for(let j=2;j<values.length;j+=2){
+      low=Math.min(low,values[j]);high=Math.max(high,values[j])
+    }
+    return {inner,outer,grade,centerY:(low+high)*.5,halfY:(high-low)*.5}
   })
   const info=device.createBuffer({size:128,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST})
   const data=new Float32Array(32)
@@ -45,44 +66,67 @@ export function geography(device:GPUDevice,layout:GPUBindGroupLayout,year:number
     {binding:3,resource:(sheets[1]??empty).createView()}
   ]})
   let bind=group(),record:Extent|undefined,loading:Promise<Extent>|undefined
-  function archive(){
-    return loading??=load().catch(error=>{loading=undefined;throw error})
+  function archive(wanted:()=>boolean=()=>true){
+    return loading??=load(wanted).catch(error=>{loading=undefined;throw error})
   }
   async function sheet(id:string){
     const url='/survey/jerusalem/archive/'+id
-    const [meta,plate]=await Promise.all([fetch(url+'.json'),fetch(url+'.jpg')])
+    const image=mobile?'/preview/survey-'+id+'.webp':url+'.jpg'
+    const [meta,plate]=await Promise.all([fetch(url+'.json'),fetch(image)])
     if(!meta.ok||!plate.ok)throw Error('Failed to fetch survey '+id)
     const entry=await meta.json() as Extent
     const {west,east,north,south}=entry
     if(!(east>west&&north>south)||entry.file!==id+'.jpg')throw Error('Invalid bounds for '+id)
-    const image=await createImageBitmap(await plate.blob(),{colorSpaceConversion:'none'})
-    if(entry.width!==image.width||entry.height!==image.height){
-      image.close()
-      throw Error('Mismatched survey dimensions for '+id)
-    }
-    return {entry,image,uv:[west-ORIGIN.lon,north-ORIGIN.lat,1/(east-west),1/(south-north)]}
+    return {entry,blob:await plate.blob(),uv:[west-ORIGIN.lon,north-ORIGIN.lat,1/(east-west),1/(south-north)]}
   }
-  async function load(){
+  async function load(wanted:()=>boolean){
     if(record)return record
     const plate=plates[year]
     if(!plate)throw Error('No historical map is available for this date')
-    const list=await Promise.allSettled([sheet(String(year)),...plate.environs?[sheet(year+'-wide')]:[]])
-    try{
-      for(const [i,item] of list.entries()){
-        if(item.status==='rejected')throw item.reason
-        const {entry,image,uv}=item.value
-        const tile=upload(image,entry.title)
-        sheets.push(tile)
-        for(let k=0;k<tile.mipLevelCount;k++)bytes+=4*Math.max(1,tile.width>>k)*Math.max(1,tile.height>>k)
-        data.set(uv,4+i*4)
-        if(!i)record=entry
+    const ids=plate.environs?[String(year),year+'-wide']:[String(year)]
+    async function check(){
+      if(!mobile)return
+      await whenShown()
+      if(!wanted())throw new Superseded()
+    }
+    async function uploadSheet(id:string,i:number):Promise<void>{
+      await check()
+      const {entry,blob,uv}=await sheet(id)
+      await check()
+      const scale=mobile?Math.min(1,(i?1536:2048)/Math.max(entry.width,entry.height)):1
+      const width=Math.round(entry.width*scale),height=Math.round(entry.height*scale)
+      const image=await mapBitmap(blob)
+      if(width!==image.width||height!==image.height){
+        image.close()
+        throw Error('Mismatched survey dimensions for '+entry.file)
       }
+      if(mobile&&(document.hidden||!wanted())){
+        image.close()
+        if(wanted())return uploadSheet(id,i)
+        throw new Superseded()
+      }
+      const tile=upload(image,entry.title)
+      sheets[i]=tile
+      if(!i)record=entry
+      for(let k=0;k<tile.mipLevelCount;k++)bytes+=4*Math.max(1,tile.width>>k)*Math.max(1,tile.height>>k)
+      data.set(uv,4+i*4)
+      if(mobile)await device.queue.onSubmittedWorkDone()
+    }
+    try{
+      if(mobile){
+        // Scope the entire fetch/decode/upload to one sheet at a time, so
+        // even two comparisons never retain four compressed maps and bitmaps.
+        for(const [i,id] of ids.entries())await queueScan(device,()=>uploadSheet(id,i))
+      }else{
+        const uploads=await Promise.allSettled(ids.map(uploadSheet))
+        for(const task of uploads)if(task.status==='rejected')throw task.reason
+      }
+      await check()
       bind=group()
       device.queue.writeBuffer(info,0,data)
       return record!
     }catch(error){
-      for(const item of list)if(item.status==='fulfilled')item.value.image.close()
-      for(const image of sheets.splice(0))image.destroy()
+      for(const image of sheets.splice(0))image?.destroy()
       record=undefined
       bytes=0
       throw error

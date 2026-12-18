@@ -1,3 +1,4 @@
+import {mobileUrban} from './urban-mobile'
 import {renderRiwaq} from './riwaq'
 import {renderApproach} from './approach'
 import {canopy} from './canopy'
@@ -17,7 +18,9 @@ type Piece={mesh:Batch,paving:number,bytes:number,ready:number,recent:number}
 type Cell=CellInfo&{id:number;y:number;levels:Array<Piece|undefined>;loading:number}
 type RenderItem={part:Piece;code:number;casts:boolean}
 const sq=(x:number)=>x*x
-export function createUrban(device:GPUDevice,bytes:ArrayBuffer,rings:ReturnType<typeof makeTerrain>,sites:Anchor[],ground:Ground){
+export function createUrban(device:GPUDevice,bytes:ArrayBuffer|undefined,rings:ReturnType<typeof makeTerrain>,sites:Anchor[],ground:Ground,mobile=false,modernMap?:()=>Promise<ArrayBuffer>){
+  if(mobile)return mobileUrban(device,bytes,rings,sites,ground,modernMap)
+  if(!bytes)throw Error('Missing city map')
   const worker=new Worker(new URL('./urban.worker.ts',import.meta.url),{type:'module'})
   const gates:Point[]=sites.filter(s=>s.id.includes('gate')).map(s=>[s.x,s.z])
   const heights=rings.map(r=>r.vertices)
@@ -160,5 +163,5 @@ export function createUrban(device:GPUDevice,bytes:ArrayBuffer,rings:ReturnType<
     p.setPipeline(pipes.solid)
     for(const {mesh,show,cast} of landmarks)if(shadow?cast:show){mesh.bind(p);p.drawIndexed(mesh.count)}
   }
-  return {update,draw,status,prime}
+  return {update,draw,status,prime,suspend(){},plan:()=>undefined}
 }

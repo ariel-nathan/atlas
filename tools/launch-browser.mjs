@@ -14,7 +14,9 @@ let browser
 try{
   browser=await chromium.launch({headless:true,channel:process.env.ATLAS_CHANNEL||(process.platform==='win32'?'msedge':undefined)})
   const open=async(name,query='',width=1360,height=850,reducedMotion='no-preference')=>{
-    const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:1,reducedMotion})
+    const phone=name==='phone'
+    const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:phone?3:1,reducedMotion,
+      isMobile:phone,hasTouch:phone})
     page.setDefaultTimeout(60000)
     const requests=[]
     page.on('pageerror',e=>report.errors.push(e.message))
@@ -47,7 +49,13 @@ try{
     report[name]={bytes,readyMs,files}
     if(name!=='fallback'){
       assert.ok(paths.some(p=>p.includes('history.worker-')),'Missing worker transfer measurement')
-      assert.ok(paths.includes('/survey/jerusalem/map.pack')&&paths.filter(p=>p.endsWith('/dem.pack')).length===1)
+      assert.equal(paths.filter(p=>p.endsWith('/dem.pack')).length,1)
+      if(phone){
+        assert.equal(await page.locator('#reader').getAttribute('data-quality'),'mobile')
+        assert.ok(paths.some(p=>p.includes('/city-')&&p.endsWith('.pack')))
+        assert.ok(!paths.includes('/survey/jerusalem/map.pack'),'Historical opening fetched the modern map')
+        assert.ok(bytes<12_500_000,'Mobile launch exceeded the download limit')
+      }else assert.ok(paths.includes('/survey/jerusalem/map.pack'))
       assert.ok(!paths.some(p=>p.endsWith('.bin')||p.endsWith('.mp4')||p.endsWith('.jpg')))
       assert.ok(bytes<15_000_000,name+' exceeded launch budget ('+bytes+' bytes)')
       assert.equal(await page.evaluate(()=>typeof window.jerusalem),'undefined')

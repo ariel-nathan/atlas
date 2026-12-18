@@ -1,5 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {decodePlan} from '../src/jerusalem/map.ts'
 import {createLocator} from '../src/jerusalem/locator.ts'
 
 // Minimal DOM surface so the public interface can run in the normal Node suite.
@@ -243,4 +245,67 @@ test('shared completion paints each active pose and keeps the next camera update
   assert.equal(west.paths(),east.paths())
   assert.match(west.button.attrs['aria-label'],/Facing south/)
   assert.match(east.button.attrs['aria-label'],/Facing north/)
+})
+
+function mapBytes(){
+  const bytes=readFileSync(new URL('../public/survey/jerusalem/map.bin',import.meta.url))
+  return bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength)
+}
+
+test('JLM1 offsets match every decoded SVG layer, courtyard and pose across detail changes',t=>{
+  const bytes=mapBytes(),plan=decodePlan(bytes)
+  const {open,tick}=setup(t),decoded=open(plan),first=open(bytes)
+  first.update(0,0,200,0)
+  tick(1)
+  assert.equal(first.paths(),'')
+  first.dispose()
+  for(let i=0;i<32;i++)tick(1)
+  assert.equal(first.paths(),'')
+  const packed=open(bytes)
+  const status=packed.element.all('span').find(s=>s.attrs.role==='status')
+  assert.ok(status)
+  packed.update(0,0,200,0)
+  decoded.update(0,0,200,0)
+  for(let i=0;i<128&&!status.removed;i++)tick(1)
+  assert.ok(status.removed)
+  assert.equal(packed.paths(),decoded.paths())
+  const seen=new Set()
+  const [x,z]=plan.buildings.find(b=>b.holes?.length).points[0]
+  for(const pose of [[x,z,50,0],[0,0,500,0],[-200.05,200,500.1,1],[1200,-1000,1100,-1],
+    [381.5,50,1101,2],[-6200,5100,3000,3],[-8000,8000,500,0],[0,8000,500,2],[100,-150,300,0]]){
+    packed.update(...pose)
+    decoded.update(...pose)
+    tick(200)
+    for(let i=0;i<decoded.layers.length;i++){
+      const d=decoded.layers[i].attrs.d
+      if(d)seen.add(i)
+      assert.ok(packed.layers[i].attrs.d===d,'different SVG path at '+pose+', layer '+i)
+    }
+    assert.equal(packed.world.attrs.transform,decoded.world.attrs.transform)
+    assert.equal(packed.button.attrs['aria-label'],decoded.button.attrs['aria-label'])
+  }
+  assert.equal(seen.size,9)
+  packed.dispose()
+  const reopened=open(bytes)
+  reopened.update(100,-150,300,0)
+  assert.ok(reopened.paths()===decoded.paths())
+  reopened.dispose()
+  decoded.dispose()
+})
+
+test('a damaged JLM1 locator never paints partial data or retries the same rejected bytes',t=>{
+  const bytes=mapBytes(),{open,tick}=setup(t)
+  const data=new Uint8Array(bytes)
+  data[data.length-1]^=1
+  for(const buffer of [bytes,bytes.slice(0,10)]){
+    const packed=open(buffer)
+    packed.update(0,0,90,0)
+    for(let i=0;i<32;i++)tick(1)
+    assert.equal(packed.paths(),'')
+    assert.equal(packed.element.all('span').find(s=>s.attrs.role==='status').textContent,'Streets unavailable')
+    packed.dispose()
+    const reopened=open(buffer)
+    assert.equal(reopened.element.all('span').find(s=>s.attrs.role==='status').textContent,'Streets unavailable')
+    reopened.dispose()
+  }
 })

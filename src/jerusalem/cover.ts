@@ -41,16 +41,16 @@ const colors=[
   [0,95,88],[225,0,0],[167,46,0],[164,0,0],[0,209,0],
   [0,163,0],[108,28,0],[0,45,234],[33,0,0],[71,32,0]
 ].map(([r,g,b])=>Math.round(r*7/255)|(Math.round(g*7/255)<<3)|(Math.round(b*3/255)<<6))
-function survey(){
-  const width=2048,size=width*width
+function survey(width=2048){
+  const size=width*width
   const data=new Uint8Array(2*size)
   const outline=field(width,EXTENT,data.subarray(0,size))
   const detail=field(width,1024,data.subarray(size))
   const paint=(p:Point[],id:number)=>{outline.paint(p,colors[id]);detail.paint(p,colors[id])}
   return {width,data,paint}
 }
-export function modernCover(plan:Plan):Mask{
-  const {paint,width,data}=survey()
+export function modernCover(plan:Plan,resolution=2048):Mask{
+  const {paint,width,data}=survey(resolution)
   for(const b of plan.buildings)paint(b.points,1)
   for(const a of plan.areas){
     const kind=a.kind
@@ -61,8 +61,8 @@ export function modernCover(plan:Plan):Mask{
   }
   return {width,data}
 }
-export function pastCover(zones:Zone[]):Mask{
-  const {paint,width,data}=survey()
+export function pastCover(zones:Zone[],resolution=2048):Mask{
+  const {paint,width,data}=survey(resolution)
   for(const z of zones){
     switch(z.use){
       case 'dense':paint(z.points,6);break

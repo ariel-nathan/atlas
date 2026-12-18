@@ -41,7 +41,10 @@ export function hull(points:Point[]){
   }
   return [...side(unique),...side(unique.reverse())]
 }
-export function mark(districts:District[],raw:Ground):Anchor[]{
+// Mobile keeps placement and hulls. Its worker recreates the same authored
+// geometry on demand instead of retaining every landmark twice in memory.
+export function mark(districts:District[],raw:Ground,retainMeshes=true):Anchor[]{
+  const empty={vertices:new Float32Array(),indices:new Uint32Array()}
   const anchors:Anchor[]=[]
   for(const district of districts)for(const l of district.landmarks){
     const [x,,z]=project(l.lon,l.lat)
@@ -56,7 +59,7 @@ export function mark(districts:District[],raw:Ground):Anchor[]{
       points.push([x+v[i],z+v[i+2]])
       reach=Math.max(reach,Math.hypot(v[i],v[i+2]))
     }
-    anchors.push({...l,x,z,y:raw(x,z),reach,district,mesh,hull:hull(points)})
+    anchors.push({...l,x,z,y:raw(x,z),reach,district,mesh:retainMeshes?mesh:empty,hull:hull(points)})
   }
   // Use one grade across the adjacent church and garden and across the
   // large platform. The upper stone terrace is a separate modeled surface.

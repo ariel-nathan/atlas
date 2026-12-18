@@ -1,4 +1,5 @@
-import type {Plan, Point, Road} from './types.ts'
+import {SURVEY_RADIUS, surveySource} from './map.ts'
+import type {Plan, Point} from './types.ts'
 
 const WIDTH=300, HEIGHT=160, CELL=200, INTERVAL=200
 const ink='#101e23', ivory='#f5efdd', gold='#ffda88'
@@ -14,11 +15,15 @@ const paint={
 }
 type Layer=keyof typeof paint
 type Shape={points:Point[],holes?:Point[][]}
-type Grid={columns:Map<number,Map<number,Shape[]>>,large:Shape[]}
+type Source=Plan|ArrayBuffer
+type Feature=Shape|number // A decoded shape or a byte offset into JLM1.
+type Grid={columns:Map<number,Map<number,Shape[]>>,large:Feature[],packed?:ReturnType<typeof packedGrid>}
+type SurveySource=ReturnType<typeof surveySource>
+type Reader=ReturnType<SurveySource['open']>
 const detail:Record<Layer,number>={green:0,plaza:1,buildings:2,wall:0,minor:1,street:0,avenue:0,walk:1,steps:1}
 type View={x:number,z:number,span:number,yaw:number}
 
-function roadLayer({kind,width}:Road):Layer{
+function roadLayer(kind:string,width:number):Layer{
   if(kind==='city_wall')return 'wall'
   if(kind==='steps')return 'steps'
   if(['footway','path','cycleway','bridleway'].includes(kind))return 'walk'
@@ -27,43 +32,100 @@ function roadLayer({kind,width}:Road):Layer{
   return width<3&&kind!=='pedestrian'?'minor':'street'
 }
 
-function trace(points:Point[]){
-  // The SVG holds decimetres. Integer path data keeps the strings short.
+const greens=new Set(['park','garden','recreation_ground','forest','grass','orchard','meadow',
+  'vineyard','flowerbed','wood','scrub','grassland','heath'])
+function areaLayer(kind:string){
+  return greens.has(kind)?'green':kind==='plaza'?'plaza':undefined
+}
+
+function trace(shape:Feature,layer:Layer,reader?:Reader){
+  // Both sources use the same integer decimetres, including negative half steps.
   let path=''
-  for(let i=0;i<points.length;i++){
-    path+=(i?'L':'M')+Math.round(points[i][0]*10)+' '+Math.round(points[i][1]*10)
+  function emit(x:number,z:number,i:number){
+    path+=(i?'L':'M')+Math.round(x*10)+' '+Math.round(z*10)
+  }
+  function line(points:Point[]){
+    for(let i=0;i<points.length;i++)emit(points[i][0],points[i][1],i)
+  }
+  const polygon='fill' in paint[layer]
+  if(typeof shape==='number'){
+    const section=layer==='buildings'?'buildings':polygon?'areas':'roads'
+    const cursor=reader!
+    const {count,holes}=cursor.record(section,shape)
+    cursor.points(count,emit)
+    if(polygon)path+='Z'
+    for(let i=0;i<holes;i++){cursor.points(cursor.hole(),emit);path+='Z'}
+  }else{
+    line(shape.points)
+    if(polygon){
+      path+='Z'
+      for(const hole of shape.holes??[])if(hole.length>=3){line(hole);path+='Z'}
+    }
   }
   return path
 }
 
 // Plans are immutable snapshots. Keep the cells and the last set of paths
 // across panel openings, without retaining a retired date or any UI nodes.
-const indexes=new WeakMap<Plan,ReturnType<typeof buildIndex>>()
-function indexPlan(plan:Plan){
+const indexes=new WeakMap<Source,ReturnType<typeof buildIndex>>()
+function indexPlan(plan:Source){
   let index=indexes.get(plan)
   if(!index){index=buildIndex(plan);indexes.set(plan,index)}
   return index
 }
 
-function buildIndex(plan:Plan){
+// JLM1 coordinates are validated to ±8 km. One pair of head/tail indices
+// per cell is enough to link its records in file order. This avoids thousands
+// of independent JS arrays and preserves SVG order even across cell borders.
+function packedGrid(){
+  const radius=Math.ceil(SURVEY_RADIUS/CELL),side=2*radius+1
+  const heads=new Uint32Array(side*side),tails=new Uint32Array(side*side)
+  let links=new Uint32Array(1024),next=2 // [file offset, next link], 0 = end
+  function add(x:number,z:number,offset:number){
+    if(next===links.length){
+      const grown=new Uint32Array(next*2)
+      grown.set(links)
+      links=grown
+    }
+    const cell=(x+radius)*side+z+radius
+    if(tails[cell])links[tails[cell]+1]=next
+    else heads[cell]=next
+    links[next]=offset
+    tails[cell]=next
+    next+=2
+  }
+  function collect(x:number,z:number,visible:Set<Feature>){
+    if(Math.abs(x)>radius||Math.abs(z)>radius)return
+    const cell=(x+radius)*side+z+radius
+    for(let p=heads[cell];p;p=links[p+1])visible.add(links[p])
+  }
+  return {add,collect}
+}
+
+function buildIndex(plan:Source){
   // Keep the fine detail in separate grids so regional views never walk
   // through all the buildings and small paths under the viewport.
   const grids=new Map<Layer,Grid>()
-  for(const layer of Object.keys(paint) as Layer[])grids.set(layer,{columns:new Map(),large:[]})
-  function add(shape:Shape,layer:Layer){
-    const points=shape.points
-    let west=Infinity,north=Infinity,east=-Infinity,south=-Infinity
-    for(let k=0;k<points.length;k++){
-      const x=points[k][0],z=points[k][1]
-      west=Math.min(west,x);east=Math.max(east,x)
-      north=Math.min(north,z);south=Math.max(south,z)
-    }
-    if(points.length<2||!Number.isFinite(west+north+east+south))return
-    const {columns,large}=grids.get(layer)!
+  for(const layer of Object.keys(paint) as Layer[]){
+    const packed=plan instanceof ArrayBuffer?packedGrid():undefined
+    grids.set(layer,{columns:new Map(),large:[],packed})
+  }
+  let west=0,north=0,east=0,south=0
+  function include(x:number,z:number,i:number){
+    if(i===0){west=east=x;north=south=z;return}
+    west=Math.min(west,x);east=Math.max(east,x)
+    north=Math.min(north,z);south=Math.max(south,z)
+  }
+  function place(shape:Feature,layer:Layer){
+    const {columns,large,packed}=grids.get(layer)!
     const x0=Math.floor(west/CELL),x1=Math.floor(east/CELL)
     const z0=Math.floor(north/CELL),z1=Math.floor(south/CELL)
     // An unusually long crossing road should not occupy thousands of bins.
     if((x1-x0+1)*(z1-z0+1)>64){large.push(shape);return}
+    if(typeof shape==='number'){
+      for(let i=x0;i<=x1;i++)for(let j=z0;j<=z1;j++)packed!.add(i,j,shape)
+      return
+    }
     for(let i=x0;i<=x1;i++){
       let column=columns.get(i)
       if(!column){column=new Map();columns.set(i,column)}
@@ -74,26 +136,68 @@ function buildIndex(plan:Plan){
       }
     }
   }
-  const greens=new Set(['park','garden','recreation_ground','forest','grass','orchard','meadow',
-    'vineyard','flowerbed','wood','scrub','grassland','heath'])
-  const roads=plan.roads.length,areas=roads+plan.areas.length,total=areas+plan.buildings.length
-  let cursor=0
-  function advance(end:number){
-    for(;cursor<end;cursor++){
-      if(cursor<roads){
-        const road=plan.roads[cursor]
-        add(road,roadLayer(road))
-      }else if(cursor<areas){
-        const area=plan.areas[cursor-roads]
-        if(greens.has(area.kind))add(area,'green')
-        else if(area.kind==='plaza')add(area,'plaza')
-      }else add(plan.buildings[cursor-areas],'buildings')
+  function add(shape:Shape,layer:Layer){
+    const points=shape.points
+    for(let i=0;i<points.length;i++)include(points[i][0],points[i][1],i)
+    if(points.length>=2&&Number.isFinite(west+north+east+south))place(shape,layer)
+  }
+
+  let source:SurveySource|undefined
+  let reader:Reader|undefined
+  let cursor=0,failed=false
+  function scanPlan(plan:Plan,deadline:number){
+    const roads=plan.roads.length,areas=roads+plan.areas.length,total=areas+plan.buildings.length
+    const stop=Math.min(total,cursor+8192)
+    do{
+      const end=Math.min(cursor+128,stop)
+      for(;cursor<end;cursor++){
+        if(cursor<roads){
+          const road=plan.roads[cursor]
+          add(road,roadLayer(road.kind,road.width))
+        }else if(cursor<areas){
+          const area=plan.areas[cursor-roads],layer=areaLayer(area.kind)
+          if(layer)add(area,layer)
+        }else add(plan.buildings[cursor-areas],'buildings')
+      }
+    }while(cursor<stop&&performance.now()<deadline)
+    return cursor===total
+  }
+
+  // The phone already has the survey bytes for the city worker. Index just
+  // the offsets, never a second full plan. The three sections are disjoint
+  // by layer, so file order preserves exactly the decoded plan's draw order.
+  function skip(){}
+  function scanBytes(bytes:ArrayBuffer,deadline:number){
+    if(!reader){
+      source??=surveySource(bytes)
+      for(let i=0;i<8;i++){
+        if(source.verify(32768)){reader=source.open();break}
+        if(performance.now()>=deadline)return false
+      }
+      if(!reader)return false
     }
+    const {buildings,roads,areas}=reader.counts,total=buildings+roads+areas
+    const stop=Math.min(total,cursor+4096)
+    do{
+      const end=Math.min(cursor+128,stop)
+      for(;cursor<end;cursor++){
+        const section=cursor<buildings?'buildings':cursor<buildings+roads?'roads':'areas'
+        const {offset,kind,size,count,holes}=reader.record(section)
+        reader.points(count,include)
+        for(let i=0;i<holes;i++)reader.points(reader.hole(),skip)
+        const layer=section==='buildings'?'buildings':section==='roads'?roadLayer(kind,size):areaLayer(kind)
+        if(layer)place(offset,layer)
+      }
+    }while(cursor<stop&&performance.now()<deadline)
+    if(cursor<total)return false
+    reader.finish()
+    return true
   }
 
   // Small reconstructions are immediately drawable. The modern survey gets
   // short turns so interaction and scene rendering can proceed during indexing.
-  if(total<=1024)advance(total)
+  let complete=!(plan instanceof ArrayBuffer)&&plan.roads.length+plan.areas.length+plan.buildings.length<=1024&&
+    scanPlan(plan,Infinity)
   const waiting=new Set<()=>void>()
   const {scheduler}=globalThis as {scheduler?:{postTask?(fn:()=>void):Promise<void>}}
   let scheduled=false
@@ -105,10 +209,15 @@ function buildIndex(plan:Plan){
   function batch(){
     scheduled=false
     if(!waiting.size)return
-    const deadline=performance.now()+2,stop=Math.min(total,cursor+8192)
-    do advance(Math.min(cursor+128,stop))
-    while(cursor<stop&&performance.now()<deadline)
-    if(cursor<total){schedule();return}
+    const deadline=performance.now()+2
+    if(plan instanceof ArrayBuffer){
+      try{complete=scanBytes(plan,deadline)}
+      catch{
+        failed=true
+        grids.clear()
+      }
+    }else complete=scanPlan(plan,deadline)
+    if(!complete&&!failed){schedule();return}
     for(const ready of waiting)ready()
     waiting.clear()
   }
@@ -120,7 +229,7 @@ function buildIndex(plan:Plan){
 
   let previous='',cached=new Map<Layer,string>()
   function paths({x,z,span}:View,historical:boolean){
-    if(cursor<total)return
+    if(!complete)return
     const level=span<=1000 ? 2 : historical||span<=2200 ? 1 : 0
     const dx=span/2+25,dz=span*HEIGHT/(2*WIDTH)+25
     const x0=Math.floor((x-dx)/CELL),x1=Math.floor((x+dx)/CELL)
@@ -128,29 +237,28 @@ function buildIndex(plan:Plan){
     const key=[level,x0,x1,z0,z1].join('/')
     if(previous===key)return cached
     const result=new Map<Layer,string>()
-    for(const [layer,{columns,large}] of grids){
+    for(const [layer,{columns,large,packed}] of grids){
       if(detail[layer]>level)continue
       const visible=new Set(large)
       for(let i=x0;i<=x1;i++){
+        if(packed){
+          for(let j=z0;j<=z1;j++)packed.collect(i,j,visible)
+          continue
+        }
         const column=columns.get(i)
         if(!column)continue
         for(let j=z0;j<=z1;j++)for(const shape of column.get(j)??[])visible.add(shape)
       }
-      let path=''
-      for(const shape of visible){
-        path+=trace(shape.points)
-        if('fill' in paint[layer]){
-          path+='Z'
-          for(const hole of shape.holes??[])if(hole.length>=3)path+=trace(hole)+'Z'
-        }
-      }
-      result.set(layer,path)
+      // Store one string per layer, not a chain retaining every coordinate.
+      const pieces:string[]=[]
+      for(const shape of visible)pieces.push(trace(shape,layer,reader))
+      result.set(layer,pieces.join(''))
     }
     previous=key
     cached=result
     return result
   }
-  return {paths,subscribe,unsubscribe,get ready(){return cursor===total}}
+  return {paths,subscribe,unsubscribe,get ready(){return complete},get failed(){return failed}}
 }
 
 function svg<K extends keyof SVGElementTagNameMap>(parent:Element,tag:K,attrs:Record<string,string|number>){
@@ -166,8 +274,9 @@ function ruler(span:number){
 
 /** Mount in the Jerusalem sidebar and feed the camera target in tangent
  * metres. Positive yaw places the eye east of south, looking west of north.
- * Reuse the same Plan when reopening, and a new one when changing geometry. */
-export function createLocator(plan:Plan,navigate:(x:number,z:number)=>void,{historical=false}:{historical?:boolean}={}){
+ * Reuse the same Plan or immutable JLM1 buffer when reopening. Keep the
+ * buffer attached for the lifetime of the locator. */
+export function createLocator(plan:Plan|ArrayBuffer,navigate:(x:number,z:number)=>void,{historical=false}:{historical?:boolean}={}){
   let index:ReturnType<typeof indexPlan>|undefined=indexPlan(plan)
   const name=historical?'Jerusalem reconstruction map':'Jerusalem street map'
   const element=document.createElement('div')
@@ -308,6 +417,7 @@ export function createLocator(plan:Plan,navigate:(x:number,z:number)=>void,{hist
   }
   let loading:HTMLElement|undefined
   function ready(){
+    if(index?.failed&&loading){loading.textContent='Streets unavailable';return}
     loading?.remove()
     // Fill the already displayed pose without delaying a queued camera update.
     if(shown)streets(shown)
@@ -319,7 +429,8 @@ export function createLocator(plan:Plan,navigate:(x:number,z:number)=>void,{hist
     loading.style.cssText=`position:absolute;left:50%;top:20%;transform:translateX(-50%);
       color:${ivory};font-size:11px;pointer-events:none`
     element.append(loading)
-    index.subscribe(ready)
+    if(index.failed)ready()
+    else index.subscribe(ready)
   }
   button.addEventListener('click',click)
   button.addEventListener('keydown',keydown)

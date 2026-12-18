@@ -11,12 +11,14 @@ import type {View} from './projection'
 import {createLocator} from './locator'
 import {bindScrubber} from './scrub'
 import {caption,fit,linkTo,mapView,paperView,defaultView} from './viewlink'
+import {quality,localView,modes,setQuality,type Quality} from './quality'
 import './viewer.css'
 
 export function viewer(camera:Navigator,reader:Reader,initial?:Destination,guide?:Guide,names:Labels={}){
   const {list,state}=reader
   const root=document.createElement('div')
   root.id='reader'
+  root.dataset.quality=reader.mobile?'mobile':'desktop'
   root.innerHTML=interfaceHTML(list)
   document.getElementById('app')!.append(root)
   const get=<T extends HTMLElement=HTMLElement>(s:string)=>root.querySelector<T>(s)!
@@ -44,7 +46,13 @@ export function viewer(camera:Navigator,reader:Reader,initial?:Destination,guide
   }
   function address(withPose=true){
     document.title=caption(state.selected)
-    history.replaceState(null,'',linkTo(camera,reader,mark,withPose,guide))
+    if(state.scrubbing)return
+    const url=localView(linkTo(camera,reader,mark,withPose,guide))
+    if(location.href===url.href)return
+    // A browser can throttle frequent History API writes. A blocked
+    // address update must never stop the viewer.
+    try{history.replaceState(null,'',url)}
+    catch{show('Use Copy link to share the current view.')}
   }
   function fly(dest:Stop){
     if(reduced.matches)camera.jump(dest)
@@ -125,7 +133,24 @@ export function viewer(camera:Navigator,reader:Reader,initial?:Destination,guide
     if(innerWidth>760)field.focus({preventScroll:true})
   }
   function settings(){
-    body.innerHTML=lightPanel(state.seconds,camera)
+    const chosen=quality(new URLSearchParams(location.search)).mode
+    body.innerHTML='<h3>Graphics</h3><div class="j-profile" role="group" aria-label="Graphics profile">'+
+      modes.map(mode=>'<button type="button" data-quality="'+mode+'" aria-pressed="'+(mode===chosen)+'">'+mode[0].toUpperCase()+mode.slice(1)+'</button>').join('')+
+      '</div><button class="j-profile-apply" hidden>Apply and reload this view</button><p class="j-profile-note"></p>'+
+      lightPanel(state.seconds,camera)
+    const apply=get<HTMLButtonElement>('.j-profile-apply')
+    const note=get('.j-profile-note')
+    let pick:Quality=chosen
+    const chooseProfile=(mode:Quality)=>{
+      pick=mode
+      for(const button of body.querySelectorAll<HTMLButtonElement>('.j-profile button'))button.setAttribute('aria-pressed',String(button.dataset.quality===mode))
+      apply.hidden=pick===chosen
+      note.textContent=pick==='auto'?'Auto selects '+(quality(new URLSearchParams('quality=auto')).mobile?'Mobile':'Desktop')+' on this device.':
+        pick==='mobile'?'Mobile reduces memory use and adjusts resolution to keep movement smooth.':'Desktop uses full detail and more graphics memory.'
+    }
+    for(const button of body.querySelectorAll<HTMLButtonElement>('.j-profile button'))button.onclick=()=>chooseProfile(button.dataset.quality as Quality)
+    chooseProfile(chosen)
+    apply.onclick=()=>setQuality(pick,localView(linkTo(camera,reader,mark,true,guide)))
     const sun=get<HTMLInputElement>('#j-sun')
     const hour=()=>{
       const t=Number(sun.value)
@@ -267,7 +292,7 @@ export function viewer(camera:Navigator,reader:Reader,initial?:Destination,guide
   let openToken=0
   async function change(r:Reading,next?:Guide){
     const token=++openToken
-    const id=setTimeout(()=>{if(state.pending&&token===openToken)show('Preparing '+date(primary(r).year)+'…',15000)},220)
+    const id=setTimeout(()=>{if(!state.scrubbing&&state.pending&&token===openToken)show('Preparing '+date(primary(r).year)+'…',15000)},220)
     const done=await reader.open(r)
     clearTimeout(id)
     if(token!==openToken)return
@@ -453,6 +478,7 @@ export function viewer(camera:Navigator,reader:Reader,initial?:Destination,guide
   function update(v:View,dt:number){
     scrub.tick(dt)
     if(root.hidden)return
+    if(state.scrubbing)return
     if(state.orbital&&state.error&&reported!==state.error)show(state.error,5500)
     reported=state.error
     labelsUpdate(v)

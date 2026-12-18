@@ -1,3 +1,5 @@
+import {mapBitmap} from '../globe.ts'
+
 type Sheet={file:string,width:number,height:number,west:number,south:number,east:number,north:number}
 const path='/survey/jerusalem/imagery/'
 const shrink=/* wgsl */ `
@@ -12,14 +14,14 @@ struct Out{ @builtin(position) p:vec4f, @location(0) uv:vec2f }
   return textureSample(image,filterMode,v.uv);
 }`
 
-export async function imagery(device:GPUDevice){
+export async function imagery(device:GPUDevice,mobile=false){
   const format='rgba8unorm'
   const module=device.createShaderModule({code:shrink,label:'Regional image reduction'})
   const pipeline=device.createRenderPipelineAsync({layout:'auto',vertex:{module,entryPoint:'vertex'},
     fragment:{module,entryPoint:'pixel',targets:[{format}]}})
   const manifest:Sheet[]=await (await fetch(path+'manifest.json')).json()
   if(manifest.length!==4)throw Error('The complete four-scale geographic survey is required')
-  const sampler=device.createSampler({minFilter:'linear',magFilter:'linear',mipmapFilter:'linear',maxAnisotropy:4})
+  const sampler=device.createSampler({minFilter:'linear',magFilter:'linear',mipmapFilter:'linear',maxAnisotropy:mobile?2:4})
   async function fetchImage(item:Sheet,full=false){
     const r=await fetch(full?path+item.file:'/preview/'+item.file.replace('.jpg','.webp'))
     if(!r.ok)throw Error('Could not load '+item.file)
@@ -32,7 +34,9 @@ export async function imagery(device:GPUDevice){
   const views:GPUTextureView[]=[]
   const op=await pipeline
   for(const [i,item] of manifest.entries()){
-    const bitmap=await createImageBitmap(images[i],{colorSpaceConversion:'none'})
+    // Keep the city sheet sharper than the three distant regional sheets.
+    const width=mobile?[768,768,896,1280][i]:undefined
+    const bitmap=await mapBitmap(images[i],width,width&&Math.round(width*item.height/item.width))
     if(Math.abs(bitmap.width*item.height/item.width-bitmap.height)>1){
       bitmap.close()
       throw Error('Geographic extent mismatch for '+item.file)
@@ -58,7 +62,7 @@ export async function imagery(device:GPUDevice){
   // Fetch at most one detailed sheet at a time. A close streetscape is
   // shaded with the land-use mask and does not need a 4K satellite sheet.
   async function refine(d:number){
-    if(busy||transition||d<3300||d>2200000)return
+    if(mobile||busy||transition||d<3300||d>2200000)return
     const i=d>390000?0:d>132000?1:d>39500?2:3
     if(upgraded.has(i))return
     upgraded.add(i);busy=true
@@ -91,6 +95,10 @@ export async function imagery(device:GPUDevice){
     }
   }
   return {get group(){return group},layout,orbit,refine,fade,
+    get bytes(){
+      const size=(tex:GPUTexture)=>tex.width*tex.height
+      return Math.ceil((textures.reduce((n,t)=>n+size(t),0)+(transition?size(transition.old):0))*16/3)
+    },
     upload:(bitmap:ImageBitmap,name:string)=>uploadImage(device,op,sampler,bitmap,name)}
 }
 
@@ -100,6 +108,7 @@ function uploadImage(device:GPUDevice,op:GPURenderPipeline,sampler:GPUSampler,bi
   const tex=device.createTexture({label:name,size:[width,height],format:'rgba8unorm',mipLevelCount:levels,
     usage:GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.COPY_DST|GPUTextureUsage.RENDER_ATTACHMENT})
   try{device.queue.copyExternalImageToTexture({source:bitmap},{texture:tex},[width,height])}
+  catch(error){tex.destroy();throw error}
   finally{bitmap.close()}
   const cmd=device.createCommandEncoder()
   for(let j=1;j<levels;j++){

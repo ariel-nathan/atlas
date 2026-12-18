@@ -3,23 +3,25 @@ import type {Layer} from './layer'
 import type {Renderer,Objects,Plane} from './renderer'
 import type {Ground,Plan} from './types'
 import type {Frame,Reading,Entry} from './story'
+import {Superseded} from './city-queue.ts'
 import {match,primary} from './story.ts'
 import type {Navigator} from './navigator'
 
 export type Scene={
-  layer:Layer,draw:Objects,ground:Ground,plan?:Plan,update:(v:View,t:number)=>void,
-  dispose?:()=>void,stats?:{houses:number,sites:number,trees:number,bytes:number}
+  layer:Layer,draw:Objects,ground:Ground,plan?:Plan|ArrayBuffer,update:(v:View,t:number)=>void,
+  ensure?:()=>Promise<void>|void,ready?:()=>boolean,dispose?:()=>void,stats?:{houses:number,sites:number,trees:number,bytes:number}
 }
 export type LoadScene=(entry:Entry)=>Promise<Scene>
 export type Reader=ReturnType<typeof createReader>
 
 export function createReader(renderer:Renderer,camera:Navigator,list:Entry[],modern:Scene,load:LoadScene,
-  budget=544*1024*1024){
+  budget=544*1024*1024,mobile=false,focus?:(years:number[])=>void,hint?:(year:number)=>void){
   const pages=new Map<number,Promise<Scene>>([[modern.layer.year,Promise.resolve(modern)]])
   const scans=new Map<number,Promise<Layer>>()
   const plates=new Map<number,Layer>()
   const live=new Map<number,Scene>([[modern.layer.year,modern]])
   const state={
+    scrubbing:false,dragYear:0,settledMs:0,requested:0,openedAt:0,
     selected:{left:{year:modern.layer.year,map:false},active:0} as Reading,
     sheet:'auto' as 'auto'|'city'|'wide',
     pending:undefined as Reading|undefined,split:.5,error:'',orbital:false,revision:0,seconds:15*86400+10*3600+36*60,
@@ -28,24 +30,29 @@ export function createReader(renderer:Renderer,camera:Navigator,list:Entry[],mod
   let serial=0
   const recent=new Map<number,number>()
   let stamp=0
-  function trim(){
+  function memory(){
+    let n=0
+    for(const scene of live.values())n+=scene.stats?.bytes??0
+    for(const plate of plates.values())n+=plate.bytes??0
+    return n
+  }
+  function trim(pressure=false,reserve=0){
     const keep=new Set([modern.layer.year,state.pending?.left.year,state.pending?.right?.year,
       ...state.scenes.map(s=>s.layer.year)])
-    let used=0
-    for(const scene of live.values())used+=scene.stats?.bytes??0
-    for(const plate of plates.values())used+=plate.bytes??0
+    let used=memory()
+    const limit=pressure?0:Math.max(0,budget-reserve)
     // A comparison may own the same terrain buffers as a scan. Only
     // release the image resources of a plate that is no longer visible.
     for(const [year,plate] of plates){
-      if(used<=budget)break
+      if(used<=limit)break
       if(!plate.bytes||state.shown.some(p=>p.layer===plate)||[state.pending?.left,state.pending?.right].some(f=>f?.map&&f.year===year))continue
       used-=plate.bytes??0
       scans.delete(year);plates.delete(year);plate.dispose()
     }
-    if(used<=budget)return
+    if(used<=limit)return
     const ages=[...live.keys()].filter(y=>!keep.has(y)).sort((a,b)=>(recent.get(a)??0)-(recent.get(b)??0))
     for(const year of ages){
-      if(used<=budget)break
+      if(used<=limit)break
       const scene=live.get(year)!
       used-=scene.stats?.bytes??0
       pages.delete(year);live.delete(year);recent.delete(year)
@@ -57,16 +64,30 @@ export function createReader(renderer:Renderer,camera:Navigator,list:Entry[],mod
   let loading=false
   const missed=new Set<number>()
   async function warm(entry:Entry){
-    if(loading||state.pending||pages.has(entry.year)||missed.has(entry.year))return
+    if(loading||state.pending||state.scrubbing||pages.has(entry.year)||missed.has(entry.year))return
     loading=true
     try{await page({year:entry.year,map:false})}
-    catch{missed.add(entry.year)} // A direct request remains free to retry.
+    catch(error){if(!(error instanceof Superseded))missed.add(entry.year)} // A direct request remains free to retry.
     finally{loading=false;trim()}
   }
   const seen=new Set<number>()
-  let idleAfter=0
+  let idleAfter=0,hinted=-1
   function idle(now:number){
-    if(loading||state.pending||idleAfter>now)return
+    if(state.scrubbing||state.pending||idleAfter>now)return
+    if(mobile){
+      // No speculative scene creation on a phone. Drop any invisible
+      // scene that no longer fits after uploads of fine detail.
+      idleAfter=now+.7
+      if(memory()>budget)trim()
+      if(hint&&hinted!==state.revision&&!document.hidden&&!camera.flight&&!state.orbital){
+        hinted=state.revision
+        const i=list.indexOf(active())
+        const next=[list[i+1],list[i-1]].find(e=>e?.period&&!pages.has(e.year))
+        if(next)hint(next.year)
+      }
+      return
+    }
+    if(loading)return
     idleAfter=now+.4
     if(document.hidden||camera.flight||!state.scenes.length||camera.current?.range>860000)return
     const i=list.indexOf(active())
@@ -106,7 +127,9 @@ export function createReader(renderer:Renderer,camera:Navigator,list:Entry[],mod
       // Each map has its own uniform and texture. It can be displayed
       // next to the corresponding built reconstruction from the same year.
       const sheet=renderer.layer(frame.year,[])
-      scans.set(frame.year,sheet.archive().then(()=>{
+      const wanted=()=>!mobile||
+        [state.pending?.left,state.pending?.right,state.selected.left,state.selected.right].some(f=>f?.map&&f.year===frame.year)
+      scans.set(frame.year,sheet.archive(wanted).then(()=>{
         plates.set(frame.year,sheet)
         trim()
         return sheet
@@ -119,25 +142,32 @@ export function createReader(renderer:Renderer,camera:Navigator,list:Entry[],mod
   }
   async function prepare(f:Frame){
     const [scene,paper]=await Promise.all([page(f),scan(f)])
+    if(scene.ensure)await scene.ensure()
     if(paper)paper.surface=scene.layer.surface
     return {scene,plane:{layer:paper??scene.layer,west:0,east:1,draw:scene.draw,opacity:paper?1:0}}
   }
   async function open(next:Reading,requireCity=false){
     const revision=++serial
+    const requested=state.requested=performance.now()
     state.pending=next;state.error=''
     idleAfter=performance.now()*.001+1.1
     const frames=next.right?[next.left,next.right]:[next.left]
+    focus?.(frames.map(f=>f.year))
+    // Free an old comparison or scan before allocating the replacement.
+    if(mobile&&frames.some(f=>!live.has(f.year)||f.map&&!plates.has(f.year)))trim(false,40*1024*1024)
     // A date selection in orbit changes only the lighting mask. Do not
     // allocate or upload an unseen city on every scrub. A flight, plate
     // or request for the street plan will load the precise selection.
     if(!requireCity&&camera.current?.range>1_200_000&&camera.goal?.range>1_200_000&&
-        !frames.some(f=>f.map)&&frames.some(f=>!live.has(f.year))){
+        !frames.some(f=>f.map)&&frames.some(f=>!live.has(f.year)||mobile&&f.year===modern.layer.year&&!modern.plan)){
       state.orbital=true
       state.selected=next
       state.pending=undefined
       state.scenes=[]
       state.shown=frames.map(({year})=>({layer:modern.layer,orbitYear:year,west:0,east:1,draw:modern.draw}))
       state.revision++
+      state.openedAt=requested
+      state.settledMs=Math.round(performance.now()-requested)
       camera.flat=modern.ground
       return true
     }
@@ -150,6 +180,8 @@ export function createReader(renderer:Renderer,camera:Navigator,list:Entry[],mod
       state.selected=next
       state.pending=undefined
       state.revision++
+      state.openedAt=requested
+      state.settledMs=Math.round(performance.now()-requested)
       for(const s of state.scenes)recent.set(s.layer.year,++stamp)
       trim()
       const [a,b]=state.scenes
@@ -187,7 +219,8 @@ export function createReader(renderer:Renderer,camera:Navigator,list:Entry[],mod
       if(!p.opacity&&!shown.has(s)){s.update(v,t);shown.add(s)}
     }
     renderer.render(v,t,state.seconds,a.draw,state.shown)
+    return true
   }
   function active(){return match(list,primary(state.selected))}
-  return {list,state,open,land,render,active,page,scan,live,trim,warm,idle}
+  return {list,state,open,land,render,active,page,scan,live,trim,warm,hint,idle,memory,mobile}
 }

@@ -173,6 +173,7 @@ export function makeTerrain(ground:Ground,limit=320000):TerrainRing[]{
  * the terrain buffers. Only the elevations need to stay on the CPU. */
 export function terrainGround(rings:TerrainRing[]|import('./relief.ts').Relief[]):Ground{
   const heights=rings.map(ring=>{
+    if('samples' in ring&&ring.samples)return ring.samples.heights
     const packed='values' in ring
     const vertices=packed?ring.values:ring.vertices
     const stride=packed?2:8,offset=packed?0:1

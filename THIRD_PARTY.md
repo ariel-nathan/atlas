@@ -11,7 +11,7 @@ The [MIT license](LICENSE) covers original Atlas software. Third-party material 
 
 ## Globe and preview images
 
-The [orbital credits](public/globe/credits.txt) document NASA Earth Observatory, NSIDC, GEBCO, NASA GIBS, NOAA VIIRS and Matt Eason’s CC0 Daily Cloud Maps. The lower-resolution WebP files in `public/preview/` derive from the same orbital and regional images. Their source credits also apply when those images appear in a rendered preview.
+The [orbital credits](public/globe/credits.txt) document NASA Earth Observatory, NSIDC, GEBCO, NASA GIBS, NOAA VIIRS and Matt Eason’s CC0 Daily Cloud Maps. The lower-resolution WebP files in `public/preview/` derive from these orbital and regional images and from the historical surveys credited above. The `survey-*.webp` files preserve the extent and alignment in each [archive registration record](public/survey/jerusalem/archive/). Their source credits also apply when those images appear in a rendered preview.
 
 The [launch artwork](public/launch/jerusalem.jpg) and [instrumental trailer](public/launch/atlas.mp4) use the Atlas renderer. Keep the [video and map credits](public/launch/credits.txt) with these media. The promotional images and soundtrack are separate from the software license.
 
