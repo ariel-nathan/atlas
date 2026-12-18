@@ -56,11 +56,11 @@ try{
     assert.deepEqual(report.errors,[])
     return page
   }
-  const finish=async(p,name)=>{
+  const finish=async(p,name,close=true)=>{
     assert.deepEqual(report.errors,[])
     assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1))
     await p.screenshot({path:dir+name+'.jpg',quality:92})
-    await p.close()
+    if(close)await p.close()
     report.checks.push(name)
   }
   const phone=await open('phone','',390,844)
@@ -89,21 +89,28 @@ try{
   await finish(quiet,'reduced-motion')
   const fallback=await open('fallback','',390,844)
   assert.ok(!report.fallback.files.some(f=>/\.pack$|\.mp4$|worker-|\/survey\//.test(f.path)))
-  assert.ok(await fallback.locator('a[href="/launch/atlas.mp4"]').isVisible())
+  const watch=fallback.locator('a[href="/launch/"]')
+  assert.ok(await watch.isVisible())
   assert.ok(await fallback.locator('h2').innerText().then(s=>s.includes('WebGPU')))
-  // Only after verifying that unsupported browsers avoid the media download,
-  // check that the same browser can decode a frame from the linked tour.
-  const tour=await fallback.locator('a[href="/launch/atlas.mp4"]').evaluate(async link=>{
-    const video=document.createElement('video')
-    video.muted=true
-    video.src=link.href
+  await finish(fallback,'unsupported',false)
+  await watch.click()
+  await fallback.waitForFunction(()=>{
+    const v=document.querySelector('video')
+    return v?.readyState>=2&&v.seekable.length&&v.seekable.end(0)>12
+  })
+  const tour=await fallback.locator('video').evaluate(async video=>{
     await video.play()
     video.pause()
+    video.currentTime=12
     return {duration:video.duration,width:video.videoWidth,height:video.videoHeight}
+  })
+  await fallback.waitForFunction(()=>{
+    const v=document.querySelector('video')
+    return !v.seeking&&Math.abs(v.currentTime-12)<.1
   })
   assert.ok(tour.duration>=14&&tour.duration<16&&tour.width>0&&tour.height>0)
   report.tour=tour
-  await finish(fallback,'unsupported')
+  await finish(fallback,'film')
   console.log('Passed',report.checks.join(', '))
 }finally{
   writeFileSync(dir+'report.json',JSON.stringify(report,null,2))

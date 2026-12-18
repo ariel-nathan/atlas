@@ -21,7 +21,7 @@ export function fail(error:unknown){
   const panel=boot.querySelector('.launch-progress,.launch-error')!
   panel.className='launch-error'
   const compatibility=error instanceof CompatibilityError
-  panel.innerHTML='<h2 tabindex="-1"></h2><p></p><nav><a href="/launch/atlas.mp4">Watch the 15s tour</a><button type="button">Try again</button></nav>'+
+  panel.innerHTML='<h2 tabindex="-1"></h2><p></p><nav><a href="/launch/">Watch the 15s tour</a><button type="button">Try again</button></nav>'+
     '<small><a href="/survey/jerusalem/library/index.html">Read the research</a><a href="https://github.com/ariel-nathan/atlas">View on GitHub</a></small>'
   const heading=panel.querySelector('h2')!
   heading.textContent=compatibility?'This view needs WebGPU':'Atlas couldn’t finish loading'
