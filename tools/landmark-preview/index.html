@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Atlas · Landmark preview</title>
+  <link rel="icon">
+  <style>
+    @font-face{font-family:Inter;src:url(../../public/fonts/inter.woff2)}
+    @font-face{font-family:Plex;src:url(../../public/fonts/plex.woff2)}
+    *{box-sizing:border-box}body{margin:0;background:#0c161c;color:#f7f4eb;font:500 14px Inter,system-ui,sans-serif}
+    main{position:fixed;inset:0;display:grid;align-content:space-between;gap:6px;padding:clamp(10px,2.5vw,32px);pointer-events:none}
+    canvas{pointer-events:auto;cursor:grab}canvas:active{cursor:grabbing}
+    header,footer{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px}
+    section,nav{display:flex;align-items:center;background:#0e1d23ed;border:1px solid #effff823;border-radius:15px;padding:10px 15px;gap:12px;box-shadow:0 6px 24px #03111630}
+    section{min-width:0}section div{min-width:0}
+    small{display:block;font:12px Plex,monospace;color:#bdcbce}h1{font-size:16px;margin:0 0 3px;letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    section div+div{border-left:1px solid #ffffff24;padding-left:14px}span{color:#ffda91}
+    output{text-shadow:0 1px 5px #000;font:12px Plex,monospace;color:#cfdddd}
+    nav{padding:6px;gap:4px;pointer-events:auto}button{color:inherit;font:inherit;cursor:pointer;padding:10px 12px;background:transparent;border:0;border-radius:9px}
+    button:hover,button[aria-pressed=true]{background:#effff813;color:#ffda91}
+    #copy{background:#ffda91;color:#102026;font-weight:650}button:focus-visible{outline:2px solid #fff}
+    #fatal{position:fixed;inset:30% auto auto 50%;transform:translateX(-50%);background:#13272e;border:1px solid #ffda9166;padding:20px;border-radius:14px;line-height:1.6}
+    @media(max-width:800px){header,footer{flex-direction:column}section{max-width:100%}small{font-size:11px}section div+div{display:none}
+    footer output{font-size:11px;text-align:center}header{gap:7px}h1{font-size:15px}}
+  </style>
+</head>
+<body>
+  <main id="app">
+    <header>
+      <section>
+        <img width="34" height="34" alt="Atlas">
+        <div><h1 id="name">Preparing landmark…</h1><small id="point">ATLAS · LOCAL PREVIEW</small></div>
+        <div><small id="bounds"></small><small id="triangles"></small></div>
+      </section>
+      <nav aria-label="Model view">
+        <button id="grid" aria-pressed="true">1 m grid</button>
+        <button id="fit">Fit</button>
+        <button id="copy">Copy view</button>
+      </nav>
+    </header>
+    <footer>
+      <output id="pose"></output>
+      <output id="tips"><span>Drag</span> orbit · <span>Shift + drag</span> pan · <span>Scroll</span> zoom</output>
+    </footer>
+  </main>
+  <div id="fatal" role="alert" hidden></div>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

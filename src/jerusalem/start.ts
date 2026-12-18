@@ -11,10 +11,14 @@ import {ORIGIN,type Ground} from './types'
 import {modern,stops} from './modern'
 import {createUrban} from './urban'
 import {connect} from '../device'
-import {loadElevation} from './elevation'
+import {decodeElevation} from './elevation'
+import {survey} from './transfer'
+import {stage} from '../launch'
+import {firstVisit,arrival} from './welcome'
+import './welcome.css'
 import {Navigator} from './navigator'
 import {makeTerrain,terrainGround} from './terrain'
-import {makeRenderer} from './renderer'
+import {makeRenderer,prepareMaps} from './renderer'
 import {historyWorker,openLibrary} from './history'
 import {createReader} from './reader'
 import {catalogue} from './story'
@@ -24,10 +28,25 @@ import {viewer} from './viewer'
 type NavigatorWithMemory=typeof navigator & {deviceMemory?:number}
 
 export async function startJerusalem(params:URLSearchParams){
-  const [engine,raw,map,names,library]=await Promise.all([
-    connect(),loadElevation(),fetch('/survey/jerusalem/map.bin').then(r=>r.arrayBuffer()),
-    fetch('/survey/jerusalem/names.json').then(r=>r.json()).then(data=>data.labels).catch(()=>({})),openLibrary()
+  const intro=firstVisit(params)
+  const engine=await connect()
+  stage(18,'Loading the terrain and city maps…')
+  let progress=18
+  function track<T>(request:Promise<T>,weight:number){
+    return request.then(value=>{
+      stage(progress+=weight,'Loading the terrain and city maps…')
+      return value
+    })
+  }
+  const [height,map,names,library,maps]=await Promise.all([
+    track(survey('dem'),13),track(survey('map'),13),
+    fetch('/survey/jerusalem/names.json').then(r=>r.json()).then(data=>data.labels).catch(()=>({})),
+    track(openLibrary(),9),track(prepareMaps(engine),17)
   ])
+  const raw=decodeElevation(height)
+  // Structured clone retains the original for ground picking on this thread.
+  library.worker.postMessage(height)
+  stage(74,'Shaping the hills of Jerusalem…')
   const sites=buildAnchors(modern,raw)
   const points=stops(sites)
   const rings=makeTerrain(level(sites,raw,plaza))
@@ -44,7 +63,8 @@ export async function startJerusalem(params:URLSearchParams){
   const ground=cut?lower(cut,walk):walk
   camera.flat=ground
   const plan=decodePlan(map)
-  const renderer=await makeRenderer(engine,rings,modernCover(plan))
+  stage(80,'Preparing the city…')
+  const renderer=await makeRenderer(engine,rings,modernCover(plan),maps)
   if(cut)renderer.today.recess(cut,archCut())
   const urban=createUrban(engine.device,map,rings,sites,base)
   const clock={elapsed:0}
@@ -54,13 +74,17 @@ export async function startJerusalem(params:URLSearchParams){
   const limited=engine.adapter.info.isFallbackAdapter||ram!==undefined&&ram<=4
   const budget=(limited?224:544)*1024*1024
   const reader=createReader(renderer,camera,list,{layer:renderer.today,ground,plan,...urban},builder.load,budget)
-  const {r,stop,guide}=configure(params,camera,reader)
+  const {r,stop,guide}=configure(intro?new URLSearchParams('year=1912&sun=879'):params,camera,reader)
+  stage(91,intro?'Preparing Jaffa Gate in 1912…':'Preparing your view…')
   if(!await reader.open(r))throw Error(reader.state.error||'Unable to open Jerusalem')
   const hud=viewer(camera,reader,stop,guide,names)
+  if(intro)arrival(camera,reader,hud)
   const game={camera,engine,renderer,clock,ground,urban,plan,sites,points,fps:0,frames:0,reader,hud}
   if(import.meta.env.DEV)Object.assign(window,{jerusalem:game})
   addEventListener('resize',()=>engine.resize())
-  document.querySelector('#boot')?.remove()
+  stage(100,'Opening Atlas…')
+  const compact=limited||(navigator as NavigatorWithMemory & {connection?:{saveData:boolean}}).connection?.saveData
+  let steady=0,range=0
   let revision=-1
   let then=performance.now(),mark=then,frames=0
   function frame(now:number){
@@ -75,6 +99,12 @@ export async function startJerusalem(params:URLSearchParams){
       reader.trim()
     }
     reader.render(v,clock.elapsed)
+    if(game.frames===1)document.querySelector('#boot')?.remove()
+    // Hold compact textures during flights. Refine the scale the visitor stops at.
+    if(camera.flight||Math.abs(v.d-range)>range*.08){steady=0;range=v.d}
+    else if(!compact&&!document.hidden&&v.d>=3300&&(steady+=dt)>1.15){
+      renderer.refine(v.d);steady=0
+    }
     reader.idle(now*.001)
     if(v.d<860000&&!reader.state.scenes.some(s=>s.layer===renderer.today))urban.prime(v,clock.elapsed)
     hud.update(v,dt)

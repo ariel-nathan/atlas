@@ -28,11 +28,15 @@ export interface Pipelines {solid:GPURenderPipeline;road:GPURenderPipeline;model
 export type Objects=(pass:GPURenderPassEncoder,tech:Pipelines,shadow:boolean)=>void
 
 export type Plane={layer:Layer,draw:Objects,west:number,east:number,opacity?:number,orbitYear?:number,sheet?:'auto'|'city'|'wide'}
-export async function makeRenderer(engine:Engine,rings:ReturnType<typeof makeTerrain>,mask?:Mask){
+export function prepareMaps({device,format}:Engine){
+  const sheets=imagery(device)
+  const globe=createGlobe(device,format,SAMPLES,sheets.then(t=>t.orbit))
+  return Promise.all([sheets,globe])
+}
+export async function makeRenderer(engine:Engine,rings:ReturnType<typeof makeTerrain>,mask:Mask,prepared:Awaited<ReturnType<typeof prepareMaps>>){
   const {device,context,canvas,format}=engine
   const geoLayout=levelLayout(device)
-  const sheets=imagery(device)
-  const globeReady=createGlobe(device,format,SAMPLES,sheets.then(t=>t.orbit))
+  const [tiles,globe]=prepared
   const sky=createSky(device,format,SAMPLES)
   const light=device.createShaderModule({label:'Jerusalem light and materials',code:[skyHorizonWGSL,roofs,lighting,land,ridge].join('\n')})
   const postShader=device.createShaderModule({label:'Contact shadows',code:composite})
@@ -71,8 +75,8 @@ export async function makeRenderer(engine:Engine,rings:ReturnType<typeof makeTer
         depthBias:fragment?bias:2,depthBiasSlopeScale:fragment ? (bias ? .6 : 0) : 1.1}
     })
   }
-  const [globe,tiles,post,city,roads,model,depth,modelDepth,block,pavement,blocksDepth]=await Promise.all([
-    globeReady,sheets,finishing,
+  const [post,city,roads,model,depth,modelDepth,block,pavement,blocksDepth]=await Promise.all([
+    finishing,
     pipe('Architecture','architecture',[solid],'light'),
     pipe('Paving','architecture',[solid],'light',undefined,6),
     pipe('Instanced details','model',[solid,pose,next],'light'),
@@ -109,6 +113,7 @@ export async function makeRenderer(engine:Engine,rings:ReturnType<typeof makeTer
     ]})
   }
   function render(v:View,elapsed:number,seconds:number,draw:Objects,layers?:Plane[]){
+    tiles.fade();globe.fade()
     if(width!==canvas.width||height!==canvas.height)resize()
     const {eye,target:aim,d,aspect,fov}=v
     const {sun,daylight}=sunlight(seconds)
@@ -182,6 +187,10 @@ export async function makeRenderer(engine:Engine,rings:ReturnType<typeof makeTer
     output.setPipeline(post);output.setBindGroup(0,screen);output.draw(3);output.end()
     device.queue.submit([cmd.finish()])
   }
-  return {render,globe,layer,today}
+  function refine(d:number){
+    if(d>2200000)void globe.refine()
+    else void tiles.refine(d)
+  }
+  return {render,globe,layer,today,refine}
 }
 export type Renderer=Awaited<ReturnType<typeof makeRenderer>>

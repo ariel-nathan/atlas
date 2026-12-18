@@ -126,9 +126,9 @@ export class Navigator {
     this.flight={from:a,to:b,elapsed:0,duration:duration??clamp(1.35+factor*.45+gap*.00025,1,8),arch:Math.max(0,gap*.45-Math.sqrt(b.range*a.range))}
     this.touring=tour
   }
-  tour(stop:Stop){
+  tour(stop:Stop,duration=23){
     this.jump(earth)
-    this.fly(stop,23,true)
+    this.fly(stop,duration,true)
   }
   follow(x:number,z:number,range?:number){
     this.abort()
