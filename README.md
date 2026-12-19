@@ -86,7 +86,13 @@ npm run test:jerusalem:production -- https://atlas.arielnathan.com/
 
 The build compresses the map and terrain and verifies lossless recovery. It preserves the original downloads. The viewer starts with smaller orbital and regional textures and requests detailed imagery on desktop when the camera settles at the corresponding scale. Use `npm run bake:previews` with FFmpeg after replacing the credited source rasters. Run `npm run share:card` after a build to refresh the social preview with local artwork.
 
-The project maintainer deploys the built directory with `cf deploy ./dist` using the checked-in Cloudflare configuration. Forks should change the Worker name, hostname and public metadata in `index.html` before deploying. The contributor preview stays local.
+### Production deployment
+
+Every push to `main` in `ariel-nathan/atlas`, including a merged pull request, triggers Cloudflare Workers Builds. Cloudflare runs `npm run build` and publishes `dist/` to [atlas.arielnathan.com](https://atlas.arielnathan.com/) after the build succeeds. Other branches and open pull requests do not deploy.
+
+Check the commit on GitHub or the **Builds** tab of the `atlas-jerusalem` Worker for the result. Cloudflare stores the Git connection and build commands. [cloudflare.config.ts](cloudflare.config.ts) sets the Worker name and hostname. Maintainers can still run `cf deploy ./dist` for a manual release after building locally.
+
+Forks should change the Worker name, hostname and public metadata in `index.html` before deploying.
 
 ## License and credits
 
