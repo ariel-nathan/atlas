@@ -3,6 +3,7 @@ import type {Ground} from './types.ts'
 import {ORIGIN} from './types.ts'
 import {EARTH,viewAt} from './projection.ts'
 import type {View} from './projection.ts'
+import {bindCameraInput} from './camera-input.ts'
 
 export type Stop={x:number,z:number,range:number,yaw?:number,pitch?:number,lift?:number,fixedEye?:boolean}
 type Pose={x:number,z:number,range:number,yaw:number,pitch:number,lift:number}
@@ -30,10 +31,8 @@ export class Navigator {
   onPick=(x:number,z:number)=>{}
   onTourEnd=()=>{}
   private keys=new Set<string>()
-  private points=new Map<number,{x:number,y:number}>()
-  private down?:{x:number,y:number}
-  private twist=false
-  private start:Pose={...earth}
+  orbitDrag=false
+  touching=false
   constructor(readonly canvas:HTMLCanvasElement){
     this.view=viewAt([0,0,0],EARTH,0,1.565,canvas.width/canvas.height,this.lon,this.lat,innerHeight)
     canvas.oncontextmenu=e=>e.preventDefault()
@@ -42,31 +41,7 @@ export class Navigator {
       const delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?innerHeight:1)
       this.zoom(Math.exp(clamp(delta*(e.ctrlKey?.008:.0028),-.88,.88)))
     },{passive:false})
-    canvas.addEventListener('pointerdown',e=>{
-      canvas.setPointerCapture(e.pointerId)
-      this.points.set(e.pointerId,{x:e.clientX,y:e.clientY})
-      this.down=this.points.size===1?{x:e.clientX,y:e.clientY}:undefined
-      this.twist=e.button===2||e.button===1||e.shiftKey
-    })
-    canvas.addEventListener('pointermove',e=>{
-      const p=this.points.get(e.pointerId)
-      if(!p)return
-      const x=e.clientX,y=e.clientY
-      if(this.down&&Math.hypot(x-this.down.x,y-this.down.y)<4)return
-      this.down=undefined
-      if(this.points.size>1){
-        const q=[...this.points.values()].find(t=>p!==t)!
-        this.zoom(clamp(Math.hypot(q.x-p.x,q.y-p.y)/Math.max(1,Math.hypot(q.x-x,q.y-y)),.66,1.5))
-      }else if(this.twist)this.rotate((p.x-x)*.006,(y-p.y)*.0045)
-      else this.pan(p.x-x,p.y-y)
-      p.x=x;p.y=y
-    })
-    canvas.addEventListener('pointerup',e=>{
-      this.points.delete(e.pointerId)
-      if(this.down&&!this.twist&&e.button===0)this.onPick(e.clientX,e.clientY)
-      this.down=undefined
-    })
-    canvas.addEventListener('lostpointercapture',e=>{this.points.delete(e.pointerId)})
+    bindCameraInput(canvas,this)
     addEventListener('keydown',e=>{
       if(e.altKey||e.metaKey||e.ctrlKey||e.defaultPrevented||e.target instanceof HTMLInputElement||e.target instanceof HTMLSelectElement||e.target instanceof HTMLTextAreaElement||e.target instanceof HTMLElement&&e.target.getAttribute('role')==='slider')return
       if(['w','a','s','d','q','e','arrowleft','arrowright','arrowup','arrowdown'].includes(e.key.toLowerCase())){
@@ -98,10 +73,20 @@ export class Navigator {
     this.goal.yaw+=yaw
     this.goal.pitch=clamp(this.goal.pitch+pitch,.045,1.565)
   }
-  pan(px:number,py:number){
+  pan(px:number,py:number,touch=false){
     this.manual()
     const g=this.goal
     const scale=2*Math.tan(this.view.fov/2)*this.current.range/innerHeight
+    if(touch&&this.current.range<12500){
+      // In a low street view, a ground-only drag mostly moves into the
+      // building. Translate vertically in the camera plane near eye level
+      // and return to ground panning as the view approaches overhead.
+      const pitch=this.view.pitch,c=Math.cos(pitch),s=Math.sin(pitch)
+      const weight=(1-smooth(.23,.68,pitch))*(1-smooth(120,400,g.range))
+      const lift=clamp(g.lift-py*scale*c*weight,Math.min(1.25,g.lift),80)
+      py=(py+(lift-g.lift)*c/scale)/Math.max(.35,s)
+      g.lift=lift
+    }
     const dx=scale*(px*Math.cos(g.yaw)+py*Math.sin(g.yaw))
     const dz=scale*(-px*Math.sin(g.yaw)+py*Math.cos(g.yaw))
     if(this.current.range>52000){
@@ -155,7 +140,7 @@ export class Navigator {
       }
       this.current=route
       if(t>=1){this.flight=undefined;const tour=this.touring;this.touring=false;if(tour)this.onTourEnd()}
-    }else this.current=blend(this.current,this.goal,1-Math.exp(-dt*10))
+    }else this.current=blend(this.current,this.goal,1-Math.exp(-dt*(this.touching?30:10)))
     const p=this.current
     p.range=clamp(p.range,this.minRange,28e6)
     if(p.range<12500){this.lon=ORIGIN.lon;this.lat=ORIGIN.lat}

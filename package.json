@@ -9,6 +9,7 @@
   "scripts": {
     "test": "node --test tests/*.test.mjs",
     "test:mobile": "node tools/mobile-benchmark.mjs",
+    "test:mobile:camera": "node tools/mobile-camera.mjs",
     "test:mobile:touch": "node tools/mobile-touch.mjs",
     "test:mobile:stress": "node tools/mobile-stress.mjs",
     "test:launch": "node tools/launch-browser.mjs",

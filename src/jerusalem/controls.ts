@@ -2,6 +2,8 @@ import {icon} from '../icons'
 import type {Entry} from './story'
 
 const paths:Record<string,string>={
+  pan:'<path d="M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3"/>',
+  orbit:'<circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/><path d="M16 6.5C20 7.4 22 9.4 22 12c0 3.2-4.5 6-10 6S2 15.2 2 12s4.5-6 10-6m-3-3 3 3-3 3"/>',
   stories:'<circle cx="5" cy="6" r="2.5"/><circle cx="19" cy="18" r="2.5"/><path d="M7.5 6H16a3 3 0 1 1 0 6H8a3 3 0 1 0 0 6h8.5"/>',
   compare:'<rect x="2.5" y="5" width="19" height="14" rx="2.3"/><path d="M12 2v20m-6-10h3m6 0h3m-9-2L7 12l2 2m6-4 2 2-2 2"/>',
   split:'<path d="m8 7-5 5 5 5m8-10 5 5-5 5"/>',
@@ -47,11 +49,15 @@ export function interfaceHTML(list:Entry[]){
       <svg width="38" height="38" viewBox="0 0 44 44" aria-hidden="true"><text x="22" y="10" text-anchor="middle">N</text><path d="M22 13 16 27l6-3 6 3z" fill="#f7d28a"/><path d="M22 37 16 27l6-2 6 2Z" fill="#859394"/></svg>
     </button>
     <div class="j-glass">
-      ${button('orbit','globe','Orbit Earth','',20)}
+      ${button('orbit','globe','View Earth from space','',20)}
       ${button('home','town','Jerusalem overview','',19)}
       <hr>
       ${button('in','plus','Zoom in','',20)}
       ${button('out','minus','Zoom out','',20)}
+    </div>
+    <div class="j-glass j-drag" role="group" aria-label="One-finger drag">
+      ${button('pan-drag','pan','Pan with one finger','Pan',18)}
+      ${button('orbit-drag','orbit','Orbit and tilt with one finger','Orbit',20)}
     </div>
   </aside>
   <div class="j-names"></div>

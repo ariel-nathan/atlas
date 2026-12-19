@@ -52,6 +52,7 @@ export function arrival(camera:Navigator,reader:Reader,hud:ReturnType<typeof vie
     const off={capture:true,signal:dismiss.signal}
     const outside=(e:Event)=>{if(!prompt.contains(e.target as Node))remove()}
     addEventListener('pointerdown',outside,off)
+    addEventListener('touchstart',outside,{...off,passive:true})
     addEventListener('keydown',outside,off)
     addEventListener('wheel',remove,{...off,passive:true})
     prompt.onclick=async()=>{
@@ -68,6 +69,7 @@ export function arrival(camera:Navigator,reader:Reader,hud:ReturnType<typeof vie
     else if(!skip.contains(e.target as Node)&&e.key!=='Tab')finish(false)
   },options)
   camera.canvas.addEventListener('pointerdown',()=>finish(false),options)
+  camera.canvas.addEventListener('touchstart',()=>finish(false),{...options,passive:true})
   camera.canvas.addEventListener('wheel',()=>finish(false),{...options,passive:true})
   reduced.addEventListener('change',e=>{if(e.matches)finish(true)},options)
   if(reduced.matches)finish(true)

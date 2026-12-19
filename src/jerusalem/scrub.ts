@@ -13,7 +13,7 @@ export function bindScrubber(root:HTMLElement,reader:Reader,visit:(index:number)
   // A fling can suppress the next native click. For a stationary tap
   // consume the cancelable touchend and dispatch exactly one click.
   // Drags, multi-touch and assistive input keep their native behavior.
-  for(const button of root.querySelectorAll<HTMLButtonElement>('.j-dates button,.j-pair button')){
+  for(const button of root.querySelectorAll<HTMLButtonElement>('.j-dates button,.j-pair button,.j-cameras button')){
     let down:Touch|undefined
     let since=0
     button.addEventListener('touchstart',e=>{
