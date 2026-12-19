@@ -40,7 +40,9 @@ To compare on one machine, open [Mobile](http://127.0.0.1:5175/?quality=mobile&y
 | What changed around Damascus Gate? | [The shops in 1935 and the square in 1945](http://127.0.0.1:5175/?story=damascus&chapter=4) | Move the divider across the two sides of the approach. Check the dated photograph in the brief. |
 | How closely does the model follow the survey? | [1865 map and present city](http://127.0.0.1:5175/?year=1865&map=1&compare=2026) | Pan to a street corner and compare the two alignments. |
 
-Drag to pan, scroll or pinch to zoom, and Shift-drag to turn and tilt. **Y** opens dates, **T** opens stories, **C** compares and **H** hides the controls. Choose the left or right date before dragging the timeline. Use the link control to save a reproducible view.
+On a phone, drag with one finger to **Pan**. Switch to **Orbit** to turn and tilt with one finger. In either mode, pinch to zoom, twist to rotate or move two fingers together to orbit and tilt.
+
+With a mouse, drag to pan, scroll to zoom, and Shift-drag to turn and tilt. **Y** opens dates, **T** opens stories, **C** compares and **H** hides the controls. Choose the left or right date before dragging the timeline. Use the link control to save a reproducible view.
 
 ## One contribution
 

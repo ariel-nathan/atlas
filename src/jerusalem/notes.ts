@@ -119,7 +119,7 @@ export function lightPanel(seconds:number,camera:Navigator){
     <p><button data-action="copy" class="j-link">${glyph('link',17)} Copy a link to this view</button></p>`
 }
 
-export const usage=`<div class="j-keys">
+const keys=`<div class="j-keys">
     <kbd>Drag</kbd><span>Move across the city</span>
     <kbd>Scroll</kbd><span>Zoom in or out</span>
     <kbd>Shift + drag</kbd><span>Orbit and tilt</span>
@@ -130,12 +130,15 @@ export const usage=`<div class="j-keys">
     <kbd>C</kbd><span>Compare two dates</span>
     <kbd>H</kbd><span>Show or hide controls</span>
     <kbd>Esc</kbd><span>Close panel or exit comparison</span>
-  </div>
+  </div>`
+export const usage=(touch:boolean)=>`${touch?`<h3>Touch controls</h3>
+    <p><strong>Pan</strong> moves the map with one finger. Choose <strong>Orbit</strong> and drag sideways to turn around a place or vertically to tilt.</p>
+    <p>In either mode, pinch to zoom, twist to rotate or slide two fingers together to orbit and tilt. Tap the compass to face north.</p>
+    <details class="j-key-help"><summary>Keyboard and mouse</summary>${keys}</details>`:keys}
   <p>Drag the timeline to visit a dated reconstruction. The stops are evenly spaced for navigation. The years between them have no separate model.</p>
   <p>Find a place using a current or historical name. The linked dates in its notes keep the camera fixed. Dates without a separate site model show a location reference only.</p>
   <p>Select the year or press <kbd>Y</kbd> to see every date. Each dot marks a reconstruction. Spacing follows the sequence of views, so the years between dots vary.</p>
   <p>In Compare, select either date at the top, then change it on the timeline. Drag the divider across a street. Both sides share one camera.</p>
-  <p>On touchscreens, drag to pan and pinch to zoom. Use the sun button for tilt and bearing.</p>
   <h3>About the map</h3>
   <p>Modern satellite imagery guides the flight into Jerusalem. Only the present-day view uses the global night-light mosaic. Clouds are animated. Earlier local views reconstruct selected sites and illustrate the surrounding landscape.</p>
   <p>Distances are in metres at the centre of the view. Surface relief derives from a modern elevation grid. Local platforms and foundations are modeled.</p>

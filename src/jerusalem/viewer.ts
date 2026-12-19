@@ -24,6 +24,14 @@ export function viewer(camera:Navigator,reader:Reader,initial?:Destination,guide
   const get=<T extends HTMLElement=HTMLElement>(s:string)=>root.querySelector<T>(s)!
   const panel=get('.j-panel'),body=get('.j-body'),labelBox=get('.j-names'),announce=get('.j-announce')
   const action=(id:string)=>get<HTMLButtonElement>('[data-action="'+id+'"]')
+  const touch=navigator.maxTouchPoints>0||matchMedia('(any-pointer: coarse)').matches||'ontouchstart' in window
+  root.classList.toggle('touch-input',touch)
+  function dragMode(orbit:boolean){
+    camera.orbitDrag=orbit
+    action('pan-drag').setAttribute('aria-pressed',String(!orbit))
+    action('orbit-drag').setAttribute('aria-pressed',String(orbit))
+  }
+  dragMode(false)
   const reduced=window.matchMedia('(prefers-reduced-motion: reduce)')
   let open:Panel|undefined
   const stories=available(list)
@@ -222,7 +230,7 @@ export function viewer(camera:Navigator,reader:Reader,initial?:Destination,guide
       const at=story?.chapters.findIndex(({reading:r})=>r.left.year===year||r.right?.year===year)
       body.innerHTML=placeNotes(trail,reader.active(),story&&chapterOf(story,at??0))
     }
-    else body.innerHTML=usage
+    else body.innerHTML=usage(touch)
     body.scrollTop=0
     if(mode==='dates'){
       action('dates').setAttribute('aria-expanded','true')
@@ -341,9 +349,10 @@ export function viewer(camera:Navigator,reader:Reader,initial?:Destination,guide
   }
   function handle(key:string){
     const r=pending()
-    if(!['prev','next','play','fold','labels'].includes(key))scrub.play(false)
+    if(!['prev','next','play','fold','labels','pan-drag','orbit-drag'].includes(key))scrub.play(false)
     switch(key){
       case 'home':mark=undefined;forget();close();fly(fit(defaultView(reader.active())));address(false);break
+      case 'pan-drag':case 'orbit-drag':dragMode(key==='orbit-drag');break
       case 'north':camera.abort();camera.goal.yaw-=Math.atan2(Math.sin(camera.goal.yaw),Math.cos(camera.goal.yaw));break
       case 'guide':close();camera.tour(fit(guide?viewpoint(guide):mark??reader.active().stops[0]??mapView));break
       case 'orbit':mark=undefined;forget();close();camera.orbit();break
