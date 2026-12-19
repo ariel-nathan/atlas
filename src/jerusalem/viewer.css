@@ -365,8 +365,9 @@
 #reader .j-pages select{cursor:pointer;position:absolute;inset:0;width:100%;height:100%;opacity:0}
 
 /* The active date follows the hand without recomputing the label grid. */
-#reader .j-track.seeking{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-#reader .j-track.seeking .j-tick.selected:not(.previewed) i{opacity:.6}
+#reader .j-track,#reader .j-handle,#reader .j-rule{
+  pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent
+}
 #reader .j-track.seeking .j-tick.previewed i{background:var(--gold);box-shadow:0 0 0 2px var(--gold);transform:scale(1.18)}
 #reader .j-track.seeking .j-preview{pointer-events:none}
 body:has(.j-panel:not([hidden]),.intro-flight,.launch-error) #atlas-stats{visibility:hidden}

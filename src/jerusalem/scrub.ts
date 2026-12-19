@@ -3,6 +3,7 @@ import {date,match,primary,title,type Reading} from './story'
 import type {Reader} from './reader'
 import {glyph} from './controls'
 import {timelineLayout} from './timeline'
+import {bindSlide} from './slide'
 
 export function bindScrubber(root:HTMLElement,reader:Reader,visit:(index:number)=>void,modified:()=>void){
   const get=<T extends HTMLElement=HTMLElement>(s:string)=>root.querySelector<T>(s)!
@@ -107,7 +108,7 @@ export function bindScrubber(root:HTMLElement,reader:Reader,visit:(index:number)
   }
   // Read the rail once on contact. A moving finger only changes the next
   // frame's target. Never synchronously measure the tooltip after writing.
-  let pointer=-1,queued=-1,hover=-1,delay=0,prefetch=0,raf=0,latestX=0
+  let queued=-1,hover=-1,delay=0,prefetch=0,raf=0,latestX=0
   let left=0,width=0,nextPreview=0
   const contextYear=get('.j-context strong'),contextName=get('.j-context>button span')
   function bounds(){
@@ -135,9 +136,12 @@ export function bindScrubber(root:HTMLElement,reader:Reader,visit:(index:number)
       const half=Math.min(118,innerWidth/2)
       preview.style.left=clamp(width*index/last,half-left,innerWidth-left-half)+'px'
     }
-    if(pointer<0||index===queued)return
+    if(!state.scrubbing||index===queued)return
     clearTimeout(delay);clearTimeout(prefetch)
-    queued=index
+    // Move the thumb immediately, even while a new city is loading.
+    ticks[selected].classList.remove('selected')
+    selected=queued=index
+    ticks[selected].classList.add('selected')
     state.dragYear=list[index].year
     played.style.width=100*index/last+'%'
     contextYear.textContent=date(list[index].year)
@@ -160,9 +164,8 @@ export function bindScrubber(root:HTMLElement,reader:Reader,visit:(index:number)
       delay=window.setTimeout(seek,wait)
     }
   }
-  function move(e:PointerEvent){
-    if(pointer!==e.pointerId&&(pointer!==-1||e.pointerType==='touch'))return
-    latestX=e.clientX
+  function move(x:number){
+    latestX=x
     if(!raf)raf=requestAnimationFrame(showIndex)
   }
   function hidePreview(){
@@ -172,12 +175,10 @@ export function bindScrubber(root:HTMLElement,reader:Reader,visit:(index:number)
     ticks[hover]?.classList.remove('previewed')
     hover=-1;width=0
   }
-  function finish(e:PointerEvent){
-    if(pointer!==e.pointerId)return
-    if(e.type==='pointerup')latestX=e.clientX
+  function finish(x:number){
+    latestX=x
     if(raf)cancelAnimationFrame(raf)
     showIndex()
-    pointer=-1
     state.scrubbing=false
     track.classList.remove('seeking')
     seek()
@@ -186,23 +187,29 @@ export function bindScrubber(root:HTMLElement,reader:Reader,visit:(index:number)
     hidePreview()
     if(!state.pending){refresh();modified()}
   }
-  track.onpointerdown=e=>{
-    if(!e.isPrimary||e.button!==0||pointer!==-1)return
-    if(e.pointerType!=='touch')track.focus({preventScroll:true})
-    pointer=e.pointerId
-    track.setPointerCapture(pointer)
+  function begin(x:number,touch:boolean){
+    if(!touch)track.focus({preventScroll:true})
     play(false)
     bounds()
     state.scrubbing=true
     nextPreview=performance.now()+195
     track.classList.add('seeking')
-    latestX=e.clientX
+    latestX=x
     if(raf)cancelAnimationFrame(raf)
     showIndex()
   }
-  track.onpointerleave=()=>{if(pointer===-1)hidePreview()}
-  track.onpointerup=track.onpointercancel=track.onlostpointercapture=finish
-  track.onpointermove=move
+  bindSlide([track],begin,move,finish)
+  track.onpointerleave=()=>{if(!state.scrubbing)hidePreview()}
+  track.onpointermove=e=>{
+    if(!state.scrubbing&&e.pointerType!=='touch'&&!e.buttons)move(e.clientX)
+  }
+  // Some web views deliver a tap as a click alone.
+  track.onclick=e=>{
+    if(state.scrubbing||!e.clientX)return
+    bounds()
+    const index=Math.round(clamp((e.clientX-left)/width)*last)
+    if(index!==active()){play(false);visit(index)}
+  }
   track.onkeydown=e=>{
     const dir=keyDirection(e.key)
     if(!dir)return
@@ -216,17 +223,13 @@ export function bindScrubber(root:HTMLElement,reader:Reader,visit:(index:number)
     cut.style.left=state.split*100+'%'
     knob.setAttribute('aria-valuenow',String(Math.round(state.split*100)))
   }
-  function grab(e:PointerEvent){
-    if(!e.isPrimary||e.button!==0)return
-    knob.focus({preventScroll:true})
-    knob.setPointerCapture(e.pointerId)
+  bindSlide([knob,get('.j-rule')],(_,touch)=>{
+    if(!touch)knob.focus({preventScroll:true})
     play(false)
-  }
-  knob.onpointerdown=get('.j-rule').onpointerdown=grab
-  knob.onpointermove=e=>{
-    if(knob.hasPointerCapture(e.pointerId))position(e.clientX/innerWidth)
-  }
-  knob.onlostpointercapture=()=>modified()
+  },x=>position(x/innerWidth),x=>{
+    position(x/innerWidth)
+    modified()
+  })
   knob.onkeydown=e=>{
     const dir=keyDirection(e.key)
     if(!dir)return
